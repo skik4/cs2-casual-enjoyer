@@ -1089,13 +1089,15 @@ Rules (`src/game/map-keeper.js:199-226`):
 Why:
 
 - A casual server loads another map when its match ends, and the owner wants to stay on the maps they chose.
-- Staying quiet in the menu means leaving a match never pulls the user back in.
+- Staying quiet in the menu means leaving a match never starts a join that pulls the user back in.
 
 **Decision (owner, 2026-11-03):** join at `gameover`, for speed, rather than wait for the next map. Gameover to the next map's warmup took 14 to 24 s in three journal cases. Don't propose waiting again without new evidence.
 
 **The owner, 2026-11-08:** with CS2's current casual map pool, a casual server never loads the same map again once a match ends; it could while the pool was Dust II alone. So at `gameover` the server is about to leave the map in any case, and the join to another server of a pinned map loses nothing.
 
 **Seen in game, 2026-11-08, 1.0:** the match on a pinned Dust II ended at 02:28:10, and the keeper started the pinned-maps join in the same second, while CS2 still showed `gameover`. For the 42 s it ran no server of the pinned map showed a link, so it waited for a slot. The server began loading Inferno 25 s after the match end. 4 s after the load finished the user left by hand for the menu, the join still running, and 10 s later unpinned, which ended the join as `unpinned`.
+
+**Decision (owner, 2026-11-08), asked after that evening:** a pinned-maps join that runs when the user leaves a match by hand for the menu keeps looking for a slot, and joins from the menu when one shows. Only Cancel, unpinning, or another way an attempt ends (03) stops it. The other choice, stopping only the keeper's own join on such a leave, was turned down. Test: `join/tests/maps.rs` "a pinned join keeps looking after the user leaves a match by hand".
 
 Tests: `map-keeper.test.js:73` "joins a server of a pinned map once the match on one ends", `:101` "stays quiet in the menu, in another mode, on a pinned map and on states it has seen".
 
@@ -1108,6 +1110,7 @@ Rules (`src/game/map-keeper.js:80-94`, `:182-197`):
 - The user cancels the pinned-maps join, on its row or in the join bar: all pins go (`src/ui/join-bar.js:46`).
 - Unpinning the last map, or "Unpin all", cancels a running pinned-maps join with the reason "unpinned".
 - A pinned-maps join that ends by itself, missing, joined, or ended by another attempt's join, keeps the pins.
+- Leaving a match by hand for the menu ends neither the pins nor a running pinned-maps join (owner, 2026-11-08; 12.3).
 
 Tests: `map-keeper.test.js:129` "the pins go when the user joins a friend or a map not pinned, or cancels their join", `:147` "unpinning the last map ends its join and lets the map finder rest".
 

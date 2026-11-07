@@ -299,6 +299,39 @@ fn a_join_of_several_maps_takes_a_server_of_any_of_them_and_follows_the_pins() {
     );
 }
 
+// spec: 04 §12.3, 04 §12.4
+#[test]
+fn a_pinned_join_keeps_looking_after_the_user_leaves_a_match_by_hand() {
+    // The owner's decision of 2026-11-08: the menu ends nothing; Cancel or unpinning does.
+    let mut sim = sim_with(
+        user_on(Some(OTHER_SERVER), "de_inferno", "[ 0 : 0 ]"),
+        official("de_dust2", "[ 1 : 1 ]", None, FRIEND_SERVER, false),
+        None,
+    );
+    sim.model.gsi = Some(gsi_match("de_inferno", "casual", "warmup", at(-4_000)));
+    sim.start(JoinId::PinnedMaps);
+    sim.run_until(2_000);
+    assert_eq!(sim.status(&JoinId::PinnedMaps), Some(Status::Waiting));
+
+    set(&mut sim, USER, in_menu());
+    sim.model.gsi = Some(gsi_menu());
+    sim.run_until(10_000);
+    assert_eq!(
+        sim.status(&JoinId::PinnedMaps),
+        Some(Status::Waiting),
+        "the menu ends nothing"
+    );
+    assert_eq!(sim.urls(), Vec::<&str>::new());
+
+    set(
+        &mut sim,
+        PLAYER_A,
+        official("de_dust2", "[ 1 : 1 ]", Some(CONNECT), FRIEND_SERVER, false),
+    );
+    sim.run_until(11_000);
+    assert_eq!(sim.urls(), vec![url(PLAYER_A, CONNECT)]);
+}
+
 // spec: 03 §7, 04 §8
 #[test]
 fn with_prime_only_a_server_counts_while_a_candidate_on_it_shows_a_sign_of_prime() {
