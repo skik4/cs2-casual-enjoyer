@@ -173,7 +173,7 @@ pub trait MapSource {
     /// How Prime counts; none when the attempt asks nothing about Prime.
     fn prime(&self, join: &JoinId) -> Option<PrimeRules>;
     /// The friend check's verdict of a server, for the journal only.
-    fn verdict(&self, join: &JoinId, server: GameServerId) -> Option<String>;
+    fn verdict(&self, join: &JoinId, server: GameServerId) -> Option<Value>;
 }
 
 /// A map source with nothing in it, for a core with no map finder yet.
@@ -193,7 +193,7 @@ impl MapSource for NoMaps {
     fn prime(&self, _: &JoinId) -> Option<PrimeRules> {
         None
     }
-    fn verdict(&self, _: &JoinId, _: GameServerId) -> Option<String> {
+    fn verdict(&self, _: &JoinId, _: GameServerId) -> Option<Value> {
         None
     }
 }

@@ -391,13 +391,13 @@ fn the_friend_check_of_the_server_picked_is_noted_and_changes_nothing_about_the_
     });
     sim.maps
         .verdicts
-        .insert(server(FRIEND_SERVER), "closed".to_owned());
+        .insert(server(FRIEND_SERVER), json!("unknown"));
     sim.start(dust2());
     assert_eq!(sim.urls(), vec![url(PLAYER_A, CONNECT)]);
     let prime = sim.records("connect")[0].get("prime").cloned();
     assert_eq!(
         prime,
-        Some(json!({ "only": false, "players": 0, "check": "closed" }))
+        Some(json!({ "only": false, "players": 0, "check": "unknown" }))
     );
 }
 

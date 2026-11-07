@@ -1,0 +1,9 @@
+//! The map finder, the keeper and the coplay candidates (04, 08).
+
+pub mod checks;
+pub mod finder;
+pub mod keeper;
+pub mod labels;
+pub mod lists;
+pub mod servers;
+pub mod targets;

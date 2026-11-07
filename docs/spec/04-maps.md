@@ -1230,20 +1230,20 @@ Smells in the 0.9.7 code:
    - `POOL_MAX` is 5000, but a round asks about at most 3000 ids, friends and seeds included.
    - With a full pool, its oldest players are never polled, so they can only expire.
    - More than 3000 friends would starve every other source.
-7. **Saves.**
+7. **Saves.** **1.0:** a save is written only when the store changed since the last one, at most every 2 s (`core/src/maps/finder.rs`).
    - Every round schedules a save even when nothing changed. While polling, the whole store, about 2.6 MB at its limits, is rewritten every 30 s.
    - The constant's comment says "after the last change". The timer actually starts at the first change and is not restarted, so it throttles rather than debounces.
 8. **An unreadable store reads as empty**, and the next save overwrites it. A corrupt file loses the pool silently. Atomic writes make this unlikely now. **1.0:** a file that is no JSON object is moved aside and kept, and a file that cannot be read blocks every save until a load works (`adapters/src/json_file.rs`). 1.0 keeps writing version 1, so going back to 0.9 keeps the pool.
-9. **Failed reads of pool players' friends.** A player is marked as read for a day even when the read failed. This source has no error state, unlike friends of friends. With a wrong key every pool player is marked read for a day.
-10. **The friend check caches a failed list read** as a closed list for a day (`src/game/map-finder.js:1249-1263`), because `getFriendIdsOf` answers `[]` both for a private list and for a failure.
+9. **Failed reads of pool players' friends.** A player is marked as read for a day even when the read failed. This source has no error state, unlike friends of friends. With a wrong key every pool player is marked read for a day. **1.0:** a closed list marks the player read; a failed read leaves them due, and a key Steam turns down ends the read as an error (`core/src/maps/lists.rs`).
+10. **The friend check caches a failed list read** as a closed list for a day (`src/game/map-finder.js:1249-1263`), because `getFriendIdsOf` answers `[]` both for a private list and for a failure. **1.0:** only a closed list (HTTP 401) is kept for a day; a failed read is kept as nothing, and the player is checked again later (`core/src/maps/checks.rs`).
 11. **A friends-of-friends read replaces the whole list.** The 5000 cap fills from the first friends in the saved order, so later friends are never read. Nothing rotates through them.
-12. **`_checkSeeds` ignores a rejected credential**, which the rounds honour. Each newly spectated player then sends a request bound to fail.
+12. **`_checkSeeds` ignores a rejected credential**, which the rounds honour. Each newly spectated player then sends a request bound to fail. **1.0:** seed checks wait while Steam turns the credential down, as the rounds do.
 13. **One look per seed per run.** A seed Steam answered as "in CS2 but not official", perhaps because its presence still lags behind the match, is dropped for the run, even if met again in a later match.
 14. **Dead data.**
     - The pool entry's `map` and `fof.friendsCount` are stored but never read.
     - The locale key `mapFinder.fofTitle` is unused.
     - The hint "Your main API key is used for friends lists." sits inside the key details, which are hidden whenever the main credential is a key, so it never shows.
-15. **The user's own server keeps its old Prime count.** When it is replaced by CS2's view (7.4), its players are cleared but `primePlayers` is kept. A Prime tag, a place under "Prime only" and the map's "Prime: N" then come from players who are no longer there. `getPrimeCheck` reads the raw servers instead.
+15. **The user's own server keeps its old Prime count.** When it is replaced by CS2's view (7.4), its players are cleared but `primePlayers` is kept. A Prime tag, a place under "Prime only" and the map's "Prime: N" then come from players who are no longer there. `getPrimeCheck` reads the raw servers instead. **1.0:** the replaced server has no players and no Prime count (`core/src/maps/finder.rs`, `current_servers`).
 16. **The user's own server can be stale.**
     - It comes from the user's Steam presence, which only the friends refresh fetches.
     - That refresh stops while the window is minimized, and never runs without any friend or fake friend.

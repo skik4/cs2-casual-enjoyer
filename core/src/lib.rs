@@ -15,6 +15,7 @@ pub mod keyvalues;
 pub mod launch;
 pub mod location;
 pub mod map_store;
+pub mod maps;
 pub mod planner;
 pub mod profile_link;
 pub mod settings;

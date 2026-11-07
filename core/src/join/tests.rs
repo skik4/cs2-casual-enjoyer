@@ -182,7 +182,7 @@ pub(super) struct TestMaps {
     pub maps: Vec<String>,
     pub label: Option<String>,
     pub prime: Option<PrimeRules>,
-    pub verdicts: BTreeMap<GameServerId, String>,
+    pub verdicts: BTreeMap<GameServerId, Value>,
     pub by_join: std::collections::HashMap<JoinId, JoinMaps>,
 }
 
@@ -206,7 +206,7 @@ impl MapSource for TestMaps {
     fn prime(&self, _: &JoinId) -> Option<PrimeRules> {
         self.prime
     }
-    fn verdict(&self, _: &JoinId, server: GameServerId) -> Option<String> {
+    fn verdict(&self, _: &JoinId, server: GameServerId) -> Option<Value> {
         self.verdicts.get(&server).cloned()
     }
 }

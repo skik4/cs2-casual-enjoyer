@@ -167,7 +167,7 @@ pub(super) fn maps(
         if rules.checks {
             facts["check"] = pick
                 .and_then(|(_, player)| source.verdict(join, player.server_id?))
-                .map_or(Value::Null, Value::from);
+                .unwrap_or(Value::Null);
         }
         facts
     });
