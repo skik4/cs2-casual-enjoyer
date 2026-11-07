@@ -280,3 +280,15 @@ fn a_join_missing_from_the_log_stops_it_judging_own_arrivals_until_one_is_found(
         "a reset of every attempt trusts it again"
     );
 }
+
+// spec: 03 §5.3, 05 §8
+#[test]
+fn a_self_check_on_a_log_that_cannot_be_read_changes_nothing() {
+    let mut log = SteamLog::read_back([started(0, 10)]);
+    log.read_failed();
+    assert!(!log.check_join(at(20), at(25)));
+    assert_eq!(log.arrival_state(), ArrivalLog::Missing);
+    log.take([]);
+    assert_eq!(log.arrival_state(), ArrivalLog::Usable, "still trusted");
+    assert_eq!(SteamLog::unusable().arrival_state(), ArrivalLog::Missing);
+}

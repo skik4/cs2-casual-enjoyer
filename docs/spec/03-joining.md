@@ -236,7 +236,7 @@ The order is a requirement: several tests depend on it (`src/game/join-manager.j
 Other rules of the iteration:
 
 - An exception anywhere in an iteration is logged. If the attempt is still alive, it counts against the failure budget like an unanswered request, and the loop pauses 200 ms (`src/game/join-manager.js:714-723`).
-- Steps 15 to 17 must be atomic across attempts: no other attempt may check or mark the same token in between. Current: JavaScript's single thread, with nothing awaited between `src/game/join-manager.js:671` and `:710`. A multi-threaded core needs a lock or a single owner of the used tokens.
+- Steps 15 to 17 must be atomic across attempts: no other attempt may check or mark the same token in between. Current: JavaScript's single thread, with nothing awaited between `src/game/join-manager.js:671` and `:710`. A multi-threaded core needs a lock or a single owner of the used tokens. **1.0:** the core handles one event at a time, so steps 15 to 17 run with no other attempt between them (`core/src/join/iteration.rs`).
 - A connect handed to Steam cannot be called back. A cancel that lands after step 17 stops only what follows.
 
 ### 4.3 Statuses
@@ -342,7 +342,7 @@ Other rules of the iteration:
   - **GSI's heartbeat.** The cfg asks for one every 5 s. Of 1517 gaps between posts in the journal (2026-10-25 to 11-07), 99.7% were at most 5.66 s; two were longer while CS2 ran (7.38 s in the menu, 8.93 s in a match). Holding connects while the heartbeat is overdue would have stopped the 17:56:47 one, but not a connect sent within about 5.7 s of the last post.
   - **Steam's own flags** `HKCU\Software\Valve\Steam\Apps\730\Running` and `RunningAppID`. Steam had stopped counting CS2 as running at 17:56:47, before the process ended. Whether these flags change at that moment is measured in the owner's next session.
   - **Not Steam's presence.** It still showed CS2 at 17:56:47, and it showed the user out of CS2 for 1.4 s at 17:56:25, right after the first connect, while CS2 ran.
-- The look caught this exit, 2 s before the new start. An exit and a new start within one look would leave "CS2 open" unbroken in 0.9.7; 1.0 tells CS2's processes apart by the PIDs in Steam's log and ends an attempt when its CS2 ends.
+- The look caught this exit, 2 s before the new start. An exit and a new start within one look would leave "CS2 open" unbroken in 0.9.7; 1.0 tells CS2's processes apart by the PIDs in Steam's log and ends an attempt when its CS2 ends. **1.0 waits with the relaunch** (owner's word, 2026-11-07): the engine keeps 0.9.7's check, and telling CS2's processes apart by PID is decided with the relaunch fix.
 
 ### 4.7 Target missing
 
@@ -858,8 +858,8 @@ From `CHANGELOG.md`, for tracing when a behaviour came in:
 
 ### Smells: accidental, duplicated or inconsistent
 
-- **CS2's state is read three times in one iteration.** The map target, the loop and the "is joined" rule each read GSI at their own moment (`src/game/join-manager.js:280`, `:522`, `:324`). "Every decision below reads this snapshot" holds for Steam only. 1.0 should take one user state per iteration.
-- **One fact, several answers.** "The user's server" is worked out in `resolveMapTarget` and again in `userLocation.getServerId`. "In CS2" is worked out in the loop, in `userLocation.isInCS2` and in `CS2Manager._userState`. Same rules, separate code, against the one-answer-per-fact rule.
+- **CS2's state is read three times in one iteration.** The map target, the loop and the "is joined" rule each read GSI at their own moment (`src/game/join-manager.js:280`, `:522`, `:324`). "Every decision below reads this snapshot" holds for Steam only. 1.0 should take one user state per iteration. **1.0:** one user state per event: the engine takes it once and every decision of the iteration reads it (`core/src/join/mod.rs`, `World`).
+- **One fact, several answers.** "The user's server" is worked out in `resolveMapTarget` and again in `userLocation.getServerId`. "In CS2" is worked out in the loop, in `userLocation.isInCS2` and in `CS2Manager._userState`. Same rules, separate code, against the one-answer-per-fact rule. **1.0:** the join engine reads the CS2-open answer from `SteamLog` and CS2's state from `Gsi`, the owners the user's location reads too (`core/src/steam_log.rs`, `core/src/gsi_state.rs`, `core/src/location.rs`).
 - **`MISSING_TIMEOUT_MS` serves two budgets**, a missing target and a failing Steam. No reason is recorded for 60 s.
 - **The 400 ms pause after a connect has no measurement.** With the token rule nothing can be resent, so the extra 200 ms only delays the next look.
 - **`JOIN_GSI_CONFIRM_MS` has no measurement either.** Its 15 s equals `JOIN_LOAD_WINDOW_MS` and GSI's freshness window, perhaps by chance.
@@ -885,8 +885,8 @@ From `CHANGELOG.md`, for tracing when a behaviour came in:
   - Changelog 0.4.0 says a friend in deathmatch can be joined, and no entry records that `8d028f6` (2026-10-25) dropped it. The README said so too, until `b0e9778`, after 0.9.7.
 - **Journal losses.**
   - One line over 8 KiB makes the whole batch refused, and its up to 500 lines are lost. **1.0:** only that line is left out, and the append says how many were (`adapters/src/journal_file.rs`).
-  - Records buffered when the app closes, up to 1 s of them, are lost: nothing flushes on close.
-  - Records carry no format version.
+  - Records buffered when the app closes, up to 1 s of them, are lost: nothing flushes on close. **1.0:** the shell flushes the journal when the app closes (step 6).
+  - Records carry no format version. **1.0:** each record ends with `"v": 1` (`core/src/join/journal.rs`); a record without `v` is 0.9.7's.
 - **Cancelled states pile up.** They stay in the attempt map until a reset. Harmless, but it grows with each target, and the bar's order depends on it.
 - **The end of the JOINED display relies on the journal.** It calls the generic cancel, and the journal keeps `joined` only because it ignores a second end of the same id.
 - **Training detection can misfire.** Training is "Steam's offline game has CS2's map and mode". While Steam lags, a real competitive match found on the same map right after training reads as training.

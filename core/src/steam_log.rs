@@ -169,6 +169,29 @@ enum FileState {
     Readable,
 }
 
+/// What the log is good for in judging the user's own arrival (03 §5.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArrivalLog {
+    /// Readable and believed: its server changes judge own arrivals.
+    Usable,
+    /// Readable, but a join it should hold was missing from it, or it missed a CS2 start.
+    Untrusted,
+    /// Not readable now, or not at all this run.
+    Missing,
+}
+
+impl ArrivalLog {
+    /// The journal's word for it.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Usable => "usable",
+            Self::Untrusted => "untrusted",
+            Self::Missing => "missing",
+        }
+    }
+}
+
 /// Why the log is no longer believed, for the journal and the log file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Distrust {
@@ -375,17 +398,31 @@ impl SteamLog {
     /// Whether the server changes may judge the user's own arrival (03; 05 §8).
     #[must_use]
     pub fn judges_arrivals(&self) -> bool {
-        self.usable() && self.distrust.is_none() && !self.arrivals_missed_a_join
+        self.arrival_state() == ArrivalLog::Usable
+    }
+
+    /// What the log is good for in judging own arrivals, as the journal's `steam-log`
+    /// record names it (03 §5.3).
+    #[must_use]
+    pub fn arrival_state(&self) -> ArrivalLog {
+        if !self.usable() {
+            ArrivalLog::Missing
+        } else if self.distrust.is_some() || self.arrivals_missed_a_join {
+            ArrivalLog::Untrusted
+        } else {
+            ArrivalLog::Usable
+        }
     }
 
     /// Takes in the self-check of an attempt that joined: whether the log holds a server
     /// change between its first connect and its join. A missing one stops the log judging
-    /// own arrivals; a later join found in it starts that again (05 §8). Says whether a
-    /// change was found.
+    /// own arrivals; a later join found in it starts that again. A log that cannot be read
+    /// now changes nothing (03 §5.3; 05 §8). Says whether a change was found.
     pub fn check_join(&mut self, first_connect: UnixMs, joined: UnixMs) -> bool {
-        let found = self
-            .server_changes_since(first_connect)
-            .is_some_and(|changes| changes.iter().any(|at| *at <= joined));
+        let Some(changes) = self.server_changes_since(first_connect) else {
+            return false;
+        };
+        let found = changes.iter().any(|at| *at <= joined);
         self.arrivals_missed_a_join = !found;
         found
     }

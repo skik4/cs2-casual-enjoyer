@@ -36,10 +36,11 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - Done 2026-11-07, but for the shell's event loop that ties these owners to the adapters: it comes with the window in step 6, since its output is what the window shows.
 4. **Join engine** (03), with the replay tests.
    - The attempt as a state machine in the order of 03 §4.2; the token rule; the user's own arrival from Steam's log and its self-check; the budgets for "no answer" and "target missing"; protected matches; the check of CS2 right before each connect; the journal in 0.9.7's record shapes, with a format version added.
-   - An attempt ends with the CS2 it worked with, told apart by the PIDs in Steam's log (03 §4.6).
-   - The relaunch of 2026-11-07 (03 §4.6) waits, by the owner's word on 2026-11-07: the engine keeps 0.9.7's check before a connect, and how to hold a connect while CS2 is closing is decided later. The incident's recording is kept as a fixture for that decision.
+   - Telling CS2's processes apart by the PIDs in Steam's log, so an attempt ends with the CS2 it worked with (03 §4.6), waits with the relaunch below.
+   - The relaunch of 2026-11-07 (03 §4.6) waits, by the owner's word on 2026-11-07: the engine keeps 0.9.7's check before a connect, and how to hold a connect while CS2 is closing is decided later. The incident is told in 03 §4.6; a replay of it is made when the fix is decided.
    - Tests: every loop case of the 0.9.7 catalogue; both replay suites, the 2 inline recordings and the 6 of the fixture, with the same outcomes and exactly the same connects.
    - Decisions here (03 §16): whether used tokens survive the daily token renewal of the same account; whether credentials are checked before the launch offer; whether the loop stops at once for a turned-down credential; whether the join bar lists every attempt.
+   - Done 2026-11-07 in `core/src/join/`: the engine, the launch wait, and every case above, the six recordings and the two inline ones included, with exactly the recorded connects. The four decisions are put to the owner; until then the engine does as 0.9.7.
 5. **Map finder, keeper and coplay candidates** (04, 08).
    - Sources and round order, caps and TTLs, the pool rule, servers, Prime and "Prime only", the friend check, lists read only on a click, the keeper and its polling needs, the store.
    - New: the binary coplay file, its entries tied to the user's casual matches through GSI's history, candidates for a day.

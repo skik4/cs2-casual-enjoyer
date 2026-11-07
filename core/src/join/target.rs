@@ -1,0 +1,187 @@
+//! What one snapshot says of the user and of the target (03 §4.1, §4.4, §7).
+
+use std::collections::{BTreeMap, HashSet};
+
+use serde_json::{Value, json};
+
+use super::{JoinId, MapSource};
+use crate::gsi_state::UserState;
+use crate::steam::presence::{Account, GameServerId, Presence, is_match_over};
+use crate::steam::rich_presence::Connect;
+use crate::steam_id::SteamId64;
+
+/// What Steam said about each id asked; absent is unanswered (06 §5.1).
+pub type Answer = BTreeMap<SteamId64, Option<Account>>;
+
+/// The facts of an id: none when Steam could not be asked about it. An account Steam has
+/// no record of reads as not in CS2, not as unknown (03 §4.1).
+pub(super) fn presence_of(answer: &Answer, id: SteamId64) -> Option<Presence> {
+    let account = answer.get(&id)?;
+    Some(Presence::of(
+        account.as_ref().unwrap_or(&Account::default()),
+    ))
+}
+
+/// The target as one snapshot shows it.
+#[derive(Debug, Clone)]
+pub(super) struct TargetView {
+    /// The friend's Steam name, or the label of a map, server or pinned attempt.
+    pub name: Option<String>,
+    /// Something to join: a friend in a running casual match, or a joinable player left.
+    pub supported: bool,
+    /// The connect to send, checked (06 §10.4).
+    pub connect: Option<Connect>,
+    /// The player the connect belongs to.
+    pub join_as: Option<SteamId64>,
+    /// The status key, for the journal.
+    pub status_key: Option<String>,
+    /// The Prime facts, for the journal of map, server and pinned attempts.
+    pub prime: Option<Value>,
+    /// How to tell the user has joined.
+    pub joined: JoinedWhen,
+}
+
+/// The "is joined" rule of the target (03 §4.4).
+#[derive(Debug, Clone)]
+pub(super) enum JoinedWhen {
+    /// On the friend's server; neither side reporting one does not count.
+    Friend(Option<GameServerId>),
+    /// On that server.
+    Server(GameServerId),
+    /// In a casual match on one of the maps.
+    Maps {
+        maps: Vec<String>,
+        /// The servers of the running players.
+        servers: HashSet<GameServerId>,
+    },
+}
+
+impl TargetView {
+    /// Whether the user is where the attempt wanted (03 §4.4). CS2 knows its map and mode at
+    /// once, while Steam keeps the old ones for a while after the match ends.
+    pub fn is_joined(&self, user: &Presence, state: Option<&UserState>) -> bool {
+        match &self.joined {
+            JoinedWhen::Friend(server) => user.server_id.is_some() && user.server_id == *server,
+            JoinedWhen::Server(server) => user.server_id == Some(*server),
+            JoinedWhen::Maps { maps, servers } => {
+                if let Some(map) = state.and_then(|state| state.map.as_ref()) {
+                    return map.mode.as_deref() == Some("casual")
+                        && maps.contains(&map.name)
+                        && map.phase.as_deref() != Some("gameover");
+                }
+                let Some(server) = user.server_id else {
+                    return false;
+                };
+                // A final score: the user is on a server about to load another map.
+                if user.score.as_deref().is_some_and(is_match_over) {
+                    return false;
+                }
+                servers.contains(&server)
+                    || (user.official && user.map.as_ref().is_some_and(|map| maps.contains(map)))
+            }
+        }
+    }
+}
+
+/// A friend's target: the user and the friend share one request (03 §4.1). Either side
+/// unanswered makes the whole snapshot unknown.
+pub(super) fn friend(
+    answer: &Answer,
+    user: SteamId64,
+    friend: SteamId64,
+) -> Option<(Presence, TargetView)> {
+    let user = presence_of(answer, user)?;
+    let them = presence_of(answer, friend)?;
+    let view = TargetView {
+        name: Some(them.persona_name.clone()).filter(|name| !name.is_empty()),
+        supported: them.in_supported_mode,
+        connect: them.connect.clone(),
+        join_as: Some(friend),
+        status_key: Some(them.status_key.clone()),
+        prime: None,
+        joined: JoinedWhen::Friend(them.server_id),
+    };
+    Some((user, view))
+}
+
+/// A map, server or pinned-maps target (03 §7): the first joinable player who shows a
+/// connect, players coming best server first.
+pub(super) fn maps(
+    answer: &Answer,
+    user: SteamId64,
+    candidates: &[SteamId64],
+    join: &JoinId,
+    source: &dyn MapSource,
+    state: Option<&UserState>,
+) -> Option<(Presence, TargetView)> {
+    let user_presence = presence_of(answer, user)?;
+    let maps = source.maps(join);
+    let server = match join {
+        JoinId::Server(server) => Some(*server),
+        _ => None,
+    };
+    let on_map: Vec<(SteamId64, Presence)> = candidates
+        .iter()
+        .filter_map(|id| Some((*id, presence_of(answer, *id)?)))
+        .filter(|(_, player)| {
+            player.official
+                && player.map.as_ref().is_some_and(|map| maps.contains(map))
+                && server.is_none_or(|server| player.server_id == Some(server))
+        })
+        .collect();
+    let rules = source.prime(join);
+    // A server the user picked is joined whatever "Prime only" says.
+    let prime_only = server.is_none() && rules.is_some_and(|rules| rules.only);
+    let mut prime_on_server: BTreeMap<Option<GameServerId>, u64> = BTreeMap::new();
+    if rules.is_some() {
+        for (_, player) in &on_map {
+            if player.prime_sign {
+                *prime_on_server.entry(player.server_id).or_default() += 1;
+            }
+        }
+    }
+    let own_server = if state.is_some_and(|state| !state.in_match()) {
+        None
+    } else {
+        user_presence.server_id
+    };
+    let running: Vec<&(SteamId64, Presence)> = on_map
+        .iter()
+        .filter(|(_, player)| !prime_only || prime_on_server.contains_key(&player.server_id))
+        .filter(|(_, player)| !player.score.as_deref().is_some_and(is_match_over))
+        .collect();
+    let joinable: Vec<&&(SteamId64, Presence)> = running
+        .iter()
+        .filter(|(_, player)| own_server.is_none() || player.server_id != own_server)
+        .collect();
+    let servers = running
+        .iter()
+        .filter_map(|(_, player)| player.server_id)
+        .collect();
+    let pick = joinable.iter().find(|(_, player)| player.connect.is_some());
+    let prime = rules.map(|rules| {
+        let mut facts = json!({
+            "only": prime_only,
+            "players": pick.map_or(0, |(_, player)| prime_on_server.get(&player.server_id).copied().unwrap_or(0)),
+        });
+        if rules.checks {
+            facts["check"] = pick
+                .and_then(|(_, player)| source.verdict(join, player.server_id?))
+                .map_or(Value::Null, Value::from);
+        }
+        facts
+    });
+    let view = TargetView {
+        name: source.label(join),
+        supported: !joinable.is_empty(),
+        connect: pick.and_then(|(_, player)| player.connect.clone()),
+        join_as: pick.map(|(id, _)| *id),
+        status_key: pick.map(|(id, player)| format!("{id}\n{}", player.status_key)),
+        prime,
+        joined: match server {
+            Some(server) => JoinedWhen::Server(server),
+            None => JoinedWhen::Maps { maps, servers },
+        },
+    };
+    Some((user_presence, view))
+}

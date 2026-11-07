@@ -54,6 +54,8 @@ pub struct GsiPost {
     pub team: Option<String>,
     /// The valid account ids among the keys of `allplayers`, the provider's own left out.
     pub listed: Vec<SteamId64>,
+    /// How many players `allplayers` names, for the journal (03 §13).
+    pub all_players: usize,
 }
 
 impl GsiPost {
@@ -87,6 +89,9 @@ impl GsiPost {
             .filter_map(|id| SteamId64::parse(id))
             .collect();
         Some(Self {
+            all_players: state["allplayers"]
+                .as_object()
+                .map_or(0, serde_json::Map::len),
             map,
             player: text(&state["player"]["steamid"]),
             activity: string(&state["player"]["activity"]),

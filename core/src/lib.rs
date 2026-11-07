@@ -10,7 +10,9 @@
 pub mod credential;
 pub mod gsi;
 pub mod gsi_state;
+pub mod join;
 pub mod keyvalues;
+pub mod launch;
 pub mod location;
 pub mod map_store;
 pub mod planner;
