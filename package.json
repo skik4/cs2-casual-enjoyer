@@ -14,6 +14,7 @@
     "test:ui": "vitest run --root ui",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "rules": "node scripts/rules.mjs",
     "check": "node scripts/check.mjs"
   },
   "dependencies": {

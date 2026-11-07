@@ -9,6 +9,7 @@ const steps = [
     "cargo clippy --workspace --all-targets --locked -- -D warnings",
   ],
   ["Rust tests", "cargo test --workspace --locked"],
+  ["Spec references in tests", "node scripts/rules.mjs --tags"],
   ["Formatting", "npx prettier --check ."],
   ["TypeScript and JavaScript lints", "npx eslint ."],
   ["TypeScript types", "npx tsc -p ui"],

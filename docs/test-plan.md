@@ -2,6 +2,13 @@
 
 Every rule in [spec](spec/) gets a test before or with its code. A behaviour without a test is not done. The 0.9.7 suite has 829 Jest tests in 63 files. Their names state intended behaviour, and the area documents cite them. They are the first catalogue of cases to port.
 
+## Tests name their rules
+
+- A test names the rules it covers in a comment line above it: `// spec: 02 TF-1, 03 §4.2, 07 S8`.
+- Rules are the IDs of 02 (`TF-1`) and 07 (`W1`), the numbered sections of 03 to 06 that hold no subsections (`§4.2`), and the numbered behaviours of 08 (`B1`). Smells (`S3`), open questions (`Q2`) and their sections may be named too, but count as no rule.
+- `npm run rules` lists, per document, the rules no test names yet; `--all` lists every one.
+- `npm run check` fails on a tag that names no rule or section of the spec.
+
 ## Levels
 
 1. **Core unit tests.** Pure logic with an injected clock: join engine, map finder, keeper, user state, polling planner, validation. Whole minutes of joining run in milliseconds. Use Tokio's paused clock in Rust, or fake timers in TypeScript.
