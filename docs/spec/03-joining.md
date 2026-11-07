@@ -70,6 +70,7 @@ How to read it:
    - `null`, Steam could not be asked: go on without an offer.
    - `true`: go on.
 2. Read the credentials once: the SteamID64 and the token or key as the fields hold them now (`src/core/app.js:192-198`). If either is missing, the start fails: logged, nothing created (`src/game/join-manager.js:401-408`). The attempt keeps these credentials for its whole life. A change of credential resets attempts instead (section 9).
+   - **Decision (owner, 2026-11-07), 1.0:** the credentials are checked first, before the CS2 check, so no launch is offered for a join that cannot start. Without a valid SteamID, or without a token or key Steam may take (present, well formed, not expired, not turned down), the start creates nothing and the user is told what is missing. A running attempt follows its account's credential: a renewal for the same account carries over (section 9).
 3. Guard against a second loop. An attempt for the same join id that exists and is not cancelled makes this start end silently. An attempt in its JOINED display counts as existing. The guard runs after the CS2 check, because that check is a network round trip during which the button still reads Join (`src/game/join-manager.js:410-417`; loop: "a second click while the CS2 check is out does not start a second loop").
 4. Create the state:
    - status WAITING, not cancelled;
@@ -615,19 +616,20 @@ Owner's decision, 2026-11-06; shipped in 0.9.4 (`34c9062`):
 
 **End reasons**, as the journal's `attempt-end.reason` has them:
 
-| Reason            | When                                                                                      | Where                          |
-| ----------------- | ----------------------------------------------------------------------------------------- | ------------------------------ |
-| `joined`          | the "is joined" rule held                                                                 | `src/game/join-manager.js:568` |
-| `cancelled`       | the user cancelled; also the call that ends the JOINED display, which the journal ignores | `:762`, `:580`                 |
-| `other-joined`    | another attempt saw the user joined                                                       | `:778-784`                     |
-| `protected-match` | the user is in a match not to leave                                                       | `:546`                         |
-| `cs2-closed`      | Steam's game log has CS2 closed                                                           | `:534`, `:659`                 |
-| `left-cs2`        | without the log, neither GSI nor Steam has the user in CS2                                | `:534`                         |
-| `missing`         | the target had nothing to join for over 60 s                                              | `:597`                         |
-| `no-answer`       | Steam failed for over 60 s in a row                                                       | `:499`                         |
-| `error`           | the start failed after its state existed                                                  | `:441`                         |
-| `unpinned`        | the pins went while the pinned-maps attempt ran                                           | `src/game/map-keeper.js:191`   |
-| `reset`           | a reset ended the attempt                                                                 | `src/game/join-manager.js:801` |
+| Reason                | When                                                                                      | Where                          |
+| --------------------- | ----------------------------------------------------------------------------------------- | ------------------------------ |
+| `joined`              | the "is joined" rule held                                                                 | `src/game/join-manager.js:568` |
+| `cancelled`           | the user cancelled; also the call that ends the JOINED display, which the journal ignores | `:762`, `:580`                 |
+| `other-joined`        | another attempt saw the user joined                                                       | `:778-784`                     |
+| `protected-match`     | the user is in a match not to leave                                                       | `:546`                         |
+| `cs2-closed`          | Steam's game log has CS2 closed                                                           | `:534`, `:659`                 |
+| `left-cs2`            | without the log, neither GSI nor Steam has the user in CS2                                | `:534`                         |
+| `missing`             | the target had nothing to join for over 60 s                                              | `:597`                         |
+| `no-answer`           | Steam failed for over 60 s in a row                                                       | `:499`                         |
+| `error`               | the start failed after its state existed                                                  | `:441`                         |
+| `unpinned`            | the pins went while the pinned-maps attempt ran                                           | `src/game/map-keeper.js:191`   |
+| `reset`               | a reset ended the attempt                                                                 | `src/game/join-manager.js:801` |
+| `credential-rejected` | 1.0: Steam turned down the token or key the attempt uses (owner's decision, 2026-11-07)   | `core/src/join/mod.rs`         |
 
 ## 9. Resets
 
@@ -645,6 +647,10 @@ Owner's decision, 2026-11-06; shipped in 0.9.4 (`34c9062`):
 - A friends reload for another account or another credential (`src/core/app-friends-manager.js:259-260`, `:312-315`; friends-reload-joins: "a reload for another account ends the running joins", "a reload with another credential ends the running joins").
 
 **Not a trigger.** A reload of the same account and credential keeps running attempts and their rows (friends-reload-joins: "a reload of the same account keeps the running join and its row").
+
+**Decision (owner, 2026-11-07), 1.0:** a new credential for the same account is no trigger either. A token renewed for the same account, or a key for the same SteamID, keeps the running attempts and the used tokens, and the attempts go on with the new credential. Only another account resets. Why: the reset made new attempts send again tokens CS2 had refused minutes before (section 16).
+
+**Decision (owner, 2026-11-07), 1.0:** a credential Steam turns down ends at once every attempt that uses it, reason `credential-rejected`, and the user is told why. It no longer polls for a minute on a credential bound to fail (section 16).
 
 **Why**
 
@@ -671,6 +677,7 @@ Owner's decision, 2026-11-06; shipped in 0.9.4 (`34c9062`):
 
 - One line above the tabs about a running attempt, whatever tab it started from, with a Cancel of its own. It is a polite live region with role `status`.
 - It shows the first running attempt, in the order the join ids were first used. With none running it shows the first one in its JOINED display, and otherwise it is hidden.
+  - **Decision (owner, 2026-11-07), 1.0:** the bar lists every running attempt and every one in its JOINED display, one line each, in the order they started, each with its own Cancel.
 - Title "Joining {name}" ("Подключаемся: {name}"). The name, in order of preference:
   - the attempt's own name: the friend's Steam name, or the label of a map, server or pinned attempt;
   - the name on the friend's row;
@@ -866,14 +873,14 @@ From `CHANGELOG.md`, for tracing when a behaviour came in:
 - **Friend-only texts on other targets.**
   - For a map, server or pinned attempt, missing means no known player left, yet the bar says "Left casual: waiting a minute for a return".
   - The launch overlay speaks of "joining your friend's game" for map joins too.
-- **The bar shows one attempt even when several run**, and its Cancel reaches only that one. Its choice depends on the order ids were first used, since cancelled states keep their place.
+- **The bar shows one attempt even when several run**, and its Cancel reaches only that one. Its choice depends on the order ids were first used, since cancelled states keep their place. **1.0:** every attempt has its own line and Cancel (section 11).
 - **The opener's answer is ignored.** A URL the host refuses, or that fails to open, is still journaled as a connect, and its token is marked used. The host answers "allowed" before the OS has opened anything.
-- **A rejected credential keeps polling.** The loop does not consult the rejected-credential state that other pollers honour (`src/steam/credential-state.js`). An expired token costs a failed request every few hundred milliseconds, for a minute, per attempt.
+- **A rejected credential keeps polling.** The loop does not consult the rejected-credential state that other pollers honour (`src/steam/credential-state.js`). An expired token costs a failed request every few hundred milliseconds, for a minute, per attempt. **1.0:** a turned-down credential ends its attempts at once (section 9).
 - **Checks skipped during an outage.** While Steam fails, the CS2-closed and protected-match checks do not run. Nothing is sent, but an attempt outlives a closed CS2 until Steam answers or the budget ends, though the log needs no Steam.
-- **Credentials are checked after the CS2 check.** With empty fields and CS2 closed, the launch is offered, and the start then fails silently. Start failures never reach the user.
+- **Credentials are checked after the CS2 check.** With empty fields and CS2 closed, the launch is offered, and the start then fails silently. Start failures never reach the user. **1.0:** the credentials are checked first, and a start that cannot run says why (section 2).
 - **Why an attempt ended is shown nowhere but the journal.** A `missing`, `no-answer`, `protected-match` or `cs2-closed` end just takes the bar down and gives the row its Join back. While Steam fails, the bar keeps its last text until the attempt ends.
 - **A second launch question orphans the first.** While the join overlay is up, another join's question re-renders it. The first question's buttons are replaced and its answer never comes, so that attempt never starts.
-- **Every credential change resets.** The daily token renewal for the same account resets every attempt and forgets the used tokens, so a new attempt may resend a token CS2 refused minutes before. Whether a same-account renewal should keep attempts and tokens is for the owner to decide.
+- **Every credential change resets.** The daily token renewal for the same account resets every attempt and forgets the used tokens, so a new attempt may resend a token CS2 refused minutes before. **1.0 (owner's decision, 2026-11-07):** a renewal for the same account keeps the attempts and the used tokens (section 9).
 - **Partial Steam failures look like a missing target.** For a map target with more than 99 players, a later chunk failing reads as fewer players, possibly as missing, not as unknown.
 - **Map attempts are costly.** A map attempt asks about every player of every joinable server each iteration, one request per 100 ids, about twice a second.
 - **The last connect is shared by all attempts.** With two attempts connecting close together, one attempt's own-arrival check uses the other's connect time.
@@ -906,9 +913,9 @@ From `CHANGELOG.md`, for tracing when a behaviour came in:
 - **A server join whose server changes map.** Its players must still be on the clicked map, so it ends as missing once the match is over and the server loads another map. Intended, or should a server join follow the server?
 - **Lag at match end.** How long other players' presence lags at match end was not measured: the token had expired, and few players were online that morning.
 - **What 1.0 should decide:**
-  - whether the used tokens survive a credential renewal or a restart;
-  - whether the bar lists every running attempt;
-  - whether a start checks the credentials before offering a launch, and tells the user why it failed;
-  - whether the loop stops for a rejected credential at once;
+  - whether the used tokens survive a credential renewal or a restart: a renewal for the same account keeps them (owner, 2026-11-07); a restart still forgets them;
+  - whether the bar lists every running attempt: it does (owner, 2026-11-07);
+  - whether a start checks the credentials before offering a launch, and tells the user why it failed: it does (owner, 2026-11-07);
+  - whether the loop stops for a rejected credential at once: it does (owner, 2026-11-07);
   - whether the journal keeps today's record shapes, so old and new journals can be read together;
   - reasons, or event signals, for the unexplained constants: `MISSING_TIMEOUT_MS`, `JOIN_RETRY_INTERVAL_MS`, `JOIN_GSI_CONFIRM_MS`, `CS2_LAUNCH_TIMEOUT_MS`.

@@ -100,3 +100,15 @@ The owner's decisions that shaped the app. Areas documents hold the details.
   - 1.0 is a rewrite from a specification, on Tauri 2, in the same repository rebuilt from scratch with a fresh history. 0.x is kept in the branch `legacy/electron`, its tags and a local backup. The Python versions of 2024 are not kept.
   - The fresh history grows on the branch `v1`, which becomes `master` at the 1.0 release. 1.0 is "Casual Enjoyer", app identifier `io.github.skik4.cs2casualenjoyer`, installed per user apart from 0.9, with its data in 0.9's folder. 1.0 removes 0.9 by itself, keeping the data. See the [README](../README.md).
   - Found in game the same evening, with 0.9.7: a map was pinned, the owner closed CS2, and the app's connect started CS2 again. See [03](03-joining.md), 4.6.
+  - Later that night, the open choices of the specification, each as recommended to the owner:
+    - a token renewed for the same account keeps the running joins and the tokens they sent; only another account starts over ([03](03-joining.md), 9);
+    - a join checks the credentials before it offers to launch CS2, and says what is missing ([03](03-joining.md), 2);
+    - a credential Steam turns down ends the joins using it at once, and the user is told why ([03](03-joining.md), 8);
+    - the join bar lists every join, each with its own Cancel ([03](03-joining.md), 11);
+    - pins last the run only, as in 0.9.7 ([04](04-maps.md), 12.1);
+    - Steam requests are counted per day into the journal, with no limit yet ([06](06-steam-web-api.md), 11);
+    - coplay candidates are asked about right after the seeds, before the pool ([08](08-coplay-candidates.md));
+    - the token and the key stay in the core, and the page never gets them back ([07](07-ui-shell-security-and-updates.md), 8);
+    - the tutorial is remembered once finished or skipped ([07](07-ui-shell-security-and-updates.md), 5);
+    - one instance: a second start brings the first window forward ([07](07-ui-shell-security-and-updates.md), 1);
+    - a rotating log file, `app.log`, with no token, key, SteamID or IP address in it ([07](07-ui-shell-security-and-updates.md), 9).

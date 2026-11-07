@@ -401,6 +401,7 @@ Rules (`src/game/map-finder.js:942-973`):
 
 1. friends and fake friends;
 2. seeds;
+   - **1.0:** then the coplay candidates ([08](08-coplay-candidates.md); owner, 2026-11-07);
 3. the pool, most recently seen first;
 4. in the room left, a slice of the friends of pool players followed by the friends of friends (each id once). The slice starts where the previous round's slice ended and wraps around.
 
@@ -1251,7 +1252,7 @@ Smells in the 0.9.7 code:
     - Joins stay safe, because they ask Steam about the user themselves (11.2).
 17. **Pins.**
     - A pinned map with no known server has no row, so it can only be unpinned through "Unpin all".
-    - Pins are not saved across restarts. Whether that is intended is not recorded.
+    - Pins are not saved across restarts. Whether that is intended is not recorded. **Decision (owner, 2026-11-07):** 1.0 keeps them for the run only, as 0.9.7 does: a pin starts joins by itself, which a restart should not bring back unasked.
 18. **Wording for a map join with nothing to join.** The map row says "not in casual" and the join bar "Left casual: waiting a minute for a return". That is a friend's wording; for a map it means no known player is left on its servers.
 19. **A map whose servers are all over** says "no free slot" and offers "Wait for a slot". A click ends as "missing" after 60 s.
 20. **A server join is bound to the map of the click.** When the server loads its next map, the join finds no candidates and ends as "missing" after 60 s. Its label keeps the score of the click. This is probably intended, since the user picked "Dust II 3 : 1", but it is not recorded.
@@ -1270,12 +1271,12 @@ Open questions:
 2. Whether the next casual map can be the same one. This bears on smell 5 and on the gameover trigger (12.3).
 3. How long other players' presence lags at the end of a match. It was not measured: on 2026-11-03 the saved token had expired, and few players were on in the morning.
 4. The request cost of map joins. Candidate lists have no bound: every player on every joinable server of the maps. With more than 99 candidates, each join iteration, about two a second, costs two requests or more. Not measured.
-5. The day's budget on a key. If the rounds ran all day on an API key as the main credential, they alone would make 86,400 requests, near Steam's 100,000 a day, before friend checks and joins. No limit is published for the token. Should the 1.0 planner budget requests?
+5. The day's budget on a key. If the rounds ran all day on an API key as the main credential, they alone would make 86,400 requests, near Steam's 100,000 a day, before friend checks and joins. No limit is published for the token. Should the 1.0 planner budget requests? **Decision (owner, 2026-11-07):** 1.0 counts each day's requests and writes the counts into the journal; no limit until the counts show one is needed ([06](06-steam-web-api.md), 11).
 6. The coplay candidates (4.7):
    - when Steam writes the file;
    - how to tie an entry's time to a casual match of the user's, which needs a short history of the user's own CS2 state, kept in 0.9.7 only in the join journal;
    - how many of these players hide their game details;
-   - where they go in the round order: next to the seeds, before the pool, seems natural, for the same reason as seeds;
+   - where they go in the round order: right after the seeds, before the pool, for the same reason as seeds (owner, 2026-11-07);
    - whether a day is the right trial period.
 7. The signature's known gap (3.2): an anonymous community server on a stock map reporting `kv` would pass as official. It has not been seen; it would need a new signal if it ever is.
 8. Neither "Prime only" nor the friend check can be checked against the truth from Steam data. The friend check's "alone" is no proof, since friends who hide game details are invisible.

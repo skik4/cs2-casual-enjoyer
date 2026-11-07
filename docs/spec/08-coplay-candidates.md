@@ -50,7 +50,7 @@ A pool source decided on 2026-11-07, to be built in 1.0 only. It takes players o
    - Entries from other modes, from before the app ran, or that match no known match are ignored.
    - The user and their friends are left out.
 3. **Candidates, not pool members.** A coplay player may have left by the time the file is read, and may hide their game details, which would keep them out of every answer. So each new player becomes a candidate for a day.
-   - Candidates are polled with the Maps rounds: 100 ids cost one request.
+   - Candidates are polled with the Maps rounds, right after the seeds and before the pool (owner, 2026-11-07): 100 ids cost one request.
    - A candidate whom Steam shows on an official server within the day joins the pool, as a seed does now, and is no longer a candidate.
    - A candidate never seen is dropped after the day.
 4. **Store** the candidates with the time they were found, in the map finder's store, so a restart keeps them.

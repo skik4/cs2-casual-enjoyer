@@ -55,6 +55,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - Only "minimized" counts as out of sight. An unfocused window may stand on a second screen beside CS2.
   - The page learns of focus and blur by itself.
 - W10. Nothing enforces a single instance. A second copy can start (see Part 12).
+  - **Decision (owner, 2026-11-07), 1.0:** one instance. A second start brings the running window forward, restored if minimized, and quits; it never opens a second window, listener or store writer.
 
 **Edge cases**
 
@@ -455,6 +456,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - T1. A start from the Tutorial button shows the Friends tab first. Starting opens the account panel, because the first steps point into it. A start while the tutorial runs does nothing.
 - T2. The first start of the app starts the tutorial by itself. "First start" means settings.json gives nothing.
   - Nothing records that the tutorial was seen. Any later write to settings.json (credentials, language, a fake friend, Prime only) ends the automatic starts.
+  - **Decision (owner, 2026-11-07), 1.0:** the settings remember that the tutorial was finished or skipped, as `tutorial_done: true`. It starts by itself while that mark is missing, whatever else the file holds.
 - T3. Placing the card:
   - below its target, 10 px away, kept 20 px from the window's edges;
   - above the target if it does not fit below;
@@ -497,7 +499,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 
 **Stored**
 
-- Nothing. No "done" flag exists. The `tutorial_done` field seen in a settings test is only sample data.
+- Nothing. No "done" flag exists. The `tutorial_done` field seen in a settings test is only sample data. **1.0:** `tutorial_done: true` once the tutorial is finished or skipped (T2).
 
 **Why**
 
@@ -818,6 +820,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - saved settings: a save logs only the key names, and the start logs only whether an id and a credential exist and how many friends.
 - G5. High-frequency lines stay below info, so they do not cross into the core. Steam requests log at debug: "five a second during a join: at info each would also reach the main process over IPC".
 - G6. The only log on disk is the join journal (`join-journal.log` in the data folder, moved to `.old` past 5 MB). It is specified with joins.
+  - **Decision (owner, 2026-11-07), 1.0:** a second file, `app.log` in the data folder, takes the app's own log lines, info and above, and is moved to `app.log.old` past 1 MiB. Nothing that identifies the user goes in: tokens, keys, SteamIDs and IP addresses are masked before a line is written.
 
 **Edge cases**
 
@@ -1097,11 +1100,11 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - The steps carry inline style attributes, which keep `'unsafe-inline'` in the policy.
 - The "tutorial running" guard is repeated in five places in `app-friends-manager.js`.
 - Copying the releases link, instead of opening it, has no recorded reason.
-- Undecided for 1.0: should the tutorial be remembered as seen?
+- Decided for 1.0 (owner, 2026-11-07): the tutorial is remembered once finished or skipped (T2).
 
 **Window and process**
 
-- No single-instance lock. Two instances would mean two GSI listeners, two updaters and two writers of the same settings file.
+- No single-instance lock. Two instances would mean two GSI listeners, two updaters and two writers of the same settings file. **1.0:** one instance (W10).
 - No crash or hang handler for the page.
 - No window bounds memory. Is that wanted?
 - Nothing is flushed on quit (Part 1, edge cases).
@@ -1114,7 +1117,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 
 - Core and forwarded page logs go only to standard output, which a packaged app does not have. Production logs are effectively lost, yet every info line still crosses the bridge.
 - A refused URL is logged in full, including a SteamID64 and a connect token.
-- The rewrite needs a decision: a rotating log file with redaction, or no forwarding.
+- Decided (owner, 2026-11-07): a rotating log file with redaction (G6).
 
 **Updates**
 
@@ -1153,7 +1156,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 
 - `https:` to any host is allowed out to the browser. The app itself links only to GitHub. Narrow it?
 - The core does not check payloads or the calling frame (C4).
-- Credentials cross the bridge in plain text and sit in the page's field. In a design with a Rust core, they could stay in the core, with the page seeing only "set" or "not set".
+- Credentials cross the bridge in plain text and sit in the page's field. In a design with a Rust core, they could stay in the core, with the page seeing only "set" or "not set". **Decision (owner, 2026-11-07), 1.0:** they stay in the core. The page sends what the user types or pastes, and gets back the credential's kind, account, expiry and state, never the token or key ([02](02-account-and-friends.md), 2).
 
 **Not settled here**
 

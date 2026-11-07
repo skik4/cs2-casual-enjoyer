@@ -687,7 +687,7 @@ These figures are derived from the constants. Nobody has measured the total.
   - the Maps tab watched for 8 hours: about another 40,000;
   - one hour of waiting joins: about 7,200.
 - **With a token as the main credential**, the key carries only the friends lists, one request per list.
-- The app keeps no count and has no budget.
+- The app keeps no count and has no budget. **Decision (owner, 2026-11-07), 1.0:** the app counts each day's requests by credential kind and writes the counts into the journal, as a `requests` record when the day ends or the app quits. No limit is set until the counts show one is needed.
 
 ## 12. Smells and open questions
 

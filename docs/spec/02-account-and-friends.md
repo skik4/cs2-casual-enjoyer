@@ -87,6 +87,8 @@ Texts: `account.panelIntro` ("Needed about once a day: a Steam token lives for a
 
 The user sees one masked field in step 2 of the panel: password type, no autocomplete, no spellcheck (`index.html:126-133`). At start it holds the saved credential, which the mask hides.
 
+**Decision (owner, 2026-11-07), 1.0:** the saved token or key stays in the core and never comes back to the page. The field starts empty, and its placeholder names the credential saved: its kind, and a token's expiry. What the user types or pastes goes to the core, which extracts, checks and keeps it; an empty field leaves the saved credential in use.
+
 - **TF-1 A paste replaces.** A paste whose text, trimmed, is not empty replaces the field's whole value with that trimmed text, then runs TF-3. A paste with no text, only whitespace, or no clipboard text is left to the default behaviour (`src/core/app-input-manager.js:158-173`). Tests: `app-input-manager.test.js` "a paste replaces the saved token instead of joining it", "pasting the saved credential again changes nothing", "a paste without text is left to the browser".
   - Why: commit `7654b39` (2026-11-07, shipped in 0.9.6). The field keeps the saved token, expired ones included, and masks it, so the old value cannot be seen. Ctrl+V put the new token at the caret beside the old one, and the user had to delete the old one by hand before every paste. The field only ever holds one credential, pasted whole.
 - **TF-2 The keyboard waits in the field.** "Open in Steam" (step 1) moves the keyboard focus to the token field, so Ctrl+V works the moment the user comes back from Steam (`src/ui/account-view.js:62-66`). The Account button opens the panel and does the same (`src/ui/account-view.js:55-61`). Test: `account-view.test.js` "Open in Steam leaves the keyboard in the token field for the paste".
@@ -97,6 +99,7 @@ The user sees one masked field in step 2 of the panel: password type, no autocom
   4. Validate the inputs (section 4).
   5. Save the token if it is a fresh token for the saved account (SV-2). Nothing waits for the save.
 - **TF-4** A join attempt keeps the account and credential it started with; only step 2 above ends it when the credential changes (`src/game/join-manager.js:401-408`).
+- **TF-5 (1.0)** A new credential ends running joins only when it is for another account. A token renewed for the same account, or a key for the same SteamID, keeps them and the tokens they sent, and they go on with the new credential ([03](03-joining.md), 9). **Decision** 2026-11-07: the daily renewal had made new attempts send again tokens CS2 refused minutes before.
 
 Edge cases:
 
