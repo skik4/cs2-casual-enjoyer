@@ -9,6 +9,7 @@
 
 pub mod credential;
 pub mod gsi;
+pub mod keyvalues;
 pub mod map_store;
 pub mod profile_link;
 pub mod settings;

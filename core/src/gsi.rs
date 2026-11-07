@@ -46,9 +46,67 @@ impl fmt::Debug for GsiToken {
     }
 }
 
+/// The cfg's file name in CS2's `game\csgo\cfg` folder (05 §4.3).
+pub const CFG_FILE_NAME: &str = "gamestate_integration_casualenjoyer.cfg";
+
+/// The loopback address the endpoint binds to and the cfg names (05 §4.2).
+pub const HOST: [u8; 4] = [127, 0, 0, 1];
+
+/// The cfg that points CS2 at the endpoint, exactly as 0.9.7 writes it, so that the cfg a
+/// 0.9 install left in CS2 stays as it is and asks for no restart (05 §4.3; migration).
+///
+/// - The service is `"Casual Enjoyer"`. A heartbeat of 5 s is what freshness rests on: three
+///   heartbeats make `FRESH` (05 §5.3). `timeout`, `buffer` and `throttle` carry no
+///   recorded reason (05 S18).
+/// - `allplayers_id` is asked for the seeds; nothing reads `player_state` (05 S10), yet it
+///   stays, since any change to the text rewrites the cfg.
+/// - Tabs between keys and values, two after `"uri"` and after `"map"`; CR LF after every
+///   line, the last one too.
+#[must_use]
+pub fn cfg_text(port: u16, token: &GsiToken) -> String {
+    let [a, b, c, d] = HOST;
+    [
+        "\"Casual Enjoyer\"",
+        "{",
+        &format!("\t\"uri\"\t\t\"http://{a}.{b}.{c}.{d}:{port}\""),
+        "\t\"timeout\"\t\"5.0\"",
+        "\t\"buffer\"\t\"0.1\"",
+        "\t\"throttle\"\t\"0.5\"",
+        "\t\"heartbeat\"\t\"5.0\"",
+        "\t\"auth\"",
+        "\t{",
+        &format!("\t\t\"token\"\t\"{}\"", token.expose()),
+        "\t}",
+        "\t\"data\"",
+        "\t{",
+        "\t\t\"provider\"\t\"1\"",
+        "\t\t\"map\"\t\t\"1\"",
+        "\t\t\"player_id\"\t\"1\"",
+        "\t\t\"player_state\"\t\"1\"",
+        "\t\t\"allplayers_id\"\t\"1\"",
+        "\t}",
+        "}",
+        "",
+    ]
+    .join("\r\n")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: 05 §4.3
+    #[test]
+    fn the_cfg_is_byte_for_byte_the_one_0_9_7_writes() {
+        let token = GsiToken::from_random([0x5a; 16]);
+        let expected = "\"Casual Enjoyer\"\r\n{\r\n\t\"uri\"\t\t\"http://127.0.0.1:47731\"\r\n\
+            \t\"timeout\"\t\"5.0\"\r\n\t\"buffer\"\t\"0.1\"\r\n\t\"throttle\"\t\"0.5\"\r\n\
+            \t\"heartbeat\"\t\"5.0\"\r\n\t\"auth\"\r\n\t{\r\n\
+            \t\t\"token\"\t\"5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a\"\r\n\t}\r\n\t\"data\"\r\n\t{\r\n\
+            \t\t\"provider\"\t\"1\"\r\n\t\t\"map\"\t\t\"1\"\r\n\t\t\"player_id\"\t\"1\"\r\n\
+            \t\t\"player_state\"\t\"1\"\r\n\t\t\"allplayers_id\"\t\"1\"\r\n\t}\r\n}\r\n";
+        assert_eq!(cfg_text(47731, &token), expected);
+    }
 
     // spec: 05 §4.1
     #[test]

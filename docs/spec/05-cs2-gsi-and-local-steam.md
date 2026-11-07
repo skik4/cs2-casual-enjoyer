@@ -67,6 +67,7 @@ The user sees none of this, unless CS2 is not found: the footer then reads "GSI 
   4. the folders `C:\Program Files (x86)\Steam`, then `C:\Program Files\Steam`.
 - A registry value is normalised to Windows separators.
 - The registry is read without running a program found by its bare name. Node looks for a bare name in the working directory before `PATH`, so a `reg.exe` dropped beside the app, in Downloads say, would run in its place (`cs2-locator.js:196-209`). Now: `%SystemRoot%\System32\reg.exe query <key> /v <name>`, or the same under `%windir%`, or `C:\Windows`; hidden, with a 5 s timeout; the value is the text after `REG_<type>` on the line naming it; any failure means "not there" (`cs2-locator.js:217-232`).
+  - **1.0** reads it through Windows' own registry API, so no program runs at all (`adapters/src/win/registry.rs`, `adapters/src/locate.rs`).
 - The same folder holds Steam's game log (section 7) and, in 1.0, the coplay file ([08](08-coplay-candidates.md)). It is to be found once and shared; now it is found twice per start (smell S1).
 
 ### CS2's folder
@@ -130,6 +131,7 @@ Kept in `%APPDATA%\cs2-casual-enjoyer\gsi.json` (`src/main/main.js:16`), with tw
   - the stored or default port first;
   - while a port is in use, the next one, ten ports in all (`PORT_ATTEMPTS`, `constants.js:57-58`): 47731 to 47740 by default;
   - any other error, or ten ports in use, fails the setup (`error`);
+  - **1.0:** a port Windows keeps for itself, as Hyper-V does with whole ranges, counts as in use too, where 0.9.7 failed the setup on it (`adapters/src/gsi_endpoint.rs`).
   - the port it got is the one saved and written into the cfg.
 - Each request, checked in this order (`gsi-server.js:36-79`):
   1. not POST: 405;
@@ -179,6 +181,7 @@ Kept in `%APPDATA%\cs2-casual-enjoyer\gsi.json` (`src/main/main.js:16`), with tw
   - `timeout` 5.0, `buffer` 0.1 and `throttle` 0.5 carry no recorded reason. In Valve's GSI documentation for CS:GO, not checked for CS2: the game waits up to `timeout` seconds for an answer and sends nothing while a post is unanswered; it gathers changes for `buffer` seconds; it leaves at least `throttle` seconds after an answer before the next post; and it posts `heartbeat` seconds after an answer even when nothing changed.
   - `allplayers_id` is asked since commit `0320549`, for the seeds (section 5.6). Nothing reads `player_state` (smell S10).
 - Written only when the file's text differs from this text, compared exactly; otherwise left alone (`gsi-config.js:47-62`). Whether it was written this run is kept as `changed`.
+- **1.0** writes the same text (`core/src/gsi.rs`). **Checked 2026-11-07:** the cfg 0.9.7 left in the owner's CS2, 308 bytes, equals 1.0's text for the same token and port byte for byte, so the move to 1.0 rewrites nothing and asks for no restart.
 - A cfg written this run is unknown to a CS2 that was open already: CS2 reads these files only at its start. That is the code's premise (`gsi-config.js:39-42`), not recorded as measured in CS2 (Q12).
 - A cfg rewritten with the same endpoint and token keeps a running CS2 posting. That CS2 keeps the data list it read until it restarts.
 

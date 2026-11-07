@@ -2,6 +2,7 @@
 //! of its own so that `unsafe` stays within them.
 
 mod file;
+pub mod registry;
 mod time;
 
 pub use file::file_id;

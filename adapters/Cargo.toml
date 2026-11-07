@@ -11,11 +11,14 @@ publish.workspace = true
 base64 = { workspace = true }
 casual-core = { workspace = true }
 form_urlencoded = { workspace = true }
+http-body-util = { workspace = true }
+hyper = { workspace = true, features = ["http1", "server"] }
+hyper-util = { workspace = true, features = ["tokio"] }
 log = { workspace = true }
 # TLS through Windows itself (Schannel), so no C crypto library is built with the app.
 reqwest = { workspace = true, features = ["native-tls-no-alpn", "system-proxy"] }
 serde_json = { workspace = true }
-tokio = { workspace = true, features = ["macros", "rt", "sync"] }
+tokio = { workspace = true, features = ["macros", "net", "rt", "sync"] }
 windows = { version = "0.62.2", features = [
   "Win32_Foundation",
   "Win32_Security_Cryptography",
@@ -26,7 +29,7 @@ windows = { version = "0.62.2", features = [
 ] }
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["io-util", "net", "test-util", "time"] }
+tokio = { workspace = true, features = ["io-util", "test-util", "time"] }
 
 [lints]
 workspace = true
