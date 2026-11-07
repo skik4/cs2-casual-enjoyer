@@ -11,7 +11,7 @@ use crate::time::UnixMs;
 
 /// A secret string. It never shows in `Debug` output, so it cannot reach a log by
 /// accident (02 CR-7, 07 S8).
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub struct Secret(String);
 
 impl Secret {
