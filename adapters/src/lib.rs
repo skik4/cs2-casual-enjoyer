@@ -16,6 +16,7 @@ pub mod journal_file;
 pub mod json_file;
 pub mod locate;
 pub mod map_store_file;
+pub mod opener;
 pub mod settings_store;
 pub mod steam;
 pub mod win;

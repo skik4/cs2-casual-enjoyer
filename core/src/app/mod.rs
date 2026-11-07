@@ -16,6 +16,7 @@ use serde_json::{Map, Value};
 
 pub use friends::FriendRow;
 pub use joining::{JoinRequest, LaunchButton, LaunchPhase};
+
 pub use snapshot::{
     AccountView, JoinView, Keyed, LaunchView, Notification, NotificationKind, Snapshot,
     parse_join_id,
@@ -460,6 +461,12 @@ impl App {
         self.update_polling(now, &mut out);
         out.push(Effect::Changed);
         out
+    }
+
+    /// The account id in use, whose coplay file the shell watches (08, step 1).
+    #[must_use]
+    pub fn user(&self) -> Option<SteamId64> {
+        self.account.steam_id()
     }
 
     /// The settings as they stand.

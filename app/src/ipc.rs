@@ -1,0 +1,290 @@
+//! The bridge between the page and the shell (07 C3): a fixed set of calls. The page sends
+//! what the user did, and hears snapshots back; it never gets a token or a key, and every
+//! link it asks to open passes the allow-list (07 C6).
+
+use std::sync::{Arc, Mutex, PoisonError};
+
+use casual_adapters::opener;
+use casual_core::app::{Input, JoinRequest, LaunchButton, View, parse_join_id};
+use casual_core::maps::lists::Source;
+use casual_core::settings::Language;
+use casual_core::steam::presence::GameServerId;
+use casual_core::steam_id::SteamId64;
+use serde::Deserialize;
+use tokio::sync::mpsc;
+
+use crate::runtime::Event;
+
+/// What the page may tell the shell.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub enum PageInput {
+    /// The token field's text (02 TF-3).
+    TokenInput { text: String },
+    /// The account id field's text (02 SI-1).
+    SteamIdInput { text: String },
+    /// A paste into the account id field (02 SI-4).
+    SteamIdPaste { text: String },
+    /// Load friends (02 §8).
+    Load,
+    /// The panel opened from the bar, or closed (02 AP-1).
+    EditAccount { open: bool },
+    /// Join (03 §2).
+    Join { target: Target },
+    /// Cancel an attempt, by its id (03 §8).
+    Cancel { id: String },
+    /// Launch CS2, or Try Again (03 §3).
+    Launch,
+    /// Close the launch overlay (03 §3).
+    CloseLaunch,
+    /// The footer's "Waiting for CS2" (05 §6).
+    OfferLaunch,
+    /// Add a fake friend (02 FF-1).
+    AddFakeFriend { text: String },
+    /// Remove a fake friend (02 FF-8).
+    RemoveFakeFriend { id: String },
+    /// The tab shown.
+    SetView { view: ViewName },
+    /// The language picked (07 I3).
+    SetLanguage { language: String },
+    /// The tutorial started or ended (07 §5).
+    Tutorial { running: bool },
+    /// The notification closed (02 NT-1).
+    DismissNotification,
+    /// Pin or unpin a map (04 §12.1).
+    TogglePin { map: String },
+    /// Unpin all (04 §12.4).
+    UnpinAll,
+    /// Prime only (04 §8.4).
+    SetPrimeOnly { on: bool },
+    /// Read lists (04 §9.2).
+    ReadLists { source: SourceName },
+    /// Clear the pool (04 §10.3).
+    ClearPool { keep_prime: bool },
+    /// Clear the friends of pool players (04 §10.3).
+    ClearPoolFriends,
+    /// Clear the friends of friends (04 §10.3).
+    ClearFof,
+    /// Save or delete the key that reads lists (04 §9.3).
+    SetListKey { key: Option<String> },
+    /// The window's focus (04 §6.2).
+    Focused { focused: bool },
+}
+
+/// A Join's target.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub enum Target {
+    /// A friend's or fake friend's row.
+    Friend { id: String },
+    /// A map row.
+    Map { map: String },
+    /// A server row.
+    Server {
+        server: String,
+        map: String,
+        label: String,
+    },
+    /// The pinned row.
+    Pinned,
+}
+
+/// A tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ViewName {
+    /// Friends.
+    Friends,
+    /// Maps.
+    Maps,
+    /// Fake friends.
+    FakeFriends,
+}
+
+/// A source of lists.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SourceName {
+    /// Friends of pool players.
+    PoolFriends,
+    /// Friends of friends.
+    FriendsOfFriends,
+}
+
+/// The app's input for what the page said; none for values that make no sense.
+#[must_use]
+pub fn to_input(page: PageInput) -> Option<Input> {
+    Some(match page {
+        PageInput::TokenInput { text } => Input::TokenInput(text),
+        PageInput::SteamIdInput { text } => Input::SteamIdInput(text),
+        PageInput::SteamIdPaste { text } => Input::SteamIdPaste(text),
+        PageInput::Load => Input::Load,
+        PageInput::EditAccount { open } => Input::EditAccount(open),
+        PageInput::Join { target } => Input::Join(match target {
+            Target::Friend { id } => JoinRequest::Friend(SteamId64::parse(&id)?),
+            Target::Map { map } => JoinRequest::Map(valid_map(map)?),
+            Target::Server { server, map, label } => JoinRequest::Server {
+                server: GameServerId::parse(&server)?,
+                map: valid_map(map)?,
+                label,
+            },
+            Target::Pinned => JoinRequest::PinnedMaps,
+        }),
+        PageInput::Cancel { id } => Input::Cancel(parse_join_id(&id)?),
+        PageInput::Launch => Input::Launch(LaunchButton::Launch),
+        PageInput::CloseLaunch => Input::Launch(LaunchButton::Close),
+        PageInput::OfferLaunch => Input::OfferLaunch,
+        PageInput::AddFakeFriend { text } => Input::AddFakeFriend(text),
+        PageInput::RemoveFakeFriend { id } => Input::RemoveFakeFriend(SteamId64::parse(&id)?),
+        PageInput::SetView { view } => Input::SetView(match view {
+            ViewName::Friends => View::Friends,
+            ViewName::Maps => View::Maps,
+            ViewName::FakeFriends => View::FakeFriends,
+        }),
+        PageInput::SetLanguage { language } => Input::SetLanguage(Language::parse(&language)?),
+        PageInput::Tutorial { running } => Input::Tutorial(running),
+        PageInput::DismissNotification => Input::DismissNotification,
+        PageInput::TogglePin { map } => Input::TogglePin(valid_map(map)?),
+        PageInput::UnpinAll => Input::UnpinAll,
+        PageInput::SetPrimeOnly { on } => Input::SetPrimeOnly(on),
+        PageInput::ReadLists { source } => Input::ReadLists(match source {
+            SourceName::PoolFriends => Source::PoolFriends,
+            SourceName::FriendsOfFriends => Source::FriendsOfFriends,
+        }),
+        PageInput::ClearPool { keep_prime } => Input::ClearPool { keep_prime },
+        PageInput::ClearPoolFriends => Input::ClearPoolFriends,
+        PageInput::ClearFof => Input::ClearFof,
+        PageInput::SetListKey { key } => Input::SetListKey(key),
+        PageInput::Focused { focused } => Input::Focused(focused),
+    })
+}
+
+/// A map code as Steam writes them: short, letters, digits and `_` only.
+fn valid_map(map: String) -> Option<String> {
+    (!map.is_empty()
+        && map.len() <= 64
+        && map.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
+    .then_some(map)
+}
+
+/// What the commands share: the loop's inbox and the last snapshot, as JSON.
+pub struct Bridge {
+    /// The loop's inbox.
+    pub events: mpsc::UnboundedSender<Event>,
+    /// The last snapshot.
+    pub snapshot: Arc<Mutex<Option<serde_json::Value>>>,
+}
+
+/// The last snapshot, for a page that has just loaded.
+#[tauri::command]
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Tauri hands its state to a command by value"
+)]
+pub fn snapshot(bridge: tauri::State<'_, Bridge>) -> Option<serde_json::Value> {
+    bridge
+        .snapshot
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone()
+}
+
+/// What the user did. Values that make no sense are dropped.
+#[tauri::command]
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Tauri hands its state and arguments to a command by value"
+)]
+pub fn send(bridge: tauri::State<'_, Bridge>, input: PageInput) {
+    if let Some(input) = to_input(input) {
+        let _ = bridge.events.send(Event::Input(Box::new(input)));
+    }
+}
+
+/// Opens a link of the page, a help link or the releases page, if the allow-list lets it
+/// out (07 C6). Says whether it went to Windows.
+#[tauri::command]
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Tauri hands its arguments to a command by value"
+)]
+pub fn open_link(url: String) -> bool {
+    opener::open(&url).is_ok()
+}
+
+/// The app's version, for the footer (07 §2).
+#[tauri::command]
+#[must_use]
+pub fn app_version() -> &'static str {
+    env!("CARGO_PKG_VERSION")
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    const ID: &str = "76561198000000001";
+
+    fn read(value: serde_json::Value) -> Option<Input> {
+        to_input(serde_json::from_value(value).ok()?)
+    }
+
+    // spec: 07 C3
+    #[test]
+    fn the_page_names_its_commands_and_their_values() {
+        assert!(matches!(
+            read(json!({ "type": "tokenInput", "text": "x" })),
+            Some(Input::TokenInput(text)) if text == "x"
+        ));
+        assert!(matches!(
+            read(json!({ "type": "join", "target": { "kind": "friend", "id": ID } })),
+            Some(Input::Join(JoinRequest::Friend(_)))
+        ));
+        assert!(matches!(
+            read(json!({ "type": "join", "target": {
+                "kind": "server", "server": "90071992547409921", "map": "de_dust2", "label": "Dust II 3 : 1"
+            } })),
+            Some(Input::Join(JoinRequest::Server { .. }))
+        ));
+        assert!(matches!(
+            read(json!({ "type": "cancel", "id": "maps-pinned" })),
+            Some(Input::Cancel(_))
+        ));
+        assert!(matches!(
+            read(json!({ "type": "clearPool", "keepPrime": true })),
+            Some(Input::ClearPool { keep_prime: true })
+        ));
+        assert!(matches!(
+            read(json!({ "type": "setView", "view": "fakeFriends" })),
+            Some(Input::SetView(View::FakeFriends))
+        ));
+    }
+
+    // spec: 07 C4
+    #[test]
+    fn values_that_make_no_sense_are_dropped() {
+        for value in [
+            json!({ "type": "join", "target": { "kind": "friend", "id": "123" } }),
+            json!({ "type": "join", "target": { "kind": "map", "map": "de_dust2 +exec x" } }),
+            json!({ "type": "cancel", "id": "nothing" }),
+            json!({ "type": "setLanguage", "language": "de" }),
+            json!({ "type": "removeFakeFriend", "id": "x" }),
+            json!({ "type": "addFakeFriend", "text": "x", "extra": 1 }),
+            json!({ "type": "noSuchThing" }),
+        ] {
+            assert!(read(value.clone()).is_none(), "{value}");
+        }
+    }
+}

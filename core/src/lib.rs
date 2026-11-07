@@ -14,6 +14,7 @@ pub mod gsi_state;
 pub mod join;
 pub mod keyvalues;
 pub mod launch;
+pub mod links;
 pub mod location;
 pub mod map_store;
 pub mod maps;

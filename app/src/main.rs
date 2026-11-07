@@ -2,20 +2,84 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod ipc;
 mod run_mode;
+mod runtime;
 
+use std::sync::{Arc, Mutex, PoisonError};
+
+use casual_adapters::app_log::AppLog;
 use casual_adapters::data_dir;
+use casual_core::app::Input;
 use tauri::webview::PageLoadEvent;
-use tauri::{Manager, WebviewWindowBuilder};
+use tauri::{Emitter, Manager, RunEvent, WebviewWindowBuilder, WindowEvent};
+use tokio::sync::{mpsc, oneshot};
+
+use crate::ipc::Bridge;
+use crate::runtime::Event;
+
+/// The page's own origins: the built page, and the dev server under `tauri dev`. Nothing
+/// else may load in the window (07 C8); links leave through the allow-list (07 C6).
+fn own_page(url: &tauri::Url) -> bool {
+    matches!(
+        (url.scheme(), url.host_str()),
+        ("tauri", _) | ("http" | "https", Some("tauri.localhost"))
+    ) || (cfg!(debug_assertions)
+        && url.scheme() == "http"
+        && url.host_str() == Some("localhost")
+        && url.port() == Some(5173))
+}
 
 fn main() {
+    let (events, inbox) = mpsc::unbounded_channel::<Event>();
+    let quit_events = events.clone();
     tauri::Builder::default()
-        .setup(|app| {
+        // W10 (07; owner's decision of 2026-11-07): one instance. A second start brings the
+        // running window forward and quits.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }))
+        .invoke_handler(tauri::generate_handler![
+            ipc::snapshot,
+            ipc::send,
+            ipc::open_link,
+            ipc::app_version,
+        ])
+        .setup(move |app| {
             let dirs = data_dir::resolve(
                 std::env::var_os(data_dir::OVERRIDE_VAR),
                 app.path().data_dir().ok(),
             )?;
+            std::fs::create_dir_all(&dirs.app)?;
+            if AppLog::new(&dirs.app).install().is_err() {
+                eprintln!("the app log could not be installed");
+            }
+            log::info!("the app starts, version {}", env!("CARGO_PKG_VERSION"));
             let hidden = run_mode::hidden(std::env::var_os(run_mode::HIDDEN_VAR));
+
+            let latest = Arc::new(Mutex::new(None));
+            app.manage(Bridge {
+                events: events.clone(),
+                snapshot: Arc::clone(&latest),
+            });
+            let handle = app.handle().clone();
+            let show: runtime::Show = Box::new(move |snapshot| {
+                let Ok(json) = serde_json::to_value(snapshot) else {
+                    return;
+                };
+                *latest.lock().unwrap_or_else(PoisonError::into_inner) = Some(json.clone());
+                let _ = handle.emit_to("main", "snapshot", json);
+            });
+            tauri::async_runtime::spawn(runtime::run(
+                dirs.app.clone(),
+                events.clone(),
+                inbox,
+                show,
+            ));
 
             // The window is declared in tauri.conf.json and built here, so that a check
             // run can give the webview a data folder of its own.
@@ -31,7 +95,8 @@ fn main() {
             if let Some(dir) = dirs.webview {
                 window = window.data_directory(dir);
             }
-            window
+            let window = window
+                .on_navigation(own_page)
                 .on_page_load(move |window, payload| {
                     // W2 (docs/spec/07): the window shows only once its page has loaded,
                     // so the user never sees it empty. A failed show leaves it hidden.
@@ -40,8 +105,38 @@ fn main() {
                     }
                 })
                 .build()?;
+            let window_events = events.clone();
+            let watched = window.clone();
+            let minimized = Arc::new(Mutex::new(false));
+            window.on_window_event(move |event| {
+                let input = match event {
+                    // 02 AR-7: minimize and restore come from the window system.
+                    WindowEvent::Resized(_) => {
+                        let now = watched.is_minimized().unwrap_or(false);
+                        let mut was = minimized.lock().unwrap_or_else(PoisonError::into_inner);
+                        if *was == now {
+                            return;
+                        }
+                        *was = now;
+                        Input::Minimized(now)
+                    }
+                    WindowEvent::Focused(focused) => Input::Focused(*focused),
+                    _ => return,
+                };
+                let _ = window_events.send(Event::Input(Box::new(input)));
+            });
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("Tauri could not start the app");
+        .build(tauri::generate_context!())
+        .expect("Tauri could not start the app")
+        .run(move |_app, event| {
+            if let RunEvent::ExitRequested { .. } = event {
+                // The journal and the day's requests are written before the app goes
+                // (03 §16, "Journal losses").
+                let (done, finished) = oneshot::channel();
+                if quit_events.send(Event::Quit(done)).is_ok() {
+                    let _ = tauri::async_runtime::block_on(finished);
+                }
+            }
+        });
 }

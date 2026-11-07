@@ -3,5 +3,11 @@
   "identifier": "main",
   "description": "What the main window's page may ask of the shell. Each permission comes with the feature that needs it (docs/spec/07, part 8).",
   "windows": ["main"],
-  "permissions": []
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-minimize",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging"
+  ]
 }
