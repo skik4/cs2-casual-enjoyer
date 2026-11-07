@@ -28,11 +28,12 @@
   },
   "bundle": {
     "active": false,
-    "icon": ["icons/icon.ico"]
+    "icon": ["icons/icon.ico"],
+    "createUpdaterArtifacts": true
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY1MEVBM0NGNDIwRDlBQzUKUldURm1nMUN6Nk1POWFTT3hzVFRzK1pEWmgzWW5KTUM5TFBCM3pJR0x3c3V5V29ndWxBTkdDS0wK",
       "endpoints": [
         "https://github.com/skik4/cs2-casual-enjoyer/releases/latest/download/latest.json"
       ],

@@ -23,6 +23,9 @@ tauri-plugin-single-instance = "=2.5.4"
 tauri-plugin-updater = "=2.14.0"
 tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
 
+[dev-dependencies]
+base64 = { workspace = true }
+
 [features]
 # The built page served from the binary, not the dev server: `tauri build` turns it on, and
 # a check run of a plain cargo build needs it too.

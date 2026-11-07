@@ -456,6 +456,7 @@ dependencies = [
 name = "casual-enjoyer"
 version = "1.0.0"
 dependencies = [
+ "base64 0.23.1",
  "casual-adapters",
  "casual-core",
  "log",

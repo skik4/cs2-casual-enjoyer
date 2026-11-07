@@ -133,3 +133,37 @@ fn send(events: &mpsc::UnboundedSender<Event>, input: Input) {
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
+
+#[cfg(test)]
+mod tests {
+    use base64::Engine as _;
+    use base64::engine::general_purpose::STANDARD as BASE64;
+    use serde_json::Value;
+
+    const CONFIG: &str = include_str!("../tauri.conf.json");
+
+    // spec: 07 U2, 07 U8
+    #[test]
+    fn the_config_carries_the_updaters_public_key_and_where_releases_are() {
+        let config: Value = serde_json::from_str(CONFIG).unwrap();
+        let updater = &config["plugins"]["updater"];
+        // The key itself, as `tauri signer generate` writes it: base64 of minisign's text,
+        // never a path (Tauri's updater documentation).
+        let key = BASE64
+            .decode(updater["pubkey"].as_str().unwrap())
+            .expect("the public key, in base64");
+        let text = String::from_utf8(key).unwrap();
+        assert!(
+            text.starts_with("untrusted comment: minisign public key: "),
+            "a minisign public key"
+        );
+        assert_eq!(
+            updater["endpoints"],
+            serde_json::json!([
+                "https://github.com/skik4/cs2-casual-enjoyer/releases/latest/download/latest.json"
+            ])
+        );
+        assert_eq!(updater["windows"]["installMode"], "quiet");
+        assert_eq!(config["bundle"]["createUpdaterArtifacts"], true);
+    }
+}
