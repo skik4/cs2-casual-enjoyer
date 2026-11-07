@@ -52,6 +52,11 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - The window, CSP, permissions, the link allow-list, every view, English and Russian with plurals, Steam's look, the tutorial, the CS2 launch overlay. Templates escape by default.
    - Tests: views on a mocked core in both languages; both locales hold the same keys; no emoji, and every character shown is in the fonts; end-to-end tests of the PR #16 checklist.
    - Decided: Motiva Sans ships, as the owner chose on 2026-11-06 (07, V10). By the owner on 2026-11-07: the token stays in the core only; the tutorial is remembered once finished or skipped; one instance; a rotating `app.log` with redaction.
+   - Built 2026-11-08:
+     - `core/src/app/`: one state machine over every owner (the account, the friends and fake friends, the join starts with the credentials checked first and the launch overlay, GSI, the log, the finder and the keeper), and the snapshot the page draws, which never carries a token or a key;
+     - `app/src/`: the event loop that carries the app's effects out through the adapters, the page's calls, one instance, `app.log`, the allow-list for every URL, and a check run (`CASUAL_ENJOYER_HIDDEN=1`) that writes nothing outside its folder and opens no link;
+     - `ui/src/`: the 0.9.7 page in TypeScript, every view and the tutorial, with tests on a fake shell in both languages, the PR #16 checklist among them.
+   - Left: a hidden run of the built app (CS2 was running on 2026-11-08, so it waits); the end-to-end run of the PR #16 checklist on the built app, which needs `tauri-driver` and `msedgedriver` (the owner's word to install them); the test that every character shown is in the fonts (V12); the launch offer's "CS2 is already running" text.
 7. **Updates** (07 §10).
    - Tauri's updater with its signed manifest, and the footer flow of 0.9.7. The update signing key is not code signing: it is made once, kept by the owner outside the repository, and must not be lost, or installed copies refuse further updates.
    - Tests: the updater's states on a fake updater; the footer flow.
