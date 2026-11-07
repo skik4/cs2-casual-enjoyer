@@ -8,6 +8,7 @@ pub mod dpapi;
 pub mod game_log;
 pub mod gsi_cfg;
 pub mod gsi_endpoint;
+pub mod gsi_setup;
 pub mod gsi_store;
 pub mod journal_file;
 pub mod json_file;

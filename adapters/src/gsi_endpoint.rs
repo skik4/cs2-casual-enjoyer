@@ -87,6 +87,13 @@ impl GsiEndpoint {
     pub const fn port(&self) -> u16 {
         self.port
     }
+
+    /// Stops listening, and returns once the port is free again. Dropping the endpoint
+    /// stops it too, but frees the port only when its task next runs.
+    pub async fn close(mut self) {
+        self.task.abort();
+        let _ = (&mut self.task).await;
+    }
 }
 
 impl Drop for GsiEndpoint {

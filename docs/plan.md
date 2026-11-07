@@ -33,6 +33,7 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - In the core: one owner each for whether CS2 is open, what CS2 does and where the user is; both trust rules of the log in one module (05 S6).
    - The polling planner, which also decides who asks for the user's own Steam presence (02 smell 18, 04 smell 16).
    - Tests: log lines (a reused PID, Steam restarting, an exit and a start in one look, GSI contradicting the log), GSI payloads, freshness, the cfg's exact text, the endpoint's answers and its fallback port.
+   - Done 2026-11-07, but for the shell's event loop that ties these owners to the adapters: it comes with the window in step 6, since its output is what the window shows.
 4. **Join engine** (03), with the replay tests.
    - The attempt as a state machine in the order of 03 §4.2; the token rule; the user's own arrival from Steam's log and its self-check; the budgets for "no answer" and "target missing"; protected matches; the check of CS2 right before each connect; the journal in 0.9.7's record shapes, with a format version added.
    - An attempt ends with the CS2 it worked with, told apart by the PIDs in Steam's log (03 §4.6).
