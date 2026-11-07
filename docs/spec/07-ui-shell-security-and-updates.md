@@ -1160,7 +1160,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 
 **Not settled here**
 
-- Whether values written by the asynchronous encryption calls (0.9.2 and later) keep the "v10" layout measured on 2026-11-04 for older values.
+- Whether values written by the asynchronous encryption calls (0.9.2 and later) keep the "v10" layout measured on 2026-11-04 for older values. **Settled 2026-11-08**, read-only on the owner's file written by 0.9.7: they do, and the key in `Local State` is sealed by DPAPI with no entropy (`adapters/src/legacy_settings.rs`).
 - Whether a `steam://` link click passes through navigation, through the external-protocol permission, or both. The allow-list guards both paths, so either is safe.
 - Where the user's install actually is (Part 11, Stored).
 - For the rewrite's own checks (live-app-checks): a development window steals focus from a running game, and the development app writes the user's real settings. The new app should allow an overridden data folder and a hidden or offscreen run, and its checks must block `steam://` link clicks and never touch the clipboard.

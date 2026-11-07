@@ -18,23 +18,7 @@ const ENTROPY: &[u8] = b"cs2-casual-enjoyer credentials";
 ///
 /// Windows' error when it cannot seal.
 pub fn seal(plain: &[u8]) -> windows::core::Result<Vec<u8>> {
-    let input = blob(plain);
-    let entropy = blob(ENTROPY);
-    let mut output = CRYPT_INTEGER_BLOB::default();
-    // SAFETY: both input blobs point at live byte slices for the call's duration, the
-    // prompt is forbidden, and `output` receives a buffer that `take` frees.
-    unsafe {
-        CryptProtectData(
-            &raw const input,
-            PCWSTR::null(),
-            Some(&raw const entropy),
-            None,
-            None,
-            CRYPTPROTECT_UI_FORBIDDEN,
-            &raw mut output,
-        )?;
-        Ok(take(output))
-    }
+    seal_with(plain, Some(ENTROPY))
 }
 
 /// Opens what [`seal`] sealed.
@@ -44,15 +28,60 @@ pub fn seal(plain: &[u8]) -> windows::core::Result<Vec<u8>> {
 /// Windows' error when the value was sealed for another user or PC, with other entropy,
 /// or was changed since.
 pub fn open(sealed: &[u8]) -> windows::core::Result<Vec<u8>> {
-    let input = blob(sealed);
-    let entropy = blob(ENTROPY);
+    open_with(sealed, Some(ENTROPY))
+}
+
+/// Seals `plain` with no entropy, as Chromium seals the key in Electron's `Local State`.
+/// For tests, which make the files 0.9 leaves.
+///
+/// # Errors
+///
+/// Windows' error when it cannot seal.
+pub fn seal_without_entropy(plain: &[u8]) -> windows::core::Result<Vec<u8>> {
+    seal_with(plain, None)
+}
+
+/// Opens what another program sealed with no entropy: the key in Electron's `Local State`,
+/// which 0.9's credentials are sealed under (docs/migration.md).
+///
+/// # Errors
+///
+/// Windows' error when the value was sealed for another user or PC, with entropy, or was
+/// changed since.
+pub fn open_without_entropy(sealed: &[u8]) -> windows::core::Result<Vec<u8>> {
+    open_with(sealed, None)
+}
+
+fn seal_with(plain: &[u8], entropy: Option<&[u8]>) -> windows::core::Result<Vec<u8>> {
+    let input = blob(plain);
+    let entropy = entropy.map(blob);
     let mut output = CRYPT_INTEGER_BLOB::default();
-    // SAFETY: as in `seal`.
+    // SAFETY: the input blobs point at live byte slices for the call's duration, the prompt
+    // is forbidden, and `output` receives a buffer that `take` frees.
+    unsafe {
+        CryptProtectData(
+            &raw const input,
+            PCWSTR::null(),
+            entropy.as_ref().map(|entropy| &raw const *entropy),
+            None,
+            None,
+            CRYPTPROTECT_UI_FORBIDDEN,
+            &raw mut output,
+        )?;
+        Ok(take(output))
+    }
+}
+
+fn open_with(sealed: &[u8], entropy: Option<&[u8]>) -> windows::core::Result<Vec<u8>> {
+    let input = blob(sealed);
+    let entropy = entropy.map(blob);
+    let mut output = CRYPT_INTEGER_BLOB::default();
+    // SAFETY: as in `seal_with`.
     unsafe {
         CryptUnprotectData(
             &raw const input,
             None,
-            Some(&raw const entropy),
+            entropy.as_ref().map(|entropy| &raw const *entropy),
             None,
             None,
             CRYPTPROTECT_UI_FORBIDDEN,
@@ -106,5 +135,15 @@ mod tests {
         sealed[last] ^= 0xFF;
         assert!(open(&sealed).is_err());
         assert!(open(b"never sealed").is_err());
+    }
+
+    #[test]
+    fn values_with_and_without_the_apps_entropy_open_only_their_own_way() {
+        let own = seal(b"1.0's").unwrap();
+        let chromium = seal_without_entropy(b"Electron's key").unwrap();
+        assert_eq!(open(&own).unwrap(), b"1.0's");
+        assert_eq!(open_without_entropy(&chromium).unwrap(), b"Electron's key");
+        assert!(open_without_entropy(&own).is_err());
+        assert!(open(&chromium).is_err());
     }
 }

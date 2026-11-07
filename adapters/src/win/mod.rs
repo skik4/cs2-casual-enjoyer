@@ -1,6 +1,7 @@
 //! The few Windows calls the adapters need beyond the standard library, each in a module
 //! of its own so that `unsafe` stays within them.
 
+pub mod aes_gcm;
 mod file;
 mod random;
 pub mod registry;

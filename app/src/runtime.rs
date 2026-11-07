@@ -12,15 +12,14 @@ use casual_adapters::game_log::{GameLogFile, LOOK_INTERVAL};
 use casual_adapters::gsi_endpoint::{GsiEndpoint, Post};
 use casual_adapters::journal_file::{JournalFile, MAX_LINES_PER_APPEND};
 use casual_adapters::map_store_file::{MapLoaded, MapStoreFile};
-use casual_adapters::settings_store::{Loaded, SettingsStore};
+use casual_adapters::settings_store::SettingsStore;
 use casual_adapters::steam::client::{CredentialChange, SteamClient};
 use casual_adapters::steam::transport::HttpTransport;
-use casual_adapters::{gsi_setup, locate, opener};
+use casual_adapters::{gsi_setup, legacy_settings, locate, opener};
 use casual_core::app::{App, Effect, Input, Snapshot};
 use casual_core::gsi_state::GsiPost;
 use casual_core::join::Record;
 use casual_core::map_store::MapStore;
-use casual_core::settings::Settings;
 use casual_core::steam_id::SteamId64;
 use casual_core::steam_log::SteamLog;
 use casual_core::time::UnixMs;
@@ -80,7 +79,7 @@ pub async fn run(
     check_run: bool,
 ) {
     let start = now();
-    let (settings, settings_store) = load_settings(&data_dir);
+    let (settings, settings_store) = legacy_settings::load_or_bring_over(&data_dir);
     let (store, map_store) = load_map_store(&data_dir);
     let steam_dir = locate::find_steam_dir();
     let (log_file, log) = match steam_dir.as_deref().map(GameLogFile::open) {
@@ -162,28 +161,6 @@ async fn sleep_until(wake: Option<Instant>) {
 fn instant_of(at: UnixMs, now: UnixMs) -> Instant {
     let ahead = u64::try_from(at.0 - now.0).unwrap_or(0);
     Instant::now() + Duration::from_millis(ahead)
-}
-
-fn load_settings(data_dir: &Path) -> (Settings, SettingsStore) {
-    let mut store = SettingsStore::new(data_dir);
-    let settings = match store.load() {
-        Ok(Loaded::Read { settings, problems }) => {
-            for problem in problems {
-                log::warn!("settings: {problem:?}");
-            }
-            settings
-        }
-        Ok(Loaded::Missing) => Settings::default(),
-        Ok(Loaded::Broken { .. }) => {
-            log::warn!("settings: the file held no settings and was kept aside");
-            Settings::default()
-        }
-        Err(error) => {
-            log::warn!("settings could not be read: {}", error.kind());
-            Settings::default()
-        }
-    };
-    (settings, store)
 }
 
 fn load_map_store(data_dir: &Path) -> (MapStore, MapStoreFile) {

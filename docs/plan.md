@@ -65,6 +65,7 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - 0.9's credentials decrypted (the key from `Local State` through DPAPI, then AES-256-GCM); `map-finder.json` imported; the same `gsi.json` and cfg, so CS2 keeps posting; the journal continued; 0.9 removed.
    - Tests on synthetic values encrypted with a test key, never the owner's. Then the whole path on a spare Windows user: a 0.9.7 install, its update offer, the switch, 1.0's first start with the data, CS2 still posting.
    - Decisions: how 0.9 is removed; whether `virtual_friend_ids` comes over.
+   - Built 2026-11-08: 0.9's settings come over on the first start, credentials opened, tested on synthetic values and checked read-only on the owner's data. `gsi.json`, `map-finder.json` and the journal are 0.9's own files in the same folder, read as they are. Left: removing 0.9, and the whole path on a spare Windows user.
 9. **Packaging and release** (07 §11).
    - A per-user NSIS installer with the decided name, identifier and folders; shortcuts; uninstalling keeps the data.
    - Release files: the installer, a `latest.yml` for 0.9's updater, Tauri's manifest and signature.

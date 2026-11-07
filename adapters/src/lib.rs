@@ -14,6 +14,7 @@ pub mod gsi_setup;
 pub mod gsi_store;
 pub mod journal_file;
 pub mod json_file;
+pub mod legacy_settings;
 pub mod locate;
 pub mod map_store_file;
 pub mod opener;
