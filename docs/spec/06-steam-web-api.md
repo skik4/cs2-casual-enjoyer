@@ -83,6 +83,11 @@ From the note casual-map-finder-research:
   - The URL is logged at trace, with the values of `key=` and `access_token=` masked as `***` (`src/steam/steam-api-utils.js:44-51`; `__tests__/steam-api-utils.test.js:78` "maskAuthInUrl hides keys and tokens").
   - Raw responses go to trace. HTTP errors go to warn, 5xx to error (`api-logger.js:59-78`).
 - **Rule for the rewrite:** a credential never reaches a log, an error message or anything shown to the user.
+- **1.0** (`adapters/src/steam/transport.rs`, `client.rs`):
+  - Requests go over HTTPS only, through Windows' own TLS, and no redirect is followed: the query holds the credential, and a redirect would hand the whole URL on as its `Referer`.
+  - A failure keeps only its kind, timeout or unreachable, because the HTTP library's error text names the URL.
+  - The log gets one line per request: the method, the number of ids, the status or the kind of failure, and the time taken. The URL is never logged, so nothing needs masking.
+  - A 2xx body that is not JSON is `Unreadable`, an error of its own, where 0.9.7 raised one without a code.
 
 ## 3. Methods
 
@@ -126,6 +131,7 @@ From the note casual-map-finder-research:
 - **Request:** `GET /ISteamUser/GetFriendList/v1/?key=...&relationship=friend&steamid=<whose>` (`api-config.js:48-55`, `steam-api-client.js:629-649`). The answer has the same shape as the key's own list (`__tests__/steam-presence.test.js:297` "lists someone else's friends with an API key").
 - **Key only** (1.4). Callers pass only what `getFofKey()` gives (`map-finder-view.js:195-200`), and without a key nothing is read (`__tests__/map-finder.test.js:628` "are read only when the user asks, and only with a key", `:840`, `:1266`).
 - **Every failure gives an empty list:** a private list (401), any other HTTP error, a network error (`steam-presence.test.js:318` "a private list comes back empty"). **Measured 2026-11-04:** 14 of 40 lists were closed with 401. These were the lists of players with an XP trail on official casual servers.
+  - **1.0:** a 401 is `PRIVATE_FRIENDS_LIST`, and every other failure is its own error (`SteamClient::friends_of`), so that a passing 429 or timeout no longer reads as a closed list (section 12). What each caller does with a closed list and with a failure is the map finder's to decide (04).
 - It is not credential-checked.
 - **Callers:** three. The two reads on the user's click wait 250 ms between lists (`FOF_REQUEST_DELAY_MS`, `constants.js:91`; `map-finder.js:1010`, `:1087`); the friend check does not.
   - friends of friends: one list per friend of the user, on the user's click;
@@ -139,6 +145,7 @@ From the note casual-map-finder-research:
 - **Token:** `GET /ISteamUserOAuth/GetUserSummaries/v1/?access_token=...&steamids=...`. The code reads `players[]` at the top level (`api-config.js:30-37`, `steam-api-utils.js:94-110`; `steam-api-utils.test.js:48` "player summaries come in two shapes").
 - **Chunks:** 100 ids per request, comma-separated, sent one after the other (`steam-api-client.js:441-500`).
 - **Failures:** a chunk that fails with an HTTP error is skipped and the next one still goes. A network error ends the call with an error (7.2).
+  - **1.0:** a network error or an unreadable answer ends the call too, but the summaries found before it are kept rather than lost with the error. Ids without a summary are left out, and the caller asks again later (`SteamClient::summaries`).
 - It is credential-checked (section 8).
 - **Fields read:** `steamid`, `personaname`, `avatar`, `avatarmedium`, `avatarfull`.
 - **Callers:**
@@ -154,6 +161,7 @@ From the note casual-map-finder-research:
   - A `/profiles/<id>` link needs no request (`validators.js:135-170`).
   - Without a credential the app first asks for one (`app-input-manager.js:92-96`).
 - **Failures:** the call allows failure and also catches every error, so any failure reads as "not resolved".
+  - **1.0:** the answer is a match or "no match", and a failure is its error, so the user can tell "no such profile" from "Steam could not be asked" (section 12; `SteamClient::resolve_vanity`).
 - It is not credential-checked. Whether Steam accepts a token here is not recorded.
 
 ### 3.6 Methods the app does not use, and why
@@ -225,6 +233,7 @@ Two more rules:
 - **Who relies on it:** today, one pair of calls. A friends round asks for the friends and for the user in two calls in the same tick, and they share a request (`app-friends-manager.js:127-134`; `app-friends-refresh.test.js:143` "asks where the user is in the same round, to spot friends beside them").
 - A join snapshot passes both its ids in one call anyway (`steam-api-client.js:565-580`; `steam-api-join-snapshot.test.js:150` "asks for both ids in one request and parses both sides").
 - **Cost:** every call waits at least 10 ms.
+- **1.0:** no batch window, since it is a wait whose length no signal backs (`CLAUDE.md`). Ids that must share a request are asked in one call: the friends round asks for the friends and the user together, as a join snapshot already does. The polling planner (step 3) makes that call.
 
 ### 5.3 Waiting for a request already out, chunk by chunk
 
@@ -236,6 +245,7 @@ Two more rules:
   - Now it waits for the one request that holds its ids (`__tests__/steam-api-batching.test.js:49` "a few ids wait for the request that holds them, not for every chunk of a big batch").
 - **Chunks not yet sent are not shared:** a caller asking about one of their ids sends its own request, so that id is asked twice. This is accepted, for speed.
 - This sharing does not look at the credential (section 12).
+- **1.0:** a request is shared only with callers of the same credential, so every caller's answer comes from its own credential and reaches that credential's state. Each request runs on a task of its own, so a caller waiting for it gets its answer even when the caller that sent it is cancelled (`SteamClient::presence`).
 
 ### 5.4 Short cache
 
@@ -248,6 +258,7 @@ Two more rules:
 - **Pruning:** expired entries are dropped after every chunk, not only when the same id is asked again, because the map finder asks about thousands of ids that may never come back (`steam-api-client.js:137-147`; `steam-presence.test.js:275` "expired cache entries are dropped, not only ones asked about again").
 - The cache does not look at the credential.
 - **One client:** the batchers, the requests in flight, the cache and the avatars are state shared by the whole process. All features must go through one Steam client, or none of this sharing works.
+- **1.0:** no cache. Callers that ask at the same moment share the request in flight (5.3); once a request has ended, the next call asks Steam again. A join iteration therefore never gets an answer older than its own request. The avatars Steam gave are the core's state, not the client's (section 9).
 
 ## 6. Timeouts
 
@@ -669,12 +680,13 @@ These figures are derived from the constants. Nobody has measured the total.
 
 ### Smells
 
-- **Two ways to tell a token from a key.** The URL builder sends any string not shaped like a JWT as `key=` (`api-config.js:77-89`). The UI requires a 32-character key (`validators.js:26-29`). Background rounds use the raw field value (`app-input-manager.js:61-65`); only the reload validates it.
+- **Two ways to tell a token from a key.** The URL builder sends any string not shaped like a JWT as `key=` (`api-config.js:77-89`). The UI requires a 32-character key (`validators.js:26-29`). Background rounds use the raw field value (`app-input-manager.js:61-65`); only the reload validates it. **1.0:** a credential is a typed key or token from the moment it is read (`core/src/credential.rs`), and the request takes its parameter name from that type.
 - **Sharing is inconsistent about credentials.** Batchers are kept per credential, but the cache and the waiting on requests in flight are not (`steam-api-client.js:67-89`, `:174-207`).
   - A caller can be served an answer that was fetched with another credential, and then its own credential state is never updated.
   - This is harmless today, because GetPlayerLinkDetails answers a token and a key alike (2026-11-04), but it looks accidental.
-- **A "cache" of 100 ms.** It only merges callers that ask at the same moment. Its lifetime is derived from the join loop's pause, with a hard-coded fallback of 200 (`steam-api-client.js:53-56`), which ties the transport to the join pace.
-- **The 10 ms batch window serves one pair of calls**, the friends round and the user's location (`app-friends-manager.js:127-134`). One explicit combined call would make that sharing certain instead of depending on timing.
+  - **1.0:** sharing is per credential, and there is no cache (5.3, 5.4).
+- **A "cache" of 100 ms.** It only merges callers that ask at the same moment. Its lifetime is derived from the join loop's pause, with a hard-coded fallback of 200 (`steam-api-client.js:53-56`), which ties the transport to the join pace. **1.0:** removed (5.4).
+- **The 10 ms batch window serves one pair of calls**, the friends round and the user's location (`app-friends-manager.js:127-134`). One explicit combined call would make that sharing certain instead of depending on timing. **1.0:** removed; the planner makes the combined call (5.2).
 - **Only HTTP statuses stop a batch.** Network errors and timeouts do not (`steam-api-client.js:323-353`).
   - A hanging Steam can cost a 30-chunk refresh up to 30 × 10 s.
   - Summaries chunks never stop on a status, yet a network error ends them (`:461-497`).
@@ -683,6 +695,7 @@ These figures are derived from the constants. Nobody has measured the total.
   - the friend check keeps the empty list for a day as "closed" (`map-finder.js:1249-1264`);
   - the read of pool players' friends marks the player as read for a day (`:1080`);
   - a pass of friends of friends that only failed is reported as a wrong key (`:1013-1018`).
+  - **1.0:** the client reports a closed list and a failure apart (3.3); the map finder decides what each costs (04).
 - **Credential checks cover the wrong methods.**
   - They include GetPlayerSummaries, whose token endpoint has never been checked (see the open questions).
   - They leave out reads of other people's lists, so a wrong friends-list key is never marked, and every read pays one request per list.
@@ -690,7 +703,7 @@ These figures are derived from the constants. Nobody has measured the total.
   - A running join with a turned-down credential spends up to 60 s of failing polls, up to about 300 requests, before "no-answer".
   - Commit d31a083 left the join loop with its own budget on purpose; the rewrite should decide this explicitly.
 - **A failed friends round empties the list.** A round that gets no answers draws an empty friends list, because friends Steam was not asked about are "simply not listed" (`steam-api-client.js:668-675`, then `app-friends-manager.js:136-143`). Only friends with a running join stay. The map finder, by contrast, keeps what it knew (`map-finder.js:562-567`). It is open whether the friends list should do the same.
-- **Vanity failures all look alike.** `resolveVanityUrl` never raises (`steam-api-client.js:707-722`), so the input manager's error branch can never run (`app-input-manager.js:114-118`). "No match", a turned-down credential and Steam being down all read as "not resolved". The vanity pattern also keeps a query string or a fragment (`validators.js:159-167`).
+- **Vanity failures all look alike.** `resolveVanityUrl` never raises (`steam-api-client.js:707-722`), so the input manager's error branch can never run (`app-input-manager.js:114-118`). "No match", a turned-down credential and Steam being down all read as "not resolved". The vanity pattern also keeps a query string or a fragment (`validators.js:159-167`). **1.0:** a match, no match and each failure are told apart (3.5), and a vanity name ends at `/`, `?` or `#` (`core/src/profile_link.rs`).
 - **Friend objects carry the raw `connect`, unchecked** (`steam-api-response-processor.js:514`). Nothing joins from it, because joins read their own snapshot, but the model should hold only checked values.
 - **Two parsers of one format.**
   - `parseRichPresence` runs one regular expression per key over the whole string, wants non-empty values and takes the first match (`rich-presence.js:26-51`). `richPresenceKey` scans pairs and allows empty values (`:84-91`).

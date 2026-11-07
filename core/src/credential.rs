@@ -52,6 +52,15 @@ impl TokenInfo {
     }
 }
 
+/// Which kind of credential carries a request (06 §1.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CredentialKind {
+    /// The day's web API token.
+    Token,
+    /// A Web API key.
+    Key,
+}
+
 /// A credential the app can ask Steam with.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Credential {
@@ -84,6 +93,15 @@ impl Credential {
             token: Secret::new(value),
             info,
         })
+    }
+
+    /// Whether this is a token or a key.
+    #[must_use]
+    pub const fn kind(&self) -> CredentialKind {
+        match self {
+            Self::Key(_) => CredentialKind::Key,
+            Self::Token { .. } => CredentialKind::Token,
+        }
     }
 
     /// The credential as Steam receives it.

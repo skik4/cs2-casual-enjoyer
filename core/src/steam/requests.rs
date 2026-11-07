@@ -3,6 +3,7 @@
 
 use std::collections::HashSet;
 
+pub use crate::credential::CredentialKind;
 use crate::credential::Secret;
 use crate::steam_id::SteamId64;
 
@@ -34,15 +35,6 @@ impl Method {
     }
 }
 
-/// Which kind of credential carried the request.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CredentialKind {
-    /// The day's web API token.
-    Token,
-    /// A Web API key.
-    Key,
-}
-
 /// What went wrong with a request, as the user reads it (06 §7.1, §7.5; 02 LD-7).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SteamError {
@@ -63,24 +55,27 @@ pub enum SteamError {
     },
     /// No answer at all: no connection, or none within the timeout.
     Network,
+    /// An answer whose body is not JSON. 0.9.7 raised an error without a code here, which
+    /// the user read as "Something went wrong" (06 §2).
+    Unreadable,
 }
 
 /// What an HTTP status means for `method` asked with a credential of `kind`; none for 2xx.
 ///
-/// A 401 to a key on the user's own friends list means the list is private. A token reads
-/// its owner's list whatever its privacy, so a 401 there can only be the token turned down,
-/// as Steam answers a made-up token (measured 2026-11-03, 02 LD-7).
+/// A 401 to a key on a friends list means the list is private: 14 of 40 lists read on
+/// 2026-11-04 were closed that way (06 §3.3). A token reads its owner's list whatever its
+/// privacy, so a 401 there can only be the token turned down, as Steam answers a made-up
+/// token (measured 2026-11-03, 02 LD-7). Someone else's list is read with a key only.
 #[must_use]
 pub fn classify(status: u16, method: Method, kind: CredentialKind) -> Option<SteamError> {
     let rejected = match kind {
         CredentialKind::Token => SteamError::TokenRejected,
         CredentialKind::Key => SteamError::KeyRejected,
     };
+    let friends_list = matches!(method, Method::OwnFriendsList | Method::OthersFriendsList);
     match status {
         200..=299 => None,
-        401 if method == Method::OwnFriendsList && kind == CredentialKind::Key => {
-            Some(SteamError::PrivateFriendsList)
-        }
+        401 if friends_list && kind == CredentialKind::Key => Some(SteamError::PrivateFriendsList),
         401 | 403 => Some(rejected),
         429 => Some(SteamError::RateLimited),
         500..=599 => Some(SteamError::Unavailable),
@@ -142,11 +137,11 @@ impl CredentialState {
 mod tests {
     use super::*;
 
-    // spec: 06 §7.1, 02 LD-7
+    // spec: 06 §7.1, 06 §7.4, 02 LD-7
     #[test]
     fn each_status_reads_as_its_error() {
         use CredentialKind::{Key, Token};
-        use Method::{OwnFriendsList, PlayerSummaries};
+        use Method::{OthersFriendsList, OwnFriendsList, PlayerSummaries};
         for (status, method, kind, expected) in [
             (200, PlayerSummaries, Key, None),
             (401, PlayerSummaries, Token, Some(SteamError::TokenRejected)),
@@ -168,6 +163,14 @@ mod tests {
             ),
             (401, OwnFriendsList, Token, Some(SteamError::TokenRejected)),
             (403, OwnFriendsList, Key, Some(SteamError::KeyRejected)),
+            (
+                401,
+                OthersFriendsList,
+                Key,
+                Some(SteamError::PrivateFriendsList),
+            ),
+            (403, OthersFriendsList, Key, Some(SteamError::KeyRejected)),
+            (429, OthersFriendsList, Key, Some(SteamError::RateLimited)),
         ] {
             assert_eq!(
                 classify(status, method, kind),

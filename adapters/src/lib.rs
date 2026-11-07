@@ -10,6 +10,7 @@ pub mod journal_file;
 pub mod json_file;
 pub mod map_store_file;
 pub mod settings_store;
+pub mod steam;
 
 #[cfg(test)]
 mod test_dir;
