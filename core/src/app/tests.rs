@@ -618,3 +618,82 @@ fn the_maps_tab_lists_maps_with_their_servers_and_their_slot_facts() {
     let pinned = test.snapshot().maps.pinned.unwrap();
     assert_eq!((pinned.label.as_str(), pinned.free), ("Mirage", 1));
 }
+
+/// The one footer question asked for.
+fn offer_check(effects: &[Effect]) -> u64 {
+    match asks(effects).as_slice() {
+        [(PresenceRequest::OfferCheck(number), ids)] if *ids == vec![id(1)] => *number,
+        other => panic!("one footer question, not {other:?}"),
+    }
+}
+
+// spec: 05 §10.5, 05 §10.4
+#[test]
+fn the_footers_offer_says_cs2_runs_already_by_the_log_and_offers_the_launch_with_it_closed() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_open());
+    test.input(Input::OfferLaunch);
+    assert_eq!(
+        test.snapshot().launch.map(|launch| launch.phase),
+        Some(LaunchPhase::Running)
+    );
+    assert_eq!(
+        opened(&test.input(Input::Launch(LaunchButton::Launch))).len(),
+        0,
+        "the hidden Launch does nothing"
+    );
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_closed());
+    test.input(Input::OfferLaunch);
+    let launch = test.snapshot().launch.unwrap();
+    assert_eq!((launch.phase, launch.for_join), (LaunchPhase::Offer, false));
+}
+
+// spec: 05 §10.5
+#[test]
+fn without_the_log_the_footer_asks_steam_once_and_says_what_it_answered() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), SteamLog::unusable());
+    let number = offer_check(&test.input(Input::OfferLaunch));
+    assert!(test.snapshot().launch_offer_busy);
+    assert_eq!(
+        asks(&test.input(Input::OfferLaunch)).len(),
+        0,
+        "a second press asks nothing"
+    );
+    test.input(Input::Presence {
+        request: PresenceRequest::OfferCheck(number),
+        answer: BTreeMap::from([(id(1), in_casual(false))]),
+    });
+    assert!(!test.snapshot().launch_offer_busy);
+    assert_eq!(
+        test.snapshot().launch.map(|launch| launch.phase),
+        Some(LaunchPhase::Running)
+    );
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), SteamLog::unusable());
+    let number = offer_check(&test.input(Input::OfferLaunch));
+    test.input(Input::Presence {
+        request: PresenceRequest::OfferCheck(number),
+        answer: BTreeMap::new(),
+    });
+    assert_eq!(
+        test.snapshot().launch.map(|launch| launch.phase),
+        Some(LaunchPhase::Offer),
+        "no answer offers the launch as before"
+    );
+}
+
+// spec: 05 §10.5
+#[test]
+fn a_joins_question_while_the_footer_asks_keeps_the_overlay() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), SteamLog::unusable());
+    let offer = offer_check(&test.input(Input::OfferLaunch));
+    let (check, _) = cs2_check(&test.input(Input::Join(JoinRequest::Friend(id(2)))));
+    test.input(Input::Presence {
+        request: PresenceRequest::Cs2Check(check),
+        answer: BTreeMap::from([(id(1), out_of_cs2())]),
+    });
+    test.input(Input::Presence {
+        request: PresenceRequest::OfferCheck(offer),
+        answer: BTreeMap::from([(id(1), in_casual(false))]),
+    });
+    let launch = test.snapshot().launch.unwrap();
+    assert_eq!((launch.phase, launch.for_join), (LaunchPhase::Offer, true));
+}

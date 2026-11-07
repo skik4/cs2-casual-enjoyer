@@ -43,6 +43,8 @@ pub struct Snapshot {
     pub joins: Vec<JoinView>,
     /// The launch overlay (03 §3).
     pub launch: Option<LaunchView>,
+    /// The footer's offer is asking Steam: its control reads as busy (05 §10.5).
+    pub launch_offer_busy: bool,
     /// The footer's GSI indicator (05 §6).
     pub gsi: &'static str,
     /// The notification shown (02 §17).
@@ -257,6 +259,7 @@ impl App {
                 phase,
                 for_join: self.launch.for_join(),
             }),
+            launch_offer_busy: self.launch.offer_busy(),
             gsi: indicator_name(indicator(
                 now,
                 &self.gsi,

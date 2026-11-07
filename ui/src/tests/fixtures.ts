@@ -49,6 +49,7 @@ export function snapshot(overrides: Partial<Snapshot> = {}): Snapshot {
     fakeFriendError: null,
     joins: [],
     launch: null,
+    launchOfferBusy: false,
     gsi: "waiting",
     notification: null,
     maps: {

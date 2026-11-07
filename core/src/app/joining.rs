@@ -67,6 +67,9 @@ pub enum LaunchPhase {
     Launching,
     /// "CS2 Did Not Start", with Try Again.
     Failed,
+    /// The footer's offer found CS2 running already: "CS2 Is Already Running", with Close
+    /// alone (05 §10.4, §10.5).
+    Running,
 }
 
 /// The overlay and its launch.
@@ -75,6 +78,8 @@ pub struct Launch {
     phase: Option<LaunchPhase>,
     join: Option<JoinRequest>,
     wait: Option<LaunchWait>,
+    /// The footer's question to Steam, while it is out (05 §10.5).
+    offer_check: Option<u64>,
 }
 
 impl Launch {
@@ -82,6 +87,12 @@ impl Launch {
     #[must_use]
     pub const fn phase(&self) -> Option<LaunchPhase> {
         self.phase
+    }
+
+    /// Whether the footer's offer is asking Steam, so its control reads as busy (05 §10.5).
+    #[must_use]
+    pub const fn offer_busy(&self) -> bool {
+        self.offer_check.is_some()
     }
 
     /// Whether the overlay holds a join's question rather than the footer's offer.
@@ -212,14 +223,56 @@ impl App {
             phase: Some(LaunchPhase::Offer),
             join: Some(request),
             wait: None,
+            offer_check: None,
         };
     }
 
-    /// The footer's offer, with no join waiting; never over a join's own question (03 §3).
-    pub(super) fn offer_launch(&mut self) {
-        if self.launch.phase.is_none() {
-            self.launch.phase = Some(LaunchPhase::Offer);
+    /// The footer's offer, with no join waiting (05 §10.5). Never over an overlay that is up,
+    /// and never while its own question is out. It asks first whether the user is in CS2,
+    /// since "Waiting for CS2" only says CS2 has posted nothing, which a CS2 still starting
+    /// does too: a CS2 running gets no second launch.
+    pub(super) fn offer_launch(&mut self, now: UnixMs, out: &mut Vec<Effect>) {
+        if self.launch.phase.is_some() || self.launch.offer_check.is_some() {
+            return;
         }
+        let state = self.user_state(now);
+        let usable = self.account.usable(now);
+        match in_cs2(InCs2::Running, &self.log, state.as_ref(), usable.is_ok()) {
+            Step::Answered(Some(true)) => self.launch.phase = Some(LaunchPhase::Running),
+            Step::Answered(_) => self.launch.phase = Some(LaunchPhase::Offer),
+            Step::AskSteam => {
+                if let Ok(credentials) = usable {
+                    let number = self.number();
+                    self.launch.offer_check = Some(number);
+                    out.push(Effect::AskPresence {
+                        request: PresenceRequest::OfferCheck(number),
+                        credential: credentials.credential,
+                        ids: vec![credentials.user],
+                    });
+                }
+            }
+        }
+    }
+
+    /// Steam's answer to the footer's question (05 §10.5): CS2 running says so, with Close
+    /// alone; no, or no answer, offers the launch. Nothing opens when a join's question took
+    /// the overlay meanwhile, or when CS2 has posted since.
+    pub(super) fn offer_checked(&mut self, now: UnixMs, number: u64, answer: &crate::join::Answer) {
+        if self.launch.offer_check != Some(number) {
+            return;
+        }
+        self.launch.offer_check = None;
+        if self.launch.phase.is_some() || self.user_state(now).is_some() {
+            return;
+        }
+        let user = self.account.steam_id();
+        let running =
+            user.and_then(|user| steam_says(InCs2::Running, answer.get(&user).map(Option::as_ref)));
+        self.launch.phase = Some(if running == Some(true) {
+            LaunchPhase::Running
+        } else {
+            LaunchPhase::Offer
+        });
     }
 
     /// A button of the overlay (03 §3).

@@ -52,7 +52,7 @@ export interface JoinView {
 }
 
 export interface LaunchView {
-  phase: "offer" | "launching" | "failed";
+  phase: "offer" | "launching" | "failed" | "running";
   forJoin: boolean;
 }
 
@@ -139,6 +139,7 @@ export interface Snapshot {
   fakeFriendError: Keyed | null;
   joins: JoinView[];
   launch: LaunchView | null;
+  launchOfferBusy: boolean;
   gsi: GsiIndicator;
   notification: Notification | null;
   maps: MapsView;

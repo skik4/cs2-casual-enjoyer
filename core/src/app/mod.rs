@@ -71,6 +71,8 @@ pub enum PresenceRequest {
     Cs2Check(u64),
     /// "Is the user in CS2's menu", while a launch waits (05 §10.2).
     LaunchCheck(u64),
+    /// "Is the user in CS2", for the footer's offer (05 §10.5).
+    OfferCheck(u64),
 }
 
 /// What comes in: the page's commands and the world's answers.
@@ -344,7 +346,7 @@ impl App {
             Input::Join(request) => self.join(now, request, &mut out),
             Input::Cancel(join) => self.cancel(now, &join, &mut out),
             Input::Launch(button) => self.launch_button(now, button, &mut out),
-            Input::OfferLaunch => self.offer_launch(),
+            Input::OfferLaunch => self.offer_launch(now, &mut out),
             Input::AddFakeFriend(text) => self.add_fake_friend(now, &text, &mut out),
             Input::RemoveFakeFriend(id) => self.remove_fake_friend(now, id, &mut out),
             Input::SetView(view) => self.view = view,
@@ -794,6 +796,7 @@ impl App {
             }
             PresenceRequest::Cs2Check(number) => self.cs2_checked(now, number, answer, out),
             PresenceRequest::LaunchCheck(number) => self.launch_checked(now, number, answer, out),
+            PresenceRequest::OfferCheck(number) => self.offer_checked(now, number, answer),
         }
     }
 

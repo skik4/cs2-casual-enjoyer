@@ -179,6 +179,29 @@ describe("the page", () => {
     );
   });
 
+  // spec: 05 §10.5, 05 §10.4
+  it("says CS2 runs already with Close alone, and the footer reads as busy while it asks", () => {
+    shell.push(snapshot({ gsi: "waiting", launchOfferBusy: true }));
+    const footer = document.getElementById("gsi-status");
+    expect(footer?.classList.contains("busy")).toBe(true);
+    const sent = shell.sent.length;
+    footer?.click();
+    expect(shell.sent.length, "a second press asks nothing").toBe(sent);
+    shell.push(snapshot({ launch: { phase: "running", forJoin: false } }));
+    expect(document.querySelector(".cs2-launch-title")?.textContent).toBe(
+      "CS2 Is Already Running"
+    );
+    expect(document.querySelector(".cs2-launch-hint")?.textContent).toContain(
+      "CS2 connected"
+    );
+    expect(document.querySelector("[data-action=launch]")).toBeNull();
+    expect(document.activeElement?.getAttribute("data-action")).toBe("close");
+    shell.push(snapshot({ launch: { phase: "offer", forJoin: false } }));
+    expect(document.querySelector(".cs2-launch-title")?.textContent).toBe(
+      "Launch CS2?"
+    );
+  });
+
   // spec: 03 §3
   it("shows the launch overlay the core asks for, and its buttons answer it", () => {
     shell.push(snapshot({ launch: { phase: "offer", forJoin: true } }));

@@ -150,7 +150,7 @@ export class App {
     this.lists.update(snapshot);
     this.maps.update(snapshot);
     this.joinBar.update(snapshot);
-    this.gsi.update(snapshot.gsi);
+    this.gsi.update(snapshot.gsi, snapshot.launchOfferBusy);
     this.launch.update(snapshot.launch);
   }
 

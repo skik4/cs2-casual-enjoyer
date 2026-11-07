@@ -86,19 +86,26 @@ const GSI_LABELS: Record<GsiIndicator, string> = {
   error: "gsi.label.error",
 };
 
-/** The footer's GSI indicator; "Waiting for CS2" offers the launch (05 §6). */
+/**
+ * The footer's GSI indicator; "Waiting for CS2" offers the launch, and reads as busy while
+ * the core asks whether CS2 runs (05 §6, §10.5).
+ */
 export class GsiStatus {
   private state: GsiIndicator = "waiting";
+  private busy = false;
   private readonly element = byId<HTMLButtonElement>("gsi-status");
 
   constructor(private readonly shell: Shell) {
     this.element.addEventListener("click", () => {
-      if (this.state === "waiting") this.shell.send({ type: "offerLaunch" });
+      if (this.state === "waiting" && !this.busy) {
+        this.shell.send({ type: "offerLaunch" });
+      }
     });
   }
 
-  update(state: GsiIndicator): void {
+  update(state: GsiIndicator, busy = false): void {
     this.state = state;
+    this.busy = busy;
     this.draw();
   }
 
@@ -110,12 +117,42 @@ export class GsiStatus {
     this.element.title =
       this.state === "waiting" ? `${title} ${t("gsi.launchHint")}` : title;
     this.element.classList.toggle("clickable", this.state === "waiting");
+    this.element.classList.toggle("busy", this.busy);
+    this.element.setAttribute("aria-busy", String(this.busy));
   }
 }
 
-/** The launch overlay (03 §3): the offer, the launch under way, or the launch that failed. */
+/** The overlay's texts for a phase (05 §10.4): the footer's own words when no join waits. */
+function launchTexts(view: LaunchView): (key: string) => string {
+  const base = "notifications.cs2Launch";
+  const phase = {
+    offer: "initial",
+    launching: "launching",
+    failed: "timeout",
+    running: "running",
+  }[view.phase];
+  return (key: string) => {
+    const own = ["title", "message", "hint"].includes(key);
+    if (view.phase === "running") {
+      return own
+        ? t(`${base}.running.${key}`, { connected: t("gsi.label.active") })
+        : t(`${base}.initial.${key}`);
+    }
+    if (view.phase === "offer" && !view.forJoin && own) {
+      return t(`${base}.launchOnly.${key}`);
+    }
+    return t(`${base}.${phase}.${key}`);
+  };
+}
+
+/**
+ * The launch overlay (03 §3, 05 §10.4): the offer, the launch under way, the launch that
+ * failed, or CS2 running already. The keyboard goes to its first button, and back to where
+ * it was once the overlay goes (05 §10.5).
+ */
 export class LaunchOverlay {
   private view: LaunchView | null = null;
+  private returnFocus: HTMLElement | null = null;
   private readonly element = byId("cs2-launch-notification");
 
   constructor(private readonly shell: Shell) {
@@ -129,8 +166,23 @@ export class LaunchOverlay {
   }
 
   update(view: LaunchView | null): void {
+    const opening = view !== null && this.view === null;
+    const closing = view === null && this.view !== null;
+    const phaseChanged = view?.phase !== this.view?.phase;
+    if (opening) {
+      const active = document.activeElement;
+      this.returnFocus = active instanceof HTMLElement ? active : null;
+    }
     this.view = view;
     this.draw();
+    if (closing) {
+      this.returnFocus?.focus();
+      this.returnFocus = null;
+    } else if (view && phaseChanged) {
+      this.element
+        .querySelector<HTMLButtonElement>("button:not([disabled])")
+        ?.focus();
+    }
   }
 
   draw(): void {
@@ -140,34 +192,26 @@ export class LaunchOverlay {
       show(this.element, false);
       return;
     }
-    const base = "notifications.cs2Launch";
-    const phase =
-      view.phase === "offer"
-        ? "initial"
-        : view.phase === "launching"
-          ? "launching"
-          : "timeout";
-    const text = (key: string) =>
-      view.phase === "offer" &&
-      !view.forJoin &&
-      ["title", "message", "hint"].includes(key)
-        ? t(`${base}.launchOnly.${key}`)
-        : t(`${base}.${phase}.${key}`);
+    const text = launchTexts(view);
     const launching = view.phase === "launching";
-    const launch = h(
-      "button",
-      {
-        class: "action-btn btn-primary",
-        "data-action": "launch",
-        disabled: launching,
-      },
-      launching ? h("span", { class: "loading-spinner" }) : null,
-      launching ? text("launchButtonLaunching") : text("launchButton")
-    );
+    // 05 §10.5: with CS2 running there is nothing to launch, so Close stands alone.
+    const launch =
+      view.phase === "running"
+        ? null
+        : h(
+            "button",
+            {
+              class: "action-btn btn-primary",
+              "data-action": "launch",
+              disabled: launching,
+            },
+            launching ? h("span", { class: "loading-spinner" }) : null,
+            launching ? text("launchButtonLaunching") : text("launchButton")
+          );
     this.element.replaceChildren(
       h(
         "div",
-        { class: "cs2-launch-content", "data-phase": phase },
+        { class: "cs2-launch-content", "data-phase": view.phase },
         h("div", { class: "cs2-launch-title" }, text("title")),
         h("div", { class: "cs2-launch-message" }, text("message")),
         h(
