@@ -270,6 +270,12 @@ dependencies = [
 [[package]]
 name = "casual-adapters"
 version = "1.0.0"
+dependencies = [
+ "base64 0.23.1",
+ "casual-core",
+ "serde_json",
+ "windows",
+]
 
 [[package]]
 name = "casual-core"

@@ -2,4 +2,10 @@
 //!
 //! The core decides; these carry its commands out and bring the world's answers back.
 
+pub mod atomic_file;
 pub mod data_dir;
+pub mod dpapi;
+pub mod settings_store;
+
+#[cfg(test)]
+mod test_dir;

@@ -1063,6 +1063,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - A read failure turns into data loss. Any failure to read settings.json other than "no file" reads as "no settings": broken JSON, a file locked by an antivirus or a backup tool. That shows the first-start tutorial, and the next patch writes a file holding only that patch.
   - The rewrite should keep the unreadable file, never write over it on a failed read, and write atomically (a temporary file, then a rename).
   - Reads are also not queued behind writes.
+  - **1.0** (`adapters/src/settings_store.rs`): its own file, `settings-v1.json`, with a `version` field. Every write is atomic. A file that is no JSON object is moved aside as `settings-v1.json.broken-<ms>` and never written over. A file that cannot be read blocks every write until a load works. Fields 1.0 does not know are kept. Credentials are sealed with DPAPI as `{"dpapi": "<base64>"}`; one that cannot be sealed is left out of the file rather than kept in the clear, unlike S6. One owner writes the file, so changes no longer race.
 - No schema, anywhere:
   - The core accepts any patch keys and values.
   - The `AppSettings` type in `src/shared/types.js:137-142` lists 3 of the 7 fields.

@@ -1,0 +1,71 @@
+//! The user's settings as the app holds them, credentials in plain (07 S11). How they are
+//! stored, and encrypted, is the adapters' business.
+
+use crate::credential::Secret;
+use crate::steam_id::SteamId64;
+
+/// A language of the app (07 I1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Language {
+    /// English.
+    En,
+    /// Russian.
+    Ru,
+}
+
+impl Language {
+    /// Reads `en` or `ru`. Any other value is none, and the app then speaks English
+    /// (07 I1).
+    #[must_use]
+    pub fn parse(code: &str) -> Option<Self> {
+        match code {
+            "en" => Some(Self::En),
+            "ru" => Some(Self::Ru),
+            _ => None,
+        }
+    }
+
+    /// The language's code, as stored.
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::En => "en",
+            Self::Ru => "ru",
+        }
+    }
+}
+
+/// The user's settings (07 S11).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Settings {
+    /// The account the app works for, written by a friends load that worked (02 LD-6).
+    pub steam_id: Option<SteamId64>,
+    /// The token or key the app runs on (02 §7).
+    pub auth: Option<Secret>,
+    /// The confirmed friends at the last load, in Steam's order (02 §7).
+    pub friends_ids: Vec<SteamId64>,
+    /// Ids the user follows by hand, in the order added (02 FF-3).
+    pub fake_friend_ids: Vec<SteamId64>,
+    /// The key the Maps tab reads friends lists with (04 §9.1).
+    pub fof_api_key: Option<Secret>,
+    /// "Prime only" in the Maps tab (04 §8.4).
+    pub maps_prime_only: bool,
+    /// The language the user picked; none until they switch it (07 I3).
+    pub language: Option<Language>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // spec: 07 I1
+    #[test]
+    fn only_english_and_russian_are_languages() {
+        assert_eq!(Language::parse("en"), Some(Language::En));
+        assert_eq!(Language::parse("ru"), Some(Language::Ru));
+        for code in ["", "EN", "uk", "de", "ru-RU"] {
+            assert_eq!(Language::parse(code), None, "{code:?}");
+        }
+        assert_eq!(Language::Ru.code(), "ru");
+    }
+}

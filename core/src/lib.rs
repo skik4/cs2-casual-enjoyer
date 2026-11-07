@@ -9,5 +9,6 @@
 
 pub mod credential;
 pub mod profile_link;
+pub mod settings;
 pub mod steam_id;
 pub mod time;
