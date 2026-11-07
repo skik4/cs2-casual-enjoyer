@@ -8,6 +8,8 @@
 #![forbid(unsafe_code)]
 
 pub mod credential;
+pub mod gsi;
+pub mod map_store;
 pub mod profile_link;
 pub mod settings;
 pub mod steam_id;

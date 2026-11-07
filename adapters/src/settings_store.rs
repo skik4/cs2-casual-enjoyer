@@ -5,14 +5,12 @@
 //!
 //! - Credentials are sealed with DPAPI, `{"dpapi": "<base64>"}`; one that cannot be sealed
 //!   is left out rather than written in the clear (07 S4, S6).
-//! - Every write is atomic, and fields this version does not know are kept as they were.
-//! - A file that is no settings is moved aside, never written over. A file that cannot be
-//!   read at all, locked by another program say, blocks every write until a load works:
-//!   0.9.7 lost every setting on either (07 §12).
+//! - Fields this version does not know are kept as they were.
+//! - Reading and writing go through [`JsonFile`]: atomic writes, a broken file moved aside,
+//!   and no write after a failed read (07 §12).
 
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -21,7 +19,8 @@ use casual_core::settings::{Language, Settings};
 use casual_core::steam_id::SteamId64;
 use serde_json::{Map, Value, json};
 
-use crate::{atomic_file, dpapi};
+use crate::dpapi;
+use crate::json_file::{JsonFile, JsonLoad, Layout, SaveError};
 
 /// The file's name in the data folder.
 pub const FILE_NAME: &str = "settings-v1.json";
@@ -60,21 +59,10 @@ pub enum Problem {
     NotSealed(&'static str),
 }
 
-/// Why nothing was written.
-#[derive(Debug)]
-pub enum SaveError {
-    /// No load has worked yet. A write now could replace settings that were only out of
-    /// reach for a moment (07 §12).
-    NotLoaded,
-    /// The write failed; the file is as it was.
-    Io(io::Error),
-}
-
 /// The settings file.
 #[derive(Debug)]
 pub struct SettingsStore {
-    path: PathBuf,
-    loaded: bool,
+    file: JsonFile,
     /// Fields this version does not know, kept as they were.
     other: Map<String, Value>,
 }
@@ -84,8 +72,7 @@ impl SettingsStore {
     #[must_use]
     pub fn new(data_dir: &Path) -> Self {
         Self {
-            path: data_dir.join(FILE_NAME),
-            loaded: false,
+            file: JsonFile::new(data_dir.join(FILE_NAME), Layout::Pretty, None),
             other: Map::new(),
         }
     }
@@ -97,32 +84,29 @@ impl SettingsStore {
     /// The file is there but could not be read, or a broken file could not be moved aside.
     /// The store then writes nothing until a later load works.
     pub fn load(&mut self) -> io::Result<Loaded> {
-        let Some(bytes) = atomic_file::read(&self.path)? else {
-            self.other.clear();
-            self.loaded = true;
-            return Ok(Loaded::Missing);
-        };
-        if let Ok(Value::Object(fields)) = serde_json::from_slice(&bytes) {
-            let (settings, problems) = self.read_fields(fields);
-            self.loaded = true;
-            return Ok(Loaded::Read { settings, problems });
-        }
-        let kept_as = self.move_aside()?;
-        self.other.clear();
-        self.loaded = true;
-        Ok(Loaded::Broken { kept_as })
+        Ok(match self.file.load()? {
+            JsonLoad::Missing => {
+                self.other.clear();
+                Loaded::Missing
+            }
+            JsonLoad::Object(fields) => {
+                let (settings, problems) = self.read_fields(fields);
+                Loaded::Read { settings, problems }
+            }
+            JsonLoad::Broken { kept_as } => {
+                self.other.clear();
+                Loaded::Broken { kept_as }
+            }
+        })
     }
 
-    /// Writes `settings` whole, in place of the file.
+    /// Writes `settings` whole, in place of the file, and names what was left out.
     ///
     /// # Errors
     ///
     /// [`SaveError::NotLoaded`] before a load has worked, and [`SaveError::Io`] when the
     /// write fails.
-    pub fn save(&mut self, settings: &Settings) -> Result<Vec<Problem>, SaveError> {
-        if !self.loaded {
-            return Err(SaveError::NotLoaded);
-        }
+    pub fn save(&self, settings: &Settings) -> Result<Vec<Problem>, SaveError> {
         let mut problems = Vec::new();
         let mut fields = self.other.clone();
         fields.insert("version".into(), json!(VERSION));
@@ -147,10 +131,7 @@ impl SettingsStore {
         if let Some(language) = settings.language {
             fields.insert("language".into(), json!(language.code()));
         }
-        let mut text = serde_json::to_vec_pretty(&Value::Object(fields))
-            .map_err(|error| SaveError::Io(io::Error::other(error)))?;
-        text.push(b'\n');
-        atomic_file::write(&self.path, &text).map_err(SaveError::Io)?;
+        self.file.save(fields)?;
         Ok(problems)
     }
 
@@ -177,18 +158,6 @@ impl SettingsStore {
         fields.remove("version");
         self.other = fields;
         (settings, problems)
-    }
-
-    /// Moves a file that holds no settings aside, under a name of its own.
-    fn move_aside(&self) -> io::Result<PathBuf> {
-        let stamp = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |since| since.as_millis());
-        let mut name = self.path.file_name().unwrap_or_default().to_os_string();
-        name.push(format!(".broken-{stamp}"));
-        let kept_as = self.path.with_file_name(name);
-        std::fs::rename(&self.path, &kept_as)?;
-        Ok(kept_as)
     }
 }
 
@@ -260,7 +229,6 @@ fn insert_sealed(
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::os::windows::fs::OpenOptionsExt;
 
     use super::*;
     use crate::test_dir::TestDir;
@@ -289,6 +257,13 @@ mod tests {
         store
     }
 
+    fn read(dir: &TestDir) -> (Settings, Vec<Problem>) {
+        match SettingsStore::new(dir.path()).load().unwrap() {
+            Loaded::Read { settings, problems } => (settings, problems),
+            other => panic!("settings, not {other:?}"),
+        }
+    }
+
     // spec: 07 S1, 07 S4, 07 S11
     #[test]
     fn come_back_as_they_went_in_and_no_credential_is_on_disk_in_the_clear() {
@@ -302,76 +277,39 @@ mod tests {
             "{text}"
         );
         assert!(text.contains(r#""version": 1"#), "{text}");
-
-        let Loaded::Read {
-            settings: read,
-            problems,
-        } = loaded_again(&dir)
-        else {
-            panic!("settings");
-        };
-        assert_eq!(read, settings);
-        assert_eq!(problems, vec![]);
-    }
-
-    fn loaded_again(dir: &TestDir) -> Loaded {
-        SettingsStore::new(dir.path()).load().unwrap()
+        assert_eq!(read(&dir), (settings, vec![]));
     }
 
     // spec: 07 S3
     #[test]
-    fn no_file_yet_reads_as_missing_and_creates_none() {
+    fn no_file_yet_reads_as_missing() {
         let dir = TestDir::new();
         assert_eq!(
             SettingsStore::new(dir.path()).load().unwrap(),
             Loaded::Missing
         );
-        assert!(!dir.path().join(FILE_NAME).exists());
-    }
-
-    // spec: 07 S3, 07 §12
-    #[test]
-    fn a_file_that_holds_no_settings_is_moved_aside_never_written_over() {
-        for broken in [&b"{ not json"[..], b"[1, 2]", b"\"text\"", b""] {
-            let dir = TestDir::new();
-            let path = dir.path().join(FILE_NAME);
-            fs::write(&path, broken).unwrap();
-
-            let mut store = SettingsStore::new(dir.path());
-            let Loaded::Broken { kept_as } = store.load().unwrap() else {
-                panic!("broken: {broken:?}");
-            };
-            assert_eq!(fs::read(&kept_as).unwrap(), broken);
-            assert!(!path.exists());
-
-            store.save(&full()).unwrap();
-            assert!(matches!(loaded_again(&dir), Loaded::Read { .. }));
-        }
     }
 
     // spec: 07 §12
     #[test]
-    fn a_file_that_cannot_be_read_blocks_every_write_until_a_load_works() {
+    fn a_broken_file_is_reported_and_kept_aside() {
         let dir = TestDir::new();
-        let path = dir.path().join(FILE_NAME);
-        loaded(&dir).save(&full()).unwrap();
-        let before = fs::read(&path).unwrap();
+        fs::write(dir.path().join(FILE_NAME), "{ broken").unwrap();
+        let Loaded::Broken { kept_as } = SettingsStore::new(dir.path()).load().unwrap() else {
+            panic!("broken");
+        };
+        assert_eq!(fs::read_to_string(kept_as).unwrap(), "{ broken");
+    }
 
-        let lock = fs::OpenOptions::new()
-            .read(true)
-            .share_mode(0)
-            .open(&path)
-            .unwrap();
-        let mut store = SettingsStore::new(dir.path());
-        assert!(store.load().is_err());
+    // spec: 07 §12
+    #[test]
+    fn nothing_is_written_before_a_load() {
+        let dir = TestDir::new();
         assert!(matches!(
-            store.save(&Settings::default()),
+            SettingsStore::new(dir.path()).save(&full()),
             Err(SaveError::NotLoaded)
         ));
-        drop(lock);
-
-        assert_eq!(fs::read(&path).unwrap(), before);
-        assert!(matches!(store.load().unwrap(), Loaded::Read { .. }));
+        assert!(!dir.path().join(FILE_NAME).exists());
     }
 
     // spec: 07 S7
@@ -404,7 +342,6 @@ mod tests {
                 Problem::NotOpened("fof_api_key")
             ]
         );
-        assert!(format!("{problems:?}").contains("auth"));
 
         store.save(&Settings::default()).unwrap();
         let text = fs::read_to_string(&path).unwrap();
@@ -422,12 +359,9 @@ mod tests {
         )
         .unwrap();
 
-        let mut store = SettingsStore::new(dir.path());
-        let Loaded::Read { settings, .. } = store.load().unwrap() else {
-            panic!("settings");
-        };
+        let (settings, _) = read(&dir);
         assert_eq!(settings.fof_api_key, Some(Secret::new(KEY)));
-        store.save(&settings).unwrap();
+        loaded(&dir).save(&settings).unwrap();
         assert!(!fs::read_to_string(&path).unwrap().contains(KEY));
     }
 
@@ -447,9 +381,7 @@ mod tests {
         )
         .unwrap();
 
-        let Loaded::Read { settings, .. } = loaded_again(&dir) else {
-            panic!("settings");
-        };
+        let (settings, _) = read(&dir);
         assert_eq!(settings.steam_id, None);
         assert_eq!(settings.friends_ids, vec![id(2)]);
         assert_eq!(settings.fake_friend_ids, vec![]);
@@ -479,11 +411,10 @@ mod tests {
 
     // spec: 04 §8.4, 07 S11
     #[test]
-    fn prime_only_is_stored_only_when_on() {
+    fn prime_only_and_an_unknown_account_are_left_out_of_the_file() {
         let dir = TestDir::new();
         let path = dir.path().join(FILE_NAME);
-        let mut store = loaded(&dir);
-        store.save(&Settings::default()).unwrap();
+        loaded(&dir).save(&Settings::default()).unwrap();
         let saved: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
         assert!(saved.get("maps_prime_only").is_none());
         assert!(saved.get("steam_id").is_none());

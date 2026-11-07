@@ -1,7 +1,8 @@
 //! Time as the core sees it: a value handed in, never read from a clock.
 
-/// A moment, in milliseconds since the Unix epoch.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// A moment, in milliseconds since the Unix epoch. The default is the epoch itself, which
+/// stores use for "never".
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct UnixMs(pub i64);
 
 impl UnixMs {

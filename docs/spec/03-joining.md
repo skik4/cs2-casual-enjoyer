@@ -884,7 +884,7 @@ From `CHANGELOG.md`, for tracing when a behaviour came in:
   - Some test names and comments still speak of a "new status" where the rule is now a new token. Gsi: "a new status during the hold gets its connect once the grace period ends", "after the grace period an unchanged status gets no second connect". Competitive comment: "The friend's new status is what earns the second connect".
   - Changelog 0.4.0 says a friend in deathmatch can be joined, and no entry records that `8d028f6` (2026-10-25) dropped it. The README said so too, until `b0e9778`, after 0.9.7.
 - **Journal losses.**
-  - One line over 8 KiB makes the whole batch refused, and its up to 500 lines are lost.
+  - One line over 8 KiB makes the whole batch refused, and its up to 500 lines are lost. **1.0:** only that line is left out, and the append says how many were (`adapters/src/journal_file.rs`).
   - Records buffered when the app closes, up to 1 s of them, are lost: nothing flushes on close.
   - Records carry no format version.
 - **Cancelled states pile up.** They stay in the attempt map until a reset. Harmless, but it grows with each target, and the bar's order depends on it.

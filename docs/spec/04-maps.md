@@ -1233,7 +1233,7 @@ Smells in the 0.9.7 code:
 7. **Saves.**
    - Every round schedules a save even when nothing changed. While polling, the whole store, about 2.6 MB at its limits, is rewritten every 30 s.
    - The constant's comment says "after the last change". The timer actually starts at the first change and is not restarted, so it throttles rather than debounces.
-8. **An unreadable store reads as empty**, and the next save overwrites it. A corrupt file loses the pool silently. Atomic writes make this unlikely now.
+8. **An unreadable store reads as empty**, and the next save overwrites it. A corrupt file loses the pool silently. Atomic writes make this unlikely now. **1.0:** a file that is no JSON object is moved aside and kept, and a file that cannot be read blocks every save until a load works (`adapters/src/json_file.rs`). 1.0 keeps writing version 1, so going back to 0.9 keeps the pool.
 9. **Failed reads of pool players' friends.** A player is marked as read for a day even when the read failed. This source has no error state, unlike friends of friends. With a wrong key every pool player is marked read for a day.
 10. **The friend check caches a failed list read** as a closed list for a day (`src/game/map-finder.js:1249-1263`), because `getFriendIdsOf` answers `[]` both for a private list and for a failure.
 11. **A friends-of-friends read replaces the whole list.** The 5000 cap fills from the first friends in the saved order, so later friends are never read. Nothing rotates through them.
