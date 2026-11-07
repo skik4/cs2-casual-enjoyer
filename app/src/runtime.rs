@@ -67,14 +67,17 @@ struct Loop {
     map_store: MapStoreFile,
     show: Show,
     requests_day: i64,
+    check_run: bool,
 }
 
-/// Runs the loop until the app quits.
+/// Runs the loop until the app quits. A check run (`check_run`) writes nothing outside its
+/// data folder and opens no link (`CLAUDE.md`, "Safety").
 pub async fn run(
     data_dir: PathBuf,
     events: mpsc::UnboundedSender<Event>,
     mut inbox: mpsc::UnboundedReceiver<Event>,
     show: Show,
+    check_run: bool,
 ) {
     let start = now();
     let (settings, settings_store) = load_settings(&data_dir);
@@ -105,12 +108,20 @@ pub async fn run(
         map_store,
         show,
         requests_day: day_of(start),
+        check_run,
     };
     let effects = this.app.start(start);
     this.carry_out(start, effects);
 
     let (posts, mut post_inbox) = mpsc::unbounded_channel::<Post>();
-    let gsi = gsi_setup::set_up(&data_dir, this.steam_dir.as_deref(), posts).await;
+    // A check run never writes CS2's cfg: it would hand the owner's CS2 the check's own
+    // GSI token, and the next real start would have to ask for a restart of CS2.
+    let cs2_for_gsi = if check_run {
+        None
+    } else {
+        this.steam_dir.as_deref()
+    };
+    let gsi = gsi_setup::set_up(&data_dir, cs2_for_gsi, posts).await;
     let _endpoint: Option<GsiEndpoint> = gsi.endpoint;
     this.input(now(), Input::GsiSetup(gsi.setup));
 
@@ -333,6 +344,7 @@ impl Loop {
                         log::error!("map-finder.json could not be written: {error:?}");
                     }
                 }
+                Effect::Open(_) if self.check_run => log::info!("a check run opens no link"),
                 Effect::Open(url) => {
                     if let Err(error) = opener::open(&url) {
                         log::warn!("a link did not open: {error:?}");

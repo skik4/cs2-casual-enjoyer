@@ -65,6 +65,7 @@ fn main() {
             app.manage(Bridge {
                 events: events.clone(),
                 snapshot: Arc::clone(&latest),
+                check_run: hidden,
             });
             let handle = app.handle().clone();
             let show: runtime::Show = Box::new(move |snapshot| {
@@ -79,52 +80,10 @@ fn main() {
                 events.clone(),
                 inbox,
                 show,
+                hidden,
             ));
 
-            // The window is declared in tauri.conf.json and built here, so that a check
-            // run can give the webview a data folder of its own.
-            let config = app
-                .config()
-                .app
-                .windows
-                .iter()
-                .find(|window| window.label == "main")
-                .cloned()
-                .ok_or("tauri.conf.json declares no main window")?;
-            let mut window = WebviewWindowBuilder::from_config(app.handle(), &config)?;
-            if let Some(dir) = dirs.webview {
-                window = window.data_directory(dir);
-            }
-            let window = window
-                .on_navigation(own_page)
-                .on_page_load(move |window, payload| {
-                    // W2 (docs/spec/07): the window shows only once its page has loaded,
-                    // so the user never sees it empty. A failed show leaves it hidden.
-                    if matches!(payload.event(), PageLoadEvent::Finished) && !hidden {
-                        let _ = window.show();
-                    }
-                })
-                .build()?;
-            let window_events = events.clone();
-            let watched = window.clone();
-            let minimized = Arc::new(Mutex::new(false));
-            window.on_window_event(move |event| {
-                let input = match event {
-                    // 02 AR-7: minimize and restore come from the window system.
-                    WindowEvent::Resized(_) => {
-                        let now = watched.is_minimized().unwrap_or(false);
-                        let mut was = minimized.lock().unwrap_or_else(PoisonError::into_inner);
-                        if *was == now {
-                            return;
-                        }
-                        *was = now;
-                        Input::Minimized(now)
-                    }
-                    WindowEvent::Focused(focused) => Input::Focused(*focused),
-                    _ => return,
-                };
-                let _ = window_events.send(Event::Input(Box::new(input)));
-            });
+            build_window(app, dirs.webview, hidden, events.clone())?;
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -139,4 +98,61 @@ fn main() {
                 }
             }
         });
+}
+
+/// Builds the main window: declared in tauri.conf.json and built here, so that a check
+/// run can give the webview a data folder of its own. It shows once its page has loaded
+/// (07 W2), and its minimize, restore and focus go to the loop (02 AR-7, 04 §6.2).
+fn build_window(
+    app: &tauri::App,
+    webview_dir: Option<std::path::PathBuf>,
+    hidden: bool,
+    events: mpsc::UnboundedSender<Event>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let config = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|window| window.label == "main")
+        .cloned()
+        .ok_or("tauri.conf.json declares no main window")?;
+    let mut window = WebviewWindowBuilder::from_config(app.handle(), &config)?;
+    if let Some(dir) = webview_dir {
+        window = window.data_directory(dir);
+    }
+    let window = window
+        .on_navigation(own_page)
+        .on_page_load(move |window, payload| {
+            // W2 (docs/spec/07): the window shows only once its page has loaded,
+            // so the user never sees it empty. A failed show leaves it hidden.
+            if matches!(payload.event(), PageLoadEvent::Finished) {
+                log::info!("the page has loaded");
+                if !hidden {
+                    let _ = window.show();
+                }
+            }
+        })
+        .build()?;
+    let window_events = events;
+    let watched = window.clone();
+    let minimized = Arc::new(Mutex::new(false));
+    window.on_window_event(move |event| {
+        let input = match event {
+            // 02 AR-7: minimize and restore come from the window system.
+            WindowEvent::Resized(_) => {
+                let now = watched.is_minimized().unwrap_or(false);
+                let mut was = minimized.lock().unwrap_or_else(PoisonError::into_inner);
+                if *was == now {
+                    return;
+                }
+                *was = now;
+                Input::Minimized(now)
+            }
+            WindowEvent::Focused(focused) => Input::Focused(*focused),
+            _ => return,
+        };
+        let _ = window_events.send(Event::Input(Box::new(input)));
+    });
+    Ok(())
 }

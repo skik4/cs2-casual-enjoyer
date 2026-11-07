@@ -183,6 +183,8 @@ pub struct Bridge {
     pub events: mpsc::UnboundedSender<Event>,
     /// The last snapshot.
     pub snapshot: Arc<Mutex<Option<serde_json::Value>>>,
+    /// A check run opens no link (`CLAUDE.md`, "Safety").
+    pub check_run: bool,
 }
 
 /// The last snapshot, for a page that has just loaded.
@@ -192,6 +194,7 @@ pub struct Bridge {
     reason = "Tauri hands its state to a command by value"
 )]
 pub fn snapshot(bridge: tauri::State<'_, Bridge>) -> Option<serde_json::Value> {
+    log::info!("the page asked for the snapshot");
     bridge
         .snapshot
         .lock()
@@ -216,10 +219,10 @@ pub fn send(bridge: tauri::State<'_, Bridge>, input: PageInput) {
 #[tauri::command]
 #[allow(
     clippy::needless_pass_by_value,
-    reason = "Tauri hands its arguments to a command by value"
+    reason = "Tauri hands its state and arguments to a command by value"
 )]
-pub fn open_link(url: String) -> bool {
-    opener::open(&url).is_ok()
+pub fn open_link(bridge: tauri::State<'_, Bridge>, url: String) -> bool {
+    !bridge.check_run && opener::open(&url).is_ok()
 }
 
 /// The app's version, for the footer (07 §2).
