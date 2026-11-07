@@ -486,6 +486,25 @@ async fn someone_elses_list_is_read_with_the_key_and_a_closed_list_is_told_from_
     }
 }
 
+// spec: 06 §11
+#[tokio::test(start_paused = true)]
+async fn every_request_sent_is_counted_by_its_kind_of_credential_until_the_counts_are_taken() {
+    let mut h = harness();
+    let call = h.presence(token(), ids(0..150));
+    h.next().await.answer_accounts();
+    h.next().await.answer_accounts();
+    call.await.unwrap();
+    let client = h.client.clone();
+    let list = tokio::spawn(async move { client.friends_of(&Secret::new(KEY), id(1)).await });
+    h.next().await.answer(status(429));
+    assert_eq!(list.await.unwrap(), Err(SteamError::RateLimited));
+    assert_eq!(
+        h.client.take_request_counts(),
+        RequestCounts { token: 2, key: 1 }
+    );
+    assert_eq!(h.client.take_request_counts(), RequestCounts::default());
+}
+
 // spec: 06 §3.5, 06 §12
 #[tokio::test(start_paused = true)]
 async fn a_vanity_name_resolves_to_an_account_or_no_match_and_a_failure_is_an_error() {

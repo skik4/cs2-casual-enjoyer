@@ -37,6 +37,17 @@ pub enum CredentialChange {
 /// Told every [`CredentialChange`], on the task that saw the answer; it must not block.
 pub type CredentialListener = Box<dyn Fn(CredentialChange) + Send + Sync>;
 
+/// The requests sent since the counts were last taken, by the kind of credential that
+/// carried them (06 §11; owner's decision of 2026-11-07): counted for the journal, with no
+/// limit yet.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RequestCounts {
+    /// Requests carried by a token.
+    pub token: u64,
+    /// Requests carried by a key.
+    pub key: u64,
+}
+
 /// The client. Clones share one state.
 pub struct SteamClient<T> {
     inner: Arc<Inner<T>>,
@@ -54,6 +65,7 @@ struct Inner<T> {
     transport: T,
     in_flight: Mutex<InFlight>,
     credentials: Mutex<CredentialState>,
+    sent: Mutex<RequestCounts>,
     listener: CredentialListener,
 }
 
@@ -91,9 +103,16 @@ impl<T: Transport> SteamClient<T> {
                 transport,
                 in_flight: Mutex::default(),
                 credentials: Mutex::default(),
+                sent: Mutex::default(),
                 listener,
             }),
         }
+    }
+
+    /// The requests sent since the last call, which starts the counts again (06 §11).
+    #[must_use]
+    pub fn take_request_counts(&self) -> RequestCounts {
+        std::mem::take(&mut *lock(&self.inner.sent))
     }
 
     /// Whether Steam has turned `credential` down and not taken it again since (06 §8).
@@ -159,6 +178,7 @@ impl<T: Transport> SteamClient<T> {
         let number = self
             .inner
             .register(credential.secret(), ids, outcome.clone());
+        self.inner.count(credential.kind());
         let inner = Arc::clone(&self.inner);
         let secret = credential.secret().clone();
         let asked = ids.to_vec();
@@ -262,6 +282,7 @@ impl<T: Transport> SteamClient<T> {
         ids: usize,
     ) -> Result<Value, SteamError> {
         let started = Instant::now();
+        self.inner.count(credential.kind());
         let answer = self.inner.transport.get(url).await;
         log_answer(method, ids, &answer, started);
         let HttpAnswer { status, body } = answer.map_err(|_| SteamError::Network)?;
@@ -306,6 +327,15 @@ impl<T> Inner<T> {
             outcome,
         });
         number
+    }
+
+    /// Counts a request about to go out.
+    fn count(&self, kind: CredentialKind) {
+        let mut sent = lock(&self.sent);
+        match kind {
+            CredentialKind::Token => sent.token += 1,
+            CredentialKind::Key => sent.key += 1,
+        }
     }
 
     /// Takes a request off the list: only its own entry, never another's.

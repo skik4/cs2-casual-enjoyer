@@ -11,6 +11,7 @@ use std::hash::{Hash, Hasher};
 use serde_json::{Map, Value};
 
 use super::checks::{self, Check};
+use super::coplay::CANDIDATE_DAY_MS;
 use super::servers::{self, MapEntry, Server, build_servers, compare_servers};
 use crate::gsi_state::UserState;
 use crate::join::Record;
@@ -284,6 +285,9 @@ impl MapFinder {
                 .cloned()
                 .collect();
             self.add_to_pool(&seeds, now);
+            if let Some(record) = self.settle_candidates(presences, now) {
+                out.push(MapCommand::Journal(record));
+            }
             self.keep_pool_seen(presences, now);
             self.remember_prime(presences, now);
             if !round.seeds.is_empty() {
@@ -317,9 +321,10 @@ impl MapFinder {
         out
     }
 
-    /// The ids of a round, in order (04 §5.1): friends and fake friends; seeds; the pool,
-    /// most recently seen first; then, in the room left, a slice of friends of pool players
-    /// and friends of friends that starts where the last one ended. At most
+    /// The ids of a round, in order (04 §5.1): friends and fake friends; seeds; coplay
+    /// candidates, the newest first (owner's decision of 2026-11-07); the pool, most
+    /// recently seen first; then, in the room left, a slice of friends of pool players and
+    /// friends of friends that starts where the last one ended. At most
     /// [`MAX_IDS_PER_ROUND`], each once, never the user.
     fn ids_to_poll(&mut self, ctx: &MapContext<'_>) -> Vec<SteamId64> {
         let mut ids = Vec::new();
@@ -330,6 +335,11 @@ impl MapFinder {
             }
         };
         for id in ctx.friends.iter().chain(&self.seeds) {
+            add(*id, &mut ids);
+        }
+        let mut candidates: Vec<(&SteamId64, &UnixMs)> = self.store.coplay.iter().collect();
+        candidates.sort_by_key(|(_, found)| std::cmp::Reverse(**found));
+        for (id, _) in candidates {
             add(*id, &mut ids);
         }
         let mut pool: Vec<(&SteamId64, &PoolEntry)> = self.store.pool.iter().collect();
@@ -465,8 +475,46 @@ impl MapFinder {
             .with("other", other)
     }
 
-    /// Seeds Steam shows on an official server join the pool; nothing else ever does
-    /// (04 §4.4).
+    /// Coplay players tied to a casual match of the user's become candidates for a day
+    /// (08, step 3), unless already in the pool or waiting. Says how many are new.
+    pub fn add_candidates(&mut self, now: UnixMs, ids: &[SteamId64]) -> usize {
+        let mut added = 0;
+        for id in ids {
+            if !self.store.pool.contains_key(id) && !self.store.coplay.contains_key(id) {
+                self.store.coplay.insert(*id, now);
+                added += 1;
+            }
+        }
+        if added > 0 {
+            self.schedule_save(now);
+        }
+        added
+    }
+
+    /// Candidates Steam shows on an official server join the pool, as seeds do, and stop
+    /// being candidates (08, step 3). The journal hears how many did, and how many wait.
+    fn settle_candidates(
+        &mut self,
+        presences: &[(SteamId64, Presence)],
+        now: UnixMs,
+    ) -> Option<Record> {
+        let answered: Vec<(SteamId64, Presence)> = presences
+            .iter()
+            .filter(|(id, _)| self.store.coplay.contains_key(id))
+            .cloned()
+            .collect();
+        let pooled = self.add_to_pool(&answered, now);
+        let pool = &self.store.pool;
+        self.store.coplay.retain(|id, _| !pool.contains_key(id));
+        (pooled > 0).then(|| {
+            Record::new(now, "coplay-pooled")
+                .with("pooled", pooled)
+                .with("waiting", self.store.coplay.len())
+        })
+    }
+
+    /// Seeds and coplay candidates Steam shows on an official server join the pool; nothing
+    /// else ever does (04 §4.4).
     fn add_to_pool(&mut self, players: &[(SteamId64, Presence)], now: UnixMs) -> usize {
         let mut added = 0;
         for (id, player) in players.iter().filter(|(_, player)| player.official) {
@@ -524,6 +572,9 @@ impl MapFinder {
             .pool_friends
             .crawled
             .retain(|id, _| pool.contains_key(id));
+        store
+            .coplay
+            .retain(|id, found| now.0 - found.0 <= CANDIDATE_DAY_MS && !pool.contains_key(id));
         checks::prune_lists(&mut store.friend_lists, now);
     }
 

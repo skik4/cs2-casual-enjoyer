@@ -160,6 +160,10 @@ mod tests {
                     )
                 })
                 .collect(),
+            coplay: ids(1000, 700_000)
+                .into_iter()
+                .map(|player| (player, now))
+                .collect(),
             other: serde_json::Map::new(),
         };
         loaded(&dir).save(&store).unwrap();

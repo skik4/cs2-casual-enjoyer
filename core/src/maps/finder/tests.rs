@@ -239,6 +239,67 @@ fn a_round_asks_friends_seeds_and_the_pool_most_recent_first_never_the_user() {
     assert_eq!(test.asked[0], vec![id(10), id(11), id(30), id(21), id(20)]);
 }
 
+// spec: 04 §5.1, 08 B3
+#[test]
+fn coplay_candidates_are_asked_right_after_the_seeds_and_before_the_pool() {
+    let mut test = Test::new();
+    test.friends = vec![id(10)];
+    test.finder.store.pool.insert(
+        id(20),
+        PoolEntry {
+            last_seen: at(-1_000),
+            map: String::new(),
+        },
+    );
+    test.finder.seeds.push(id(30));
+    assert_eq!(
+        test.finder.add_candidates(at(-5_000), &[id(41)]),
+        1,
+        "found first"
+    );
+    assert_eq!(
+        test.finder.add_candidates(at(0), &[id(40), id(20), id(41)]),
+        1,
+        "a pool player or a waiting candidate is no new candidate"
+    );
+    test.round();
+    assert_eq!(
+        test.asked[0],
+        vec![id(10), id(30), id(40), id(41), id(20)],
+        "the newest candidate first"
+    );
+}
+
+// spec: 08 B3
+#[test]
+fn a_candidate_seen_on_an_official_server_joins_the_pool_and_one_unseen_goes_after_a_day() {
+    let mut test = Test::new();
+    test.finder.add_candidates(at(0), &[id(40), id(41)]);
+    test.accounts.insert(
+        id(40),
+        official("de_dust2", "[ 2 : 1 ]", true, SERVER_A, false),
+    );
+    test.accounts.insert(id(41), in_menu());
+    test.round();
+    assert!(test.finder.store.pool.contains_key(&id(40)));
+    assert!(!test.finder.store.coplay.contains_key(&id(40)));
+    assert!(
+        test.finder.store.coplay.contains_key(&id(41)),
+        "still waiting"
+    );
+    let record = test
+        .journal
+        .iter()
+        .find(|record| record.event == "coplay-pooled")
+        .unwrap();
+    assert_eq!(record.get("pooled"), Some(&serde_json::json!(1)));
+    assert_eq!(record.get("waiting"), Some(&serde_json::json!(1)));
+    test.now = at(crate::maps::coplay::CANDIDATE_DAY_MS + 1);
+    test.round();
+    assert!(test.finder.store.coplay.is_empty(), "a day unseen");
+    assert!(!test.finder.store.pool.contains_key(&id(41)));
+}
+
 // spec: 04 §5.1
 #[test]
 fn friends_of_pool_players_and_of_friends_take_the_room_left_a_different_slice_each_time() {

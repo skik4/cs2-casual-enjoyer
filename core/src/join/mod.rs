@@ -19,7 +19,7 @@ use serde_json::Value;
 pub use journal::{FORMAT_VERSION, Record};
 pub use target::Answer;
 
-use crate::credential::Credential;
+use crate::credential::{Credential, Secret};
 use crate::gsi_state::{GsiPost, UserState};
 use crate::steam::presence::GameServerId;
 use crate::steam::rich_presence::Connect;
@@ -130,6 +130,9 @@ pub enum EndReason {
     Unpinned,
     /// A reset ended the attempt.
     Reset,
+    /// Steam turned down the token or key the attempt uses (03 §9; owner's decision of
+    /// 2026-11-07).
+    CredentialRejected,
 }
 
 impl EndReason {
@@ -148,6 +151,7 @@ impl EndReason {
             Self::Error => "error",
             Self::Unpinned => "unpinned",
             Self::Reset => "reset",
+            Self::CredentialRejected => "credential-rejected",
         }
     }
 }
@@ -198,7 +202,8 @@ impl MapSource for NoMaps {
     }
 }
 
-/// The account and credential an attempt keeps for its whole life (03 §2, step 2).
+/// The account and credential of an attempt (03 §2, step 2). The account stays for the
+/// attempt's whole life; the credential follows its renewals (02 TF-5).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Credentials {
     /// The user's account.
@@ -340,12 +345,14 @@ struct Attempt {
     phase: Phase,
 }
 
-/// Every attempt, and what they share: the used tokens, the last connect, the self-check
-/// of Steam's game log, and what the journal last heard of it (03 §10).
+/// Every attempt, and what they share: the account, the used tokens, the last connect, the
+/// self-check of Steam's game log, and what the journal last heard of it (03 §10).
 #[derive(Debug, Default)]
 pub struct Joins {
     /// In the order the ids were first used, which the join bar follows (03 §11).
     attempts: Vec<(JoinId, Attempt)>,
+    /// The account the attempts and the used tokens belong to: one at a time (03 §9).
+    account: Option<SteamId64>,
     used_tokens: Vec<(String, Used)>,
     last_sent_at: Option<UnixMs>,
     join_to_check: Option<(UnixMs, UnixMs)>,
@@ -356,10 +363,11 @@ pub struct Joins {
 }
 
 impl Joins {
-    /// Starts an attempt once the CS2 check and the credentials have let it (03 §2, steps 3
+    /// Starts an attempt once the credentials and the CS2 check have let it (03 §2, steps 3
     /// to 5). An attempt for the same id that is not cancelled, one in its JOINED display
     /// included, makes this start do nothing. Map, server and pinned attempts are named
-    /// after their label at once, so the bar names them before Steam answers.
+    /// after their label at once, so the bar names them before Steam answers. A start for
+    /// another account than the attempts' resets them first (03 §9).
     pub fn start(
         &mut self,
         world: &mut World<'_>,
@@ -367,6 +375,13 @@ impl Joins {
         credentials: Credentials,
     ) -> Vec<Command> {
         let mut out = Vec::new();
+        if self
+            .account
+            .is_some_and(|account| account != credentials.user)
+        {
+            out = self.reset_all(world.now, world.log);
+        }
+        self.account = Some(credentials.user);
         if self.attempt(join).is_some_and(|attempt| !attempt.cancelled) {
             return out;
         }
@@ -445,6 +460,47 @@ impl Joins {
     pub fn cancel(&mut self, now: UnixMs, join: &JoinId, reason: EndReason) -> Vec<Command> {
         let mut out = Vec::new();
         self.cancel_into(now, join, reason, &mut out);
+        out
+    }
+
+    /// The credential in use changed (03 §9, 02 TF-5; owner's decision of 2026-11-07). For
+    /// the same account the attempts go on with the new credential and the used tokens stay,
+    /// so the daily renewal of a token sends no refused token again. Another account resets.
+    pub fn credentials_changed(
+        &mut self,
+        now: UnixMs,
+        new: &Credentials,
+        log: &mut SteamLog,
+    ) -> Vec<Command> {
+        let out = if self.account.is_some_and(|account| account != new.user) {
+            self.reset_all(now, log)
+        } else {
+            for (_, attempt) in &mut self.attempts {
+                attempt.credentials.credential = new.credential.clone();
+            }
+            Vec::new()
+        };
+        self.account = Some(new.user);
+        out
+    }
+
+    /// Steam turned a credential down (03 §9; owner's decision of 2026-11-07): every running
+    /// attempt that uses it ends at once, reason `credential-rejected`, rather than polling
+    /// for a minute with requests bound to fail. Commands come only when an attempt ended,
+    /// so the window can say why.
+    pub fn credential_turned_down(&mut self, now: UnixMs, secret: &Secret) -> Vec<Command> {
+        let mut out = Vec::new();
+        let ending: Vec<JoinId> = self
+            .attempts
+            .iter()
+            .filter(|(_, attempt)| {
+                attempt.is_running() && attempt.credentials.credential.secret() == secret
+            })
+            .map(|(join, _)| join.clone())
+            .collect();
+        for join in ending {
+            self.cancel_into(now, &join, EndReason::CredentialRejected, &mut out);
+        }
         out
     }
 

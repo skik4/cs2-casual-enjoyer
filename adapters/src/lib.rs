@@ -2,6 +2,7 @@
 //!
 //! The core decides; these carry its commands out and bring the world's answers back.
 
+pub mod app_log;
 pub mod atomic_file;
 pub mod coplay_file;
 pub mod data_dir;

@@ -857,6 +857,107 @@ fn a_reset_paints_every_attempt_cancelled_stops_the_loops_and_forgets_the_tokens
     );
 }
 
+/// A new key for the user's own account.
+fn renewed() -> Credentials {
+    Credentials {
+        user: id(USER),
+        credential: Credential::Key(Secret::new("ZZZZ1234EFGH5678IJKL9012MNOP3456")),
+    }
+}
+
+/// A key for another account.
+fn other_account() -> Credentials {
+    Credentials {
+        user: id(9),
+        credential: Credential::Key(Secret::new("YYYY1234EFGH5678IJKL9012MNOP3456")),
+    }
+}
+
+// spec: 03 §9, 02 TF-5
+#[test]
+fn a_new_credential_for_the_same_account_keeps_the_attempts_and_the_used_tokens() {
+    let mut sim = sim(Some(OTHER_SERVER), Some(CONNECT));
+    sim.start(friend());
+    sim.run_until(1_000);
+    assert!(!sim.renew(&renewed()), "nothing ends, nothing repaints");
+    assert!(sim.joins.is_running(&friend()));
+    sim.run_until(2_000);
+    assert_eq!(sim.asked_with.last(), Some(&renewed().credential));
+    sim.cancel(&friend(), EndReason::Cancelled);
+    sim.start(friend());
+    sim.run_until(3_000);
+    assert_eq!(
+        sim.urls(),
+        vec![url(FRIEND, CONNECT)],
+        "the token sent before the renewal still counts as sent"
+    );
+}
+
+// spec: 03 §9, 02 TF-5
+#[test]
+fn a_credential_for_another_account_resets_the_attempts() {
+    let mut sim = sim(Some(OTHER_SERVER), Some(CONNECT));
+    sim.start(friend());
+    sim.run_until(1_000);
+    assert!(sim.renew(&other_account()));
+    assert_eq!(sim.end_reason(&friend()).as_deref(), Some("reset"));
+    assert_eq!(sim.status(&friend()), None, "deleted");
+    sim.model
+        .accounts
+        .insert(id(9), in_cs2("", Some(OTHER_SERVER)));
+    sim.start_as(friend(), other_account());
+    assert_eq!(
+        sim.urls(),
+        vec![url(FRIEND, CONNECT), url(FRIEND, CONNECT)],
+        "another account starts over: no token counts as sent"
+    );
+}
+
+// spec: 03 §9
+#[test]
+fn a_start_for_another_account_resets_the_attempts_of_the_first() {
+    let mut sim = sim(Some(OTHER_SERVER), None);
+    sim.start(friend());
+    sim.model
+        .accounts
+        .insert(id(9), in_cs2("", Some(OTHER_SERVER)));
+    sim.start_as(JoinId::Friend(id(FRIEND_B)), other_account());
+    assert_eq!(sim.end_reason(&friend()).as_deref(), Some("reset"));
+    assert!(!sim.joins.is_running(&friend()));
+    assert!(sim.joins.is_running(&JoinId::Friend(id(FRIEND_B))));
+}
+
+// spec: 03 §9
+#[test]
+fn a_credential_steam_turns_down_ends_its_running_attempts_at_once() {
+    let mut sim = sim(Some(OTHER_SERVER), None);
+    sim.start(friend());
+    sim.run_until(1_000);
+    assert!(sim.turned_down(credentials().credential.secret()));
+    assert_eq!(
+        sim.end_reason(&friend()).as_deref(),
+        Some("credential-rejected")
+    );
+    assert_eq!(sim.status(&friend()), Some(Status::Cancelled));
+    let asked = sim.model.asked.len();
+    sim.run_until(MISSING_TIMEOUT_MS);
+    assert_eq!(
+        sim.model.asked.len(),
+        asked,
+        "no request on a credential bound to fail"
+    );
+}
+
+// spec: 03 §9
+#[test]
+fn another_credential_turned_down_leaves_the_attempts_alone() {
+    let mut sim = sim(Some(OTHER_SERVER), None);
+    sim.start(friend());
+    assert!(!sim.turned_down(other_account().credential.secret()));
+    assert!(sim.joins.is_running(&friend()));
+    assert_eq!(sim.end_reason(&friend()), None);
+}
+
 fn post(listed: usize) -> crate::gsi_state::GsiPost {
     let players: serde_json::Map<String, serde_json::Value> = (0..listed)
         .map(|n| (id(100 + n as u64).to_string(), json!({})))

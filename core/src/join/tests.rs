@@ -224,6 +224,8 @@ pub(super) struct Sim<M: Model> {
     pub journal: Vec<Record>,
     /// Every repaint, with the status it showed.
     pub painted: Vec<(UnixMs, JoinId, Status)>,
+    /// The credential of every request, in order.
+    pub asked_with: Vec<Credential>,
     /// While set, requests stay out until [`Sim::release`] answers them.
     pub hold: bool,
     held: Vec<Command>,
@@ -257,6 +259,7 @@ impl<M: Model> Sim<M> {
             opened: Vec::new(),
             journal: Vec::new(),
             painted: Vec::new(),
+            asked_with: Vec::new(),
             hold: false,
             held: Vec::new(),
             queue: VecDeque::new(),
@@ -268,6 +271,14 @@ impl<M: Model> Sim<M> {
         reason = "the tests start attempts from ids they make on the spot"
     )]
     pub fn start(&mut self, join: JoinId) {
+        self.start_as(join, credentials());
+    }
+
+    #[allow(
+        clippy::needless_pass_by_value,
+        reason = "the tests start attempts from ids they make on the spot"
+    )]
+    pub fn start_as(&mut self, join: JoinId, credentials: Credentials) {
         let state = self.model.gsi(self.now);
         let mut world = World {
             now: self.now,
@@ -275,9 +286,29 @@ impl<M: Model> Sim<M> {
             log: &mut self.log,
             maps: &self.maps,
         };
-        let commands = self.joins.start(&mut world, &join, credentials());
+        let commands = self.joins.start(&mut world, &join, credentials);
         self.queue.extend(commands);
         self.drain();
+    }
+
+    /// The credential in use changes; whether anything happened.
+    pub fn renew(&mut self, credentials: &Credentials) -> bool {
+        let commands = self
+            .joins
+            .credentials_changed(self.now, credentials, &mut self.log);
+        let any = !commands.is_empty();
+        self.queue.extend(commands);
+        self.drain();
+        any
+    }
+
+    /// Steam turns `secret` down; whether anything happened.
+    pub fn turned_down(&mut self, secret: &Secret) -> bool {
+        let commands = self.joins.credential_turned_down(self.now, secret);
+        let any = !commands.is_empty();
+        self.queue.extend(commands);
+        self.drain();
+        any
     }
 
     pub fn cancel(&mut self, join: &JoinId, reason: EndReason) {
@@ -316,7 +347,12 @@ impl<M: Model> Sim<M> {
         while let Some(command) = self.queue.pop_front() {
             match command {
                 held @ Command::AskPresence { .. } if self.hold => self.held.push(held),
-                Command::AskPresence { attempt, ids, .. } => {
+                Command::AskPresence {
+                    attempt,
+                    ids,
+                    credential,
+                } => {
+                    self.asked_with.push(credential);
                     let answer = self.model.presence(self.now, &ids);
                     let state = self.model.gsi(self.now);
                     let mut world = World {

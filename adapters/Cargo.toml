@@ -14,7 +14,7 @@ form_urlencoded = { workspace = true }
 http-body-util = { workspace = true }
 hyper = { workspace = true, features = ["http1", "server"] }
 hyper-util = { workspace = true, features = ["tokio"] }
-log = { workspace = true }
+log = { workspace = true, features = ["std"] }
 # TLS through Windows itself (Schannel), so no C crypto library is built with the app.
 reqwest = { workspace = true, features = ["native-tls-no-alpn", "system-proxy"] }
 serde_json = { workspace = true }
