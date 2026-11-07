@@ -55,4 +55,4 @@ electron-updater in 0.9.x only knows the releases of `skik4/cs2-casual-enjoyer` 
 
 ## Still open
 
-- Whether 0.9's `virtual_friend_ids`, which no code has read since `8d028f6`, comes over as fake friends ([02](spec/02-account-and-friends.md), question 35).
+- Whether 0.9's `virtual_friend_ids`, which no code has read since `8d028f6`, comes over as fake friends ([02](spec/02-account-and-friends.md), question 35). **Decided by the owner on 2026-11-08:** it does not.

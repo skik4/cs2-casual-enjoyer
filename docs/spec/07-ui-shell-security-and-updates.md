@@ -1123,7 +1123,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 
 - `check()` joins a running check only after the update library has announced it. A click in the moment between the call and the announcement would start a second request; the footer's own guard covers the click, but not the timer.
 - A version on offer stops all checks (U4). A release published after the offer is missed until a restart, and the user may first install the older version.
-- The user can say Yes during a join, and the app restarts mid-join with no warning. Decide whether to warn, or to wait for the join.
+- The user can say Yes during a join, and the app restarts mid-join with no warning. Decide whether to warn, or to wait for the join. **Decision (owner, 2026-11-08), 1.0:** a Yes while a join runs waits for the joins to end, and the notice says the update installs once they have; the restart then comes by itself.
 - "MB" here are MiB: the 0.9.7 installer of 116,098,843 bytes would read "of 111 MB".
 - Bridge to 1.0 (v1-rewrite-plan): the last 0.9 release must move users to 1.0's updater. 0.9 reads only `latest.yml` and an NSIS setup exe from the GitHub releases, and installs silently with a forced restart. How a Tauri 1.0 is delivered through that path, and how its own updater (Tauri's signed manifest) takes over, is open.
 

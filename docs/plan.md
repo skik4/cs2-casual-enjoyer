@@ -60,7 +60,8 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
 7. **Updates** (07 §10).
    - Tauri's updater with its signed manifest, and the footer flow of 0.9.7. The update signing key is not code signing: it is made once, kept by the owner outside the repository, and must not be lost, or installed copies refuse further updates.
    - Tests: the updater's states on a fake updater; the footer flow.
-   - Decision: what happens when the user says Yes during a join.
+   - Decision: what happens when the user says Yes during a join. **Decided by the owner on 2026-11-08:** the restart waits for the joins to end, and the notice says so.
+   - The signing key: the owner makes it on 2026-11-08 or later with `npx tauri signer generate`, typing its password, and keeps it and a copy outside the repository; only its public half goes into `app/tauri.conf.json`.
 8. **Migration** (`docs/migration.md`).
    - 0.9's credentials decrypted (the key from `Local State` through DPAPI, then AES-256-GCM); `map-finder.json` imported; the same `gsi.json` and cfg, so CS2 keeps posting; the journal continued; 0.9 removed.
    - Tests on synthetic values encrypted with a test key, never the owner's. Then the whole path on a spare Windows user: a 0.9.7 install, its update offer, the switch, 1.0's first start with the data, CS2 still posting.

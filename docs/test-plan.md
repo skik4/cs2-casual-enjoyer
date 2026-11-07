@@ -29,6 +29,7 @@ Every rule in [spec](spec/) gets a test before or with its code. A behaviour wit
    - settings files encrypted the 0.x way, for the migration.
 4. **UI tests**: views with a mocked core, in both languages.
 5. **End-to-end tests**: the built app, driven through WebDriver or Playwright, with a fake Steam and no network. The checklist below lives here.
+   - The owner allowed on 2026-11-08 installing `tauri-driver` and `msedgedriver` for the current user, for these tests. They run only with CS2 closed, as every check run of the app.
 6. **Packaging checks**:
    - the installer builds;
    - the update manifest matches the files;

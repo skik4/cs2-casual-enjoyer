@@ -112,3 +112,8 @@ The owner's decisions that shaped the app. Areas documents hold the details.
     - the tutorial is remembered once finished or skipped ([07](07-ui-shell-security-and-updates.md), 5);
     - one instance: a second start brings the first window forward ([07](07-ui-shell-security-and-updates.md), 1);
     - a rotating log file, `app.log`, with no token, key, SteamID or IP address in it ([07](07-ui-shell-security-and-updates.md), 9).
+- **2026-11-08**
+  - An update's Yes during a join waits for the joins to end, and the notice says so ([07](07-ui-shell-security-and-updates.md), 12).
+  - 0.9's `virtual_friend_ids` do not come over to 1.0 ([migration](../migration.md)).
+  - The end-to-end tests may install `tauri-driver` and `msedgedriver` for the current user ([test plan](../test-plan.md)).
+  - The owner makes the update signing key and keeps it outside the repository, with a copy.
