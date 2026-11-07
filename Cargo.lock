@@ -274,6 +274,11 @@ version = "1.0.0"
 [[package]]
 name = "casual-core"
 version = "1.0.0"
+dependencies = [
+ "base64 0.23.1",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "casual-enjoyer"
