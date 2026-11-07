@@ -15,6 +15,7 @@ import { GsiStatus, JoinBar, LaunchOverlay } from "./views/bars";
 import { Lists } from "./views/lists";
 import { MapsTab } from "./views/maps";
 import { Notifications } from "./views/notifications";
+import { Tutorial } from "./views/tutorial";
 
 type ViewName = "friends" | "maps" | "fakeFriends";
 
@@ -52,10 +53,12 @@ export class App {
   snapshot: Snapshot | null = null;
   private view: ViewName = "friends";
   private languageSet = false;
+  private tutorialOffered = false;
   readonly notifications: Notifications;
   readonly account: AccountPanel;
   readonly lists: Lists;
   readonly maps: MapsTab;
+  readonly tutorial: Tutorial;
   private readonly joinBar: JoinBar;
   private readonly gsi: GsiStatus;
   private readonly launch: LaunchOverlay;
@@ -70,6 +73,19 @@ export class App {
     this.joinBar = new JoinBar(shell);
     this.gsi = new GsiStatus(shell);
     this.launch = new LaunchOverlay(shell);
+    this.tutorial = new Tutorial(
+      shell,
+      this.lists,
+      () => {
+        this.notifications.showHelp("token");
+      },
+      () => {
+        this.showView("friends");
+      }
+    );
+    byId("tutorial-btn").addEventListener("click", () => {
+      this.tutorial.start();
+    });
 
     // 07 C6: every link leaves through the shell's allow-list, never by navigation.
     document.addEventListener("click", (event) => {
@@ -124,6 +140,11 @@ export class App {
       setLanguage(snapshot.language ?? systemLanguage(navigator.language));
       translateStatic();
     }
+    // 07 T2: the tutorial starts by itself until it was finished or skipped once.
+    if (!this.tutorialOffered) {
+      this.tutorialOffered = true;
+      if (!snapshot.tutorialDone) this.tutorial.start();
+    }
     this.notifications.update(snapshot.notification);
     this.account.update(snapshot.account);
     this.lists.update(snapshot);
@@ -143,6 +164,7 @@ export class App {
     this.gsi.draw();
     this.launch.draw();
     if (this.snapshot) this.joinBar.update(this.snapshot);
+    this.tutorial.redraw();
   }
 
   showView(view: ViewName): void {

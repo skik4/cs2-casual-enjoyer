@@ -140,3 +140,26 @@ span.tutorial-highlight {
     transform: scale(1.05);
   }
 }
+
+/* A step's note under its text: no inline styles, so the page needs no
+   unsafe-inline (07, Part 12) */
+.tutorial-note {
+  color: var(--text-secondary);
+  font-size: 0.95em;
+  text-align: center;
+  margin-top: 15px;
+}
+
+.tutorial-center {
+  text-align: center;
+  margin-top: 15px;
+}
+
+/* The copy's answer on the last step, for 2 s (07 T6) */
+.link-btn.copied {
+  color: var(--green-primary);
+}
+
+.link-btn.copy-failed {
+  color: var(--red-primary);
+}
