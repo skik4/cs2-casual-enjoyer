@@ -6,9 +6,12 @@ const steps = [
   ["Rust formatting", "cargo fmt --all -- --check"],
   [
     "Rust lints",
-    "cargo clippy --workspace --all-targets --locked -- -D warnings",
+    "cargo clippy --workspace --all-targets --locked -- -D warnings && cargo clippy --workspace --all-targets --locked --features casual-enjoyer/e2e -- -D warnings",
   ],
-  ["Rust tests", "cargo test --workspace --locked"],
+  [
+    "Rust tests",
+    "cargo test --workspace --locked --features casual-enjoyer/e2e",
+  ],
   ["Spec references in tests", "node scripts/rules.mjs --tags"],
   ["Formatting", "npx prettier --check ."],
   ["TypeScript and JavaScript lints", "npx eslint ."],

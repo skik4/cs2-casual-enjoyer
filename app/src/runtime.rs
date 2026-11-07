@@ -13,6 +13,7 @@ use casual_adapters::gsi_endpoint::{GsiEndpoint, Post};
 use casual_adapters::journal_file::{JournalFile, MAX_LINES_PER_APPEND};
 use casual_adapters::map_store_file::{MapLoaded, MapStoreFile};
 use casual_adapters::settings_store::SettingsStore;
+use casual_adapters::steam::AppTransport;
 use casual_adapters::steam::client::{CredentialChange, SteamClient};
 use casual_adapters::steam::transport::HttpTransport;
 use casual_adapters::{gsi_setup, legacy_settings, locate, opener};
@@ -56,7 +57,7 @@ const fn day_of(at: UnixMs) -> i64 {
 struct Loop {
     app: App,
     events: mpsc::UnboundedSender<Event>,
-    client: Option<SteamClient<HttpTransport>>,
+    client: Option<SteamClient<AppTransport>>,
     steam_dir: Option<PathBuf>,
     log_file: Option<GameLogFile>,
     coplay: Option<(SteamId64, CoplayFile)>,
@@ -81,7 +82,12 @@ pub async fn run(
     let start = now();
     let (settings, settings_store) = legacy_settings::load_or_bring_over(&data_dir);
     let (store, map_store) = load_map_store(&data_dir);
-    let steam_dir = locate::find_steam_dir();
+    // An end-to-end run plays Steam from a file and leaves the real Steam folder alone.
+    let steam_dir = if e2e_scenario().is_some() {
+        None
+    } else {
+        locate::find_steam_dir()
+    };
     let (log_file, log) = match steam_dir.as_deref().map(GameLogFile::open) {
         Some(Ok((file, lines))) => (Some(file), SteamLog::read_back(lines)),
         Some(Err(error)) => {
@@ -93,7 +99,7 @@ pub async fn run(
             (None, SteamLog::unusable())
         }
     };
-    let client = steam_client(&events);
+    let client = steam_client(&events, &data_dir);
     let mut this = Loop {
         app: App::new(settings, store, log, start),
         events: events.clone(),
@@ -180,11 +186,46 @@ fn load_map_store(data_dir: &Path) -> (MapStore, MapStoreFile) {
     (store, file)
 }
 
-fn steam_client(events: &mpsc::UnboundedSender<Event>) -> Option<SteamClient<HttpTransport>> {
+/// The environment variable that names the scenario file of an end-to-end run.
+#[cfg(feature = "e2e")]
+const E2E_STEAM_VAR: &str = "CASUAL_ENJOYER_E2E_STEAM";
+
+/// The scenario of an end-to-end run: only in a build with the `e2e` feature.
+#[cfg(feature = "e2e")]
+fn e2e_scenario() -> Option<PathBuf> {
+    std::env::var_os(E2E_STEAM_VAR).map(PathBuf::from)
+}
+
+#[cfg(not(feature = "e2e"))]
+const fn e2e_scenario() -> Option<PathBuf> {
+    None
+}
+
+/// The transport: Steam over HTTPS, or the scenario of an end-to-end run.
+fn transport(data_dir: &Path) -> Option<AppTransport> {
+    #[cfg(feature = "e2e")]
+    if let Some(scenario) = e2e_scenario() {
+        log::info!("Steam is played from a file: an end-to-end run");
+        return Some(AppTransport::Scripted(
+            casual_adapters::steam::scripted::ScriptedTransport::new(
+                scenario,
+                data_dir.join("steam-requests.log"),
+            ),
+        ));
+    }
+    let _ = data_dir;
     let Ok(transport) = HttpTransport::new() else {
         log::error!("the HTTPS client could not be built");
         return None;
     };
+    Some(AppTransport::Http(transport))
+}
+
+fn steam_client(
+    events: &mpsc::UnboundedSender<Event>,
+    data_dir: &Path,
+) -> Option<SteamClient<AppTransport>> {
+    let transport = transport(data_dir)?;
     let events = events.clone();
     Some(SteamClient::new(
         transport,

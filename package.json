@@ -15,7 +15,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "rules": "node scripts/rules.mjs",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "e2e": "node --test --test-concurrency=1 e2e/checklist.test.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "2.12.4"

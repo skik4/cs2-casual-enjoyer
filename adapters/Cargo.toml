@@ -30,6 +30,11 @@ windows = { version = "0.62.2", features = [
   "Win32_UI_WindowsAndMessaging",
 ] }
 
+[features]
+# Steam played from a file, for the end-to-end tests (docs/test-plan.md, 5). Never in a
+# release.
+e2e = []
+
 [dev-dependencies]
 tokio = { workspace = true, features = ["io-util", "test-util", "time"] }
 

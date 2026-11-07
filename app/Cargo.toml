@@ -25,6 +25,9 @@ tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
 # The built page served from the binary, not the dev server: `tauri build` turns it on, and
 # a check run of a plain cargo build needs it too.
 custom-protocol = ["tauri/custom-protocol"]
+# Steam played from a file and no real Steam folder, for the end-to-end tests
+# (docs/test-plan.md, 5). Never in a release.
+e2e = ["casual-adapters/e2e"]
 
 [lints]
 workspace = true
