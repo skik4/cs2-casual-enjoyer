@@ -566,3 +566,55 @@ fn every_running_join_is_in_the_bar_and_an_id_reads_back() {
     }
     assert_eq!(test.snapshot().joins.len(), 0);
 }
+
+/// A player on an official casual server, with a sign of Prime.
+fn on_official(map: &str, server: &str) -> Option<SteamAccount> {
+    Some(SteamAccount {
+        persona_name: "p".to_owned(),
+        game_id: Some("730".to_owned()),
+        rich_presence: RichPresence::parse(&format!(
+            r##""connect" "{CONNECT}" "game:state" "game" "game:mode" "casual" "game:map" "{map}" "game:score" "[ 3 : 1 ]" "game:server" "kv" "steam_display" "#display_GameKnownMapScore" "game:xptrail" "1""##
+        )),
+        server_id: Some(server.to_owned()),
+        avatar: None,
+    })
+}
+
+// spec: 04 §10.2, 04 §10.4, 04 §10.5, 04 §8.3
+#[test]
+fn the_maps_tab_lists_maps_with_their_servers_and_their_slot_facts() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_closed());
+    let effects = test.input(Input::SetView(View::Maps));
+    let Some((request, _)) = asks(&effects)
+        .into_iter()
+        .find(|(request, _)| matches!(request, PresenceRequest::Maps(_)))
+    else {
+        panic!("a round");
+    };
+    assert!(test.snapshot().maps.refreshing);
+    test.now = at(1_000);
+    test.input(Input::Presence {
+        request,
+        answer: BTreeMap::from([(id(2), on_official("de_mirage", SERVER))]),
+    });
+    let maps = test.snapshot().maps;
+    assert!(!maps.refreshing && maps.has_credential);
+    assert_eq!(maps.last_round_at, Some(at(1_000).0));
+    let [row] = maps.maps.as_slice() else {
+        panic!("one map, not {:?}", maps.maps);
+    };
+    assert_eq!(
+        (row.map.as_str(), row.label.as_str()),
+        ("de_mirage", "Mirage")
+    );
+    assert_eq!((row.servers, row.free, row.prime_servers), (1, 1, 1));
+    let [server] = row.rows.as_slice() else {
+        panic!("one server");
+    };
+    assert_eq!(server.score, Some([3, 1]));
+    assert!(server.free && !server.over && !server.here);
+    assert_eq!(server.prime_players, 1);
+    test.input(Input::TogglePin("de_mirage".to_owned()));
+    let pinned = test.snapshot().maps.pinned.unwrap();
+    assert_eq!((pinned.label.as_str(), pinned.free), ("Mirage", 1));
+}

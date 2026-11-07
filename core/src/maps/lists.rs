@@ -111,6 +111,12 @@ impl Reads {
 }
 
 impl MapFinder {
+    /// A source's read, as its row shows it (04 §10.3).
+    #[must_use]
+    pub const fn read_state(&self, source: Source) -> ReadState {
+        self.reads.state(source)
+    }
+
     /// The pool players whose list a read takes now: not read in the last day, the most
     /// recently seen first (04 §4.5).
     #[must_use]

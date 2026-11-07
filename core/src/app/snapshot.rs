@@ -47,6 +47,8 @@ pub struct Snapshot {
     pub gsi: &'static str,
     /// The notification shown (02 §17).
     pub notification: Option<Notification>,
+    /// The Maps tab (04 §10).
+    pub maps: super::MapsView,
 }
 
 /// The account panel or bar (02 §16).
@@ -263,6 +265,7 @@ impl App {
                 self.account.steam_id(),
             )),
             notification: self.notification.clone(),
+            maps: self.maps_view(now, &location),
         }
     }
 

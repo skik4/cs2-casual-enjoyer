@@ -8,6 +8,7 @@
 pub mod account;
 mod friends;
 mod joining;
+mod maps_view;
 mod snapshot;
 
 use std::collections::HashMap;
@@ -16,6 +17,7 @@ use serde_json::{Map, Value};
 
 pub use friends::FriendRow;
 pub use joining::{JoinRequest, LaunchButton, LaunchPhase};
+pub use maps_view::{MapRow, MapsView, PinnedRow, ReadView, ServerRow, Sources};
 
 pub use snapshot::{
     AccountView, JoinView, Keyed, LaunchView, Notification, NotificationKind, Snapshot,
