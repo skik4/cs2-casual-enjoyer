@@ -92,8 +92,13 @@ export class FakeShell implements Shell {
   snapshot(): Promise<Snapshot | null> {
     return Promise.resolve(null);
   }
-  onSnapshot(listener: (snapshot: Snapshot) => void): void {
+  onSnapshot(listener: (snapshot: Snapshot) => void): Promise<void> {
     this.listener = listener;
+    return Promise.resolve();
+  }
+  errors: string[] = [];
+  reportError(message: string): void {
+    this.errors.push(message);
   }
   openLink(url: string): Promise<boolean> {
     this.opened.push(url);

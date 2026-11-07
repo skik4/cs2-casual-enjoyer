@@ -225,6 +225,20 @@ pub fn open_link(bridge: tauri::State<'_, Bridge>, url: String) -> bool {
     !bridge.check_run && opener::open(&url).is_ok()
 }
 
+/// An error of the page, into the app log, where it is redacted like every line (07 G6).
+#[tauri::command]
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Tauri hands its arguments to a command by value"
+)]
+pub fn report_error(message: String) {
+    let message: String = message.chars().take(MAX_PAGE_ERROR_CHARS).collect();
+    log::warn!("page: {message}");
+}
+
+/// The longest page error kept: enough for a message and its place, not a flood.
+const MAX_PAGE_ERROR_CHARS: usize = 500;
+
 /// The app's version, for the footer (07 §2).
 #[tauri::command]
 #[must_use]

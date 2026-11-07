@@ -48,6 +48,7 @@ fn main() {
             ipc::send,
             ipc::open_link,
             ipc::app_version,
+            ipc::report_error,
         ])
         .setup(move |app| {
             let dirs = data_dir::resolve(

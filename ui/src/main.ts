@@ -5,4 +5,16 @@ import "./styles/styles.css";
 import { App } from "./app";
 import { tauriShell } from "./shell";
 
-void new App(tauriShell()).start();
+const shell = tauriShell();
+
+// The page's errors go to the app log, so a check run and the owner's log show them.
+window.addEventListener("error", (event) => {
+  shell.reportError(
+    `${event.message} at ${event.filename}:${String(event.lineno)}`
+  );
+});
+window.addEventListener("unhandledrejection", (event) => {
+  shell.reportError(`unhandled: ${String(event.reason)}`);
+});
+
+void new App(shell).start();

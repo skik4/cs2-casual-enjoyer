@@ -13,7 +13,7 @@ function mount(): { shell: FakeShell; app: App } {
   setLanguage("en");
   const shell = new FakeShell();
   const app = new App(shell);
-  shell.onSnapshot((next) => {
+  void shell.onSnapshot((next) => {
     app.render(next);
   });
   return { shell, app };

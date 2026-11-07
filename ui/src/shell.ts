@@ -12,13 +12,19 @@ export function tauriShell(): Shell {
       invoke("send", { input }).catch(() => undefined);
     },
     snapshot: () => invoke<Snapshot | null>("snapshot").catch(() => null),
-    onSnapshot(listener) {
+    // Resolves once the page listens, so a snapshot sent after that is never missed.
+    onSnapshot: (listener) =>
       listen<Snapshot>("snapshot", (event) => {
         listener(event.payload);
-      }).catch(() => undefined);
-    },
+      }).then(
+        () => undefined,
+        () => undefined
+      ),
     openLink: (url) => invoke<boolean>("open_link", { url }).catch(() => false),
     version: () => invoke<string>("app_version").catch(() => "unknown"),
+    reportError(message: string) {
+      invoke("report_error", { message }).catch(() => undefined);
+    },
     minimize() {
       getCurrentWindow()
         .minimize()

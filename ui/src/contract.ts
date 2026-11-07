@@ -182,7 +182,10 @@ export type PageInput =
 export interface Shell {
   send(input: PageInput): void;
   snapshot(): Promise<Snapshot | null>;
-  onSnapshot(listener: (snapshot: Snapshot) => void): void;
+  /** Resolves once the page listens. */
+  onSnapshot(listener: (snapshot: Snapshot) => void): Promise<void>;
+  /** An error of the page, for the app log (redacted there). */
+  reportError(message: string): void;
   openLink(url: string): Promise<boolean>;
   version(): Promise<string>;
   minimize(): void;

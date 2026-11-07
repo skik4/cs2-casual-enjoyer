@@ -121,7 +121,9 @@ export class App {
   /** Starts following the core: the last snapshot, then each new one. */
   async start(): Promise<void> {
     translateStatic();
-    this.shell.onSnapshot((snapshot) => {
+    // Listening first, then asking: a snapshot sent in between reaches the listener, one
+    // sent before is the one the shell answers with.
+    await this.shell.onSnapshot((snapshot) => {
       this.render(snapshot);
     });
     const first = await this.shell.snapshot();

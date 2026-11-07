@@ -21,5 +21,10 @@ tauri = { workspace = true }
 tauri-plugin-single-instance = "=2.5.4"
 tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
 
+[features]
+# The built page served from the binary, not the dev server: `tauri build` turns it on, and
+# a check run of a plain cargo build needs it too.
+custom-protocol = ["tauri/custom-protocol"]
+
 [lints]
 workspace = true
