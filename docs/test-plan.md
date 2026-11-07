@@ -40,7 +40,7 @@ Details and reasons are in each area document.
   - a protected match (competitive, Premier, Wingman, anything not casual or deathmatch) is never left;
   - CS2 closing ends the attempt at once with no connect, and the log is read again right before every connect;
   - no connect while CS2 is closing: its process may still run for seconds after the user quit, and a connect then starts CS2 again (2026-11-07, see [03](spec/03-joining.md) 4.6);
-  - an attempt ends when the CS2 it worked with ends, even when another CS2 starts within the same second or look;
+  - an attempt ends when the CS2 it worked with ends, even when another CS2 starts within the same look of the log;
   - two attempts meeting the same token send one connect;
   - a cancel landing while a request is out acts on nothing;
   - Steam not answering does not cancel until the failure budget is spent;

@@ -330,15 +330,19 @@ Other rules of the iteration:
 - When the log can tell: only once it has shown CS2 starting or ending at all. It stops answering for the rest of the run if CS2 posts a GSI state while the log has it closed since before, since it then missed a start (`src/game/cs2-process.js:16-28`, `:68-74`, `:101-118`, `:149-155`; [05](05-cs2-gsi-and-local-steam.md)).
 - Timing: the log's state reaches the loop within about a second, since the file is looked at once a second ([05](05-cs2-gsi-and-local-steam.md)). The check before a connect reads the file directly (`src/game/cs2-process.js:59-66`).
 - Why: before 0.9.7 an attempt ended only once CS2's GSI state went stale, about 15 s, and a connect in that window could start CS2 again (changelog 0.9.7 Fixed; `2295a04`).
-- **Failed in game on 2026-11-07, 0.9.7.** A map was pinned, a pinned-maps attempt waited in CS2's menu, and the owner closed CS2. CS2 started again. Read from Steam's own logs, ids and addresses left out:
-  - 17:55:15 the user left a server for the menu (`gameprocess_log.txt`, server change);
-  - 17:56:24 and 17:56:38 connects went to the running CS2 (`console_log.txt`, `ExecuteSteamURL`), with no server change after them;
-  - 17:56:47 another connect. Steam answered it with a `LaunchApp` action: it no longer counted CS2 as running, and waited for the old process (`WaitingPrevProcess`);
-  - 17:56:49 Steam's game log noted CS2's end; 17:56:51 Steam started CS2 again for that connect;
-  - 17:58:17 a further connect, and 17:58:19 a server change: the attempt went on and joined through the CS2 it had started.
-- So two rules failed:
-  - **No connect while CS2 is closing.** Steam's game log notes the exit only when the process has ended, seconds after the user quit, so the check right before a connect read "open". Which signal comes earlier is open: the user's Steam presence (Steam stopped counting CS2 as running before its process ended), GSI falling silent, or something else. The join journal of that evening answers it; it is read with the owner's OK.
-  - **An attempt ends with the CS2 it worked with.** The end at 17:56:49 and the new start at 17:56:51 can fall into one look of the log, so "CS2 open" never read false and the attempt went on. 1.0 tells the CS2 processes apart (their PIDs are in Steam's log) and ends the attempt when its CS2 ends, whatever starts after.
+- **Failed in game on 2026-11-07, 0.9.7: a connect sent while CS2 was closing started it again.** Read from the join journal and Steam's own logs, ids and addresses left out. The owner remembered a pinned map; the connect came from a Dust II map join.
+  - 17:55:15 the user left a server for the menu (`gameprocess_log.txt`, server change).
+  - 17:56:23 a Dust II map join started from its row, and connected at 17:56:24 (`why` start) and 17:56:38 (`player`). Neither got in. A pinned-maps attempt ran from 17:56:32 to 17:56:35 and ended `unpinned`.
+  - In the menu, GSI posted every 5.1 to 5.2 s: 17:56:26.3, 31.4, 36.6 and 41.7. The next post never came: the owner was closing CS2.
+  - 17:56:47.884 the map join connected again (`token`), 6.16 s after the last post. Steam's copy of the user still showed CS2. Steam answered the URL with a `LaunchApp` action and waited for the old process (`console_log.txt`, `WaitingPrevProcess`): it no longer counted CS2 as running.
+  - 17:56:49 Steam's game log noted the exit, and the attempt ended `cs2-closed` at 17:56:49.976. At 17:56:51 Steam started CS2 again for the 17:56:47 connect.
+  - 17:58:15 the owner started a new Dust II join in the new CS2. It joined at 17:58:20.
+- What failed: the check right before the connect read the log, and the log notes an exit only once the process has ended, seconds after the user quits. The rest held: the attempt ended at the logged exit.
+- Signals that could tell earlier that CS2 is closing:
+  - **GSI's heartbeat.** The cfg asks for one every 5 s. Of 1517 gaps between posts in the journal (2026-10-25 to 11-07), 99.7% were at most 5.66 s; two were longer while CS2 ran (7.38 s in the menu, 8.93 s in a match). Holding connects while the heartbeat is overdue would have stopped the 17:56:47 one, but not a connect sent within about 5.7 s of the last post.
+  - **Steam's own flags** `HKCU\Software\Valve\Steam\Apps\730\Running` and `RunningAppID`. Steam had stopped counting CS2 as running at 17:56:47, before the process ended. Whether these flags change at that moment is measured in the owner's next session.
+  - **Not Steam's presence.** It still showed CS2 at 17:56:47, and it showed the user out of CS2 for 1.4 s at 17:56:25, right after the first connect, while CS2 ran.
+- The look caught this exit, 2 s before the new start. An exit and a new start within one look would leave "CS2 open" unbroken in 0.9.7; 1.0 tells CS2's processes apart by the PIDs in Steam's log and ends an attempt when its CS2 ends.
 
 ### 4.7 Target missing
 
