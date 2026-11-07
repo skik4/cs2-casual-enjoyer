@@ -3,6 +3,7 @@
 //! The core decides; these carry its commands out and bring the world's answers back.
 
 pub mod atomic_file;
+pub mod coplay_file;
 pub mod data_dir;
 pub mod dpapi;
 pub mod game_log;

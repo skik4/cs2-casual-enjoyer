@@ -1,6 +1,7 @@
 //! The map finder, the keeper and the coplay candidates (04, 08).
 
 pub mod checks;
+pub mod coplay;
 pub mod finder;
 pub mod keeper;
 pub mod labels;

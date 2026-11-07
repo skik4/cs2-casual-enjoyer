@@ -61,3 +61,9 @@ A pool source decided on 2026-11-07, to be built in 1.0 only. It takes players o
 - When Steam writes the file. Watch its time during the owner's next session; the journal records of step 5 will show it.
 - How many coplay players turn out visible, measured against the October figure of at most 3 of 19.
 - Whether a party's members, who left together with the user, should be treated differently. Unknown; measure first.
+
+## In 1.0 so far
+
+- Built (`core/src/maps/coplay.rs`, `adapters/src/coplay_file.rs`): the file is parsed and read whenever its size, time or identity changes; the user's casual matches of the run are kept from CS2's states; each read goes to the journal as `coplay`, with how many entries are CS2's, how many are new, and how far each new one lies from the nearest end of a casual match, in seconds.
+- Checked read-only on 2026-11-07 against the owner's file: 5200 bytes, 100 entries, all CS2, spanning 42 hours.
+- Waiting for the measurement: the tolerance that ties an entry to a match, `TIE_TOLERANCE_MS`, is none, so no entry becomes a candidate yet (steps 3 and 4). The journal records of the owner's next sessions set it.
