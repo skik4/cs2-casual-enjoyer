@@ -376,7 +376,7 @@ Facts (checked 2026-11-06):
   - two batches of 16 and 15 came 1 to 2 s after connects sent while the user was playing, as CS2 left the old server;
   - single entries during play are probably players leaving.
 - 25 of the 100 were already in `map-finder.json`. Most of the rest probably hide game details: in October only 3 of GSI's 19 listed players reached the pool.
-- Steam writes the file during play. **Measured 2026-11-08** in 1.0's journal, over one casual match of 12.5 minutes: it changed 10 times, 60 to 117 s apart, the first 61 s after the user's arrival, each time with 2 to 21 entries the previous read lacked, up to a whole lobby at once. The match ended 2 s after the last change and the app quit 46 s later, so no change after a match end was seen. On 2026-11-06 the file was also written 38 s after CS2's exit.
+- Steam writes the file during play. **Measured 2026-11-08** in 1.0's journal, over one casual match of 12.5 minutes: it changed 10 times, 60 to 117 s apart, the first 61 s after the user's arrival, each time with 2 to 21 entries the previous read lacked, up to a whole lobby at once. The match ended 2 s after the last change and the app quit 44 s after the match end, so no change after a match end was seen. On 2026-11-06 the file was also written 38 s after CS2's exit.
 
 The plan:
 

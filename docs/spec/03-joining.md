@@ -525,7 +525,7 @@ Owner's decision, 2026-11-06; shipped in 0.9.4 (`34c9062`):
 
 **1.0's first join in game, 2026-11-08 02:15**, a Dust II map join started from its row with CS2 closed, read in the journal, Steam's game log and the owner's CS2 console log:
 
-- CS2's first menu post ended the launch wait, and the first connect went out 0.3 s later, `why` start, on a token already there. CS2 answered "Game is full" about 1.5 s later: CS2 already acts on a connect at its first menu post.
+- CS2's first menu post ended the launch wait, and the first connect went out 0.3 s later, `why` start, on a token already there. CS2 answered "Game is full" 1.4 to 2.4 s later, its log keeping whole seconds: CS2 already acts on a connect at its first menu post.
 - 15 s later the attempt turned to another server's player, `why` player: "Game is full" again.
 - 5 s later that player's token was renewed, `why` token. CS2 connected in the same second, Steam's log noted the server change 2 s after the connect, and the attempt ended as joined 2.7 s after it.
 - No server change was logged after the two refusals, as measured on 2026-11-06. Nothing was skipped: the attempt ended before any token renewed after the accepted connect.
