@@ -14,4 +14,5 @@ pub mod profile_link;
 pub mod settings;
 pub mod steam;
 pub mod steam_id;
+pub mod steam_log;
 pub mod time;

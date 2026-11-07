@@ -5,12 +5,14 @@
 pub mod atomic_file;
 pub mod data_dir;
 pub mod dpapi;
+pub mod game_log;
 pub mod gsi_store;
 pub mod journal_file;
 pub mod json_file;
 pub mod map_store_file;
 pub mod settings_store;
 pub mod steam;
+pub mod win;
 
 #[cfg(test)]
 mod test_dir;
