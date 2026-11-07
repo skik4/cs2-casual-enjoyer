@@ -12,5 +12,6 @@ pub mod gsi;
 pub mod map_store;
 pub mod profile_link;
 pub mod settings;
+pub mod steam;
 pub mod steam_id;
 pub mod time;

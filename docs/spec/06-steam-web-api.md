@@ -678,7 +678,7 @@ These figures are derived from the constants. Nobody has measured the total.
 - **Only HTTP statuses stop a batch.** Network errors and timeouts do not (`steam-api-client.js:323-353`).
   - A hanging Steam can cost a 30-chunk refresh up to 30 × 10 s.
   - Summaries chunks never stop on a status, yet a network error ends them (`:461-497`).
-- **An empty answer is taken as "no such account".** A chunk answered without `accounts` counts as "no account" for every id and is cached that way (`:316-322`). Steam's empty answer to 101 to 200 ids (2026-10-30) shows that an empty answer proves nothing.
+- **An empty answer is taken as "no such account".** A chunk answered without `accounts` counts as "no account" for every id and is cached that way (`:316-322`). Steam's empty answer to 101 to 200 ids (2026-10-30) shows that an empty answer proves nothing. **1.0:** an answer with no `accounts` is no answer, its ids unanswered; an answer with `accounts`, empty or not, makes every id not in it "no account" (`core/src/steam/presence.rs`).
 - **Failures look like private lists.** For someone else's list, every failure gives the same empty list (`:629-649`). So a passing 429, 5xx or timeout costs a day:
   - the friend check keeps the empty list for a day as "closed" (`map-finder.js:1249-1264`);
   - the read of pool players' friends marks the player as read for a day (`:1080`);
@@ -696,6 +696,7 @@ These figures are derived from the constants. Nobody has measured the total.
   - `parseRichPresence` runs one regular expression per key over the whole string, wants non-empty values and takes the first match (`rich-presence.js:26-51`). `richPresenceKey` scans pairs and allows empty values (`:84-91`).
   - A value that equals a key name would be misread by the first.
   - `isInSupportedMode` and `isInProtectedMatch` test for `""`, which `parseRichPresence` never returns.
+  - **1.0:** one parser pairs the quoted strings in order, so a value is never read as a key; an empty value counts as absent, and the status key still lists it (`core/src/steam/rich_presence.rs`). The rich presence is parsed once per account, and the facts derived from it once (`core/src/steam/presence.rs`).
 - **Repeated work.**
   - Each account's rich presence is parsed three or four times per round (`steam-api-response-processor.js:185`, `:234`, `:395-404`, `:483-517`; `steam-api-utils.js:141-159`).
   - The server-id fallback is written twice (`steam-api-response-processor.js:211-212`, `:508-509`).
