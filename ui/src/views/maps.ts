@@ -1,0 +1,565 @@
+// The Maps tab (04 §10): the status line, Prime only, the pinned row, the map rows with
+// their servers, the sources and the key line. The list is rewritten only when what it
+// shows changed, so rows stay steady under the mouse (04 §10.7).
+
+import type { MapRow, MapsView, ServerRow, Shell, Snapshot } from "../contract";
+import { byId, h, show } from "../dom";
+import { formatCount, t, tPlural } from "../i18n";
+import { isRunning, joinButtonLook, statusLabel, type SlotFacts } from "./rows";
+
+/** The window for the confirming second click of a clear (04 §10.3, `CLEAR_CONFIRM_MS`). */
+export const CLEAR_CONFIRM_MS = 3000;
+
+const KEEP_ICON = "/assets/icons-svg/keep.svg";
+
+/** "updated HH:MM:SS · searching N players", "searching…", or nothing (04 §10.2). */
+export function statusText(view: MapsView): string {
+  if (view.lastRoundAt === null)
+    return view.refreshing ? t("mapFinder.searching") : "";
+  const time = new Date(view.lastRoundAt).toLocaleTimeString("en-GB", {
+    hour12: false,
+  });
+  return `${t("mapFinder.updatedAt", { time })} · ${tPlural("mapFinder.searchingAmong", view.polled)}`;
+}
+
+/** The empty list's message, the first that applies (04 §10.2). */
+export function emptyText(view: MapsView): string {
+  if (!view.hasCredential) return t("mapFinder.needAuth");
+  if (view.hiddenByPrimeOnly) return t("mapFinder.noPrimeServers");
+  if (view.refreshing || view.lastRoundAt === null)
+    return t("mapFinder.searchingEmpty");
+  return t("mapFinder.nothingFound");
+}
+
+/** "X : Y", as Steam writes a score without its brackets. */
+export function scoreText(score: [number, number]): string {
+  return `${String(score[0])} : ${String(score[1])}`;
+}
+
+/** A server row's title (04 §10.5). */
+export function serverTitle(server: ServerRow): string {
+  if (!server.score) return t("mapFinder.noScore");
+  const score = scoreText(server.score);
+  if (server.over) return t("mapFinder.finalScore", { score });
+  if (server.rounds !== null)
+    return t("mapFinder.round", { round: server.rounds + 1, score });
+  return t("mapFinder.noScore");
+}
+
+function label(status: MapRow["join"], facts: SlotFacts): HTMLElement {
+  const look = statusLabel(status, facts);
+  return h("span", { class: `status-label status-${look.kind}` }, look.text);
+}
+
+function joinButton(
+  status: MapRow["join"],
+  facts: SlotFacts,
+  data: Record<string, string>
+): HTMLElement {
+  const look = joinButtonLook(status, facts);
+  const props: Record<string, string | boolean> = {
+    class: look.className,
+    disabled: look.disabled,
+    "data-running": isRunning(status) ? "1" : "0",
+  };
+  for (const [name, value] of Object.entries(data))
+    props[`data-${name}`] = value;
+  return h("button", props, look.text);
+}
+
+function primeTag(server: ServerRow): HTMLElement | null {
+  if (server.primePlayers <= 0) return null;
+  const doubt = server.check?.verdict === "friend";
+  const found = server.check
+    ? (server.check.reason ?? server.check.verdict)
+    : "";
+  const title = [
+    t("mapFinder.primeTagTitle", { count: server.primePlayers }),
+    found && t(`mapFinder.primeCheck.${found}`),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return h(
+    "span",
+    { class: `prime-tag${doubt ? " doubt" : ""}`, title },
+    t(doubt ? "mapFinder.primeTagDoubt" : "mapFinder.primeTag")
+  );
+}
+
+export class MapsTab {
+  private view: MapsView | null = null;
+  private drawn = "";
+  private readonly expanded = new Set<string>();
+  private readonly armed = new Set<string>();
+  private poolAsk = false;
+  private keyOpen = false;
+  private readonly list = byId("maps-list");
+  private readonly sources = byId("map-sources");
+
+  constructor(private readonly shell: Shell) {
+    this.list.addEventListener("click", (event) => {
+      this.click(event);
+    });
+    this.sources.addEventListener("click", (event) => {
+      this.sourceClick(event);
+    });
+    byId("maps-prime-only").addEventListener("click", () => {
+      if (this.view)
+        this.shell.send({ type: "setPrimeOnly", on: !this.view.primeOnly });
+    });
+    byId("fof-key-toggle").addEventListener("click", () => {
+      this.keyOpen = !this.keyOpen;
+      this.draw(true);
+    });
+    byId("fof-key-save").addEventListener("click", () => {
+      const input = byId<HTMLInputElement>("fof-key-input");
+      const key = input.value.trim();
+      if (!/^[A-Za-z0-9]{32}$/.test(key)) {
+        byId("fof-key-hint").textContent = t("mapFinder.fofKeyInvalid");
+        return;
+      }
+      this.shell.send({ type: "setListKey", key });
+      input.value = "";
+    });
+    byId("fof-key-delete").addEventListener("click", () => {
+      this.shell.send({ type: "setListKey", key: null });
+    });
+  }
+
+  update(snapshot: Snapshot): void {
+    this.view = snapshot.maps;
+    this.draw(false);
+  }
+
+  /** Draws the tab; `force` rewrites the list even when nothing changed (a language switch). */
+  draw(force: boolean): void {
+    const view = this.view;
+    if (!view) return;
+    byId("map-finder-status").textContent = statusText(view);
+    byId("tab-count-maps").textContent =
+      view.maps.length > 0 ? String(view.maps.length) : "";
+    const prime = byId<HTMLButtonElement>("maps-prime-only");
+    prime.textContent = t("mapFinder.primeOnly");
+    prime.title = t("mapFinder.primeOnlyTitle");
+    prime.setAttribute("aria-pressed", String(view.primeOnly));
+
+    const model = JSON.stringify([
+      view.maps,
+      view.pinned,
+      [...this.expanded],
+      view.primeOnly,
+    ]);
+    if (force || model !== this.drawn) {
+      this.drawn = model;
+      this.list.replaceChildren(
+        ...(view.pinned ? [this.pinnedRow(view)] : []),
+        ...view.maps.map((map) => this.mapCard(map, view.primeOnly))
+      );
+    }
+    const empty = byId("maps-empty");
+    empty.textContent = emptyText(view);
+    show(empty, view.maps.length === 0 && !view.pinned);
+    this.drawSources(view);
+    this.drawKey(view);
+  }
+
+  private pinnedRow(view: MapsView): HTMLElement {
+    const pinned = view.pinned;
+    if (!pinned) return h("div");
+    const facts: SlotFacts = {
+      free: pinned.free > 0,
+      casual: true,
+      here: pinned.here,
+    };
+    if (pinned.here) facts.idleText = t("join.onPinnedMap");
+    else if (pinned.free > 1)
+      facts.idleText = t("mapFinder.freeServers", { count: pinned.free });
+    return h(
+      "div",
+      { class: "friend pinned-row" },
+      h(
+        "div",
+        { class: "friend-info" },
+        h("span", { class: "personaname" }, t("mapFinder.pinnedTitle")),
+        h(
+          "span",
+          { class: "game-line" },
+          h("span", { class: "game-where" }, pinned.label),
+          label(pinned.join, facts)
+        )
+      ),
+      h(
+        "button",
+        { class: "link-btn unpin-all-btn", "data-unpin-all": "1" },
+        t("mapFinder.unpinAll")
+      ),
+      joinButton(pinned.join, facts, { kind: "pinned", id: "maps-pinned" })
+    );
+  }
+
+  private mapCard(map: MapRow, primeOnly: boolean): HTMLElement {
+    const open = this.expanded.has(map.map);
+    const facts: SlotFacts = {
+      free: map.free > 0,
+      casual: true,
+      here: map.here,
+    };
+    if (map.here) facts.idleText = t("join.onThisMap");
+    else if (map.free > 0 && map.servers > 1)
+      facts.idleText = t("mapFinder.freeServers", { count: map.free });
+    const tag =
+      !primeOnly && map.primeServers > 0
+        ? h(
+            "span",
+            {
+              class: "prime-tag",
+              title: t("mapFinder.primeServersTitle", {
+                count: map.primeServers,
+                total: map.servers,
+              }),
+            },
+            t("mapFinder.primeServersTag", { count: map.primeServers })
+          )
+        : null;
+    const keep = h(
+      "button",
+      {
+        class: `icon-btn keep-btn${map.pinned ? " active" : ""}`,
+        "data-pin": map.map,
+        title: t(map.pinned ? "mapFinder.keeping" : "mapFinder.keep"),
+      },
+      h("img", { src: KEEP_ICON, alt: "", class: "icon-16" })
+    );
+    return h(
+      "div",
+      { class: `map-card${open ? " expanded" : ""}`, "data-map": map.map },
+      h(
+        "div",
+        { class: "friend map-row", "data-toggle-map": map.map },
+        h("span", { class: "map-expander", "aria-hidden": "true" }),
+        h(
+          "div",
+          { class: "friend-info" },
+          h("span", { class: "personaname" }, map.label),
+          h(
+            "span",
+            { class: "game-line" },
+            h(
+              "span",
+              { class: "game-where" },
+              tPlural("mapFinder.servers", map.servers)
+            ),
+            tag,
+            label(map.join, facts)
+          )
+        ),
+        keep,
+        joinButton(map.join, facts, {
+          kind: "map",
+          id: `map-${map.map}`,
+          map: map.map,
+        })
+      ),
+      open
+        ? h(
+            "div",
+            { class: "map-servers" },
+            ...map.rows.map((server) => this.serverRow(map, server))
+          )
+        : null
+    );
+  }
+
+  private serverRow(map: MapRow, server: ServerRow): HTMLElement {
+    const facts: SlotFacts = {
+      free: server.free,
+      casual: true,
+      here: server.here,
+      over: server.over,
+    };
+    return h(
+      "div",
+      { class: "friend server-row" },
+      h(
+        "div",
+        { class: "friend-info" },
+        h("span", { class: "personaname" }, serverTitle(server)),
+        h(
+          "span",
+          { class: "game-line" },
+          primeTag(server),
+          label(server.join, facts)
+        )
+      ),
+      joinButton(server.join, facts, {
+        kind: "server",
+        id: `srv-${server.server}`,
+        server: server.server,
+        map: map.map,
+        label:
+          `${map.label} ${server.score ? scoreText(server.score) : ""}`.trim(),
+      })
+    );
+  }
+
+  private click(event: Event): void {
+    const target = event.target as HTMLElement;
+    if (target.closest("[data-unpin-all]")) {
+      this.shell.send({ type: "unpinAll" });
+      return;
+    }
+    const pin = target.closest<HTMLElement>("[data-pin]");
+    if (pin?.dataset.pin) {
+      this.shell.send({ type: "togglePin", map: pin.dataset.pin });
+      return;
+    }
+    const button = target.closest<HTMLButtonElement>("button[data-kind]");
+    if (button) {
+      if (button.disabled) return;
+      const data = button.dataset;
+      if (data.running === "1" && data.id) {
+        this.shell.send({ type: "cancel", id: data.id });
+      } else if (data.kind === "pinned") {
+        this.shell.send({ type: "join", target: { kind: "pinned" } });
+      } else if (data.kind === "map" && data.map) {
+        this.shell.send({
+          type: "join",
+          target: { kind: "map", map: data.map },
+        });
+      } else if (data.kind === "server" && data.server && data.map) {
+        this.shell.send({
+          type: "join",
+          target: {
+            kind: "server",
+            server: data.server,
+            map: data.map,
+            label: data.label ?? "",
+          },
+        });
+      }
+      return;
+    }
+    // 04 §10.4: a click on the row, not its buttons, opens or closes its servers.
+    const toggle =
+      target.closest<HTMLElement>("[data-toggle-map]")?.dataset.toggleMap;
+    if (toggle) {
+      if (this.expanded.has(toggle)) this.expanded.delete(toggle);
+      else this.expanded.add(toggle);
+      this.draw(false);
+    }
+  }
+
+  private sourceClick(event: Event): void {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
+      "button[data-action]"
+    );
+    if (!button || button.disabled) return;
+    const source = button.dataset.source;
+    const action = button.dataset.action;
+    if (source === "pool") {
+      if (action === "clear") this.poolAsk = true;
+      if (action === "clear-all")
+        this.shell.send({ type: "clearPool", keepPrime: false });
+      if (action === "clear-no-prime")
+        this.shell.send({ type: "clearPool", keepPrime: true });
+      if (action !== "clear") this.poolAsk = false;
+    } else if (action === "read") {
+      this.shell.send({
+        type: "readLists",
+        source: source === "fof" ? "friendsOfFriends" : "poolFriends",
+      });
+    } else if (action === "clear" && source) {
+      if (this.armed.has(source)) {
+        this.armed.delete(source);
+        this.shell.send({
+          type: source === "fof" ? "clearFof" : "clearPoolFriends",
+        });
+      } else {
+        this.armed.add(source);
+        setTimeout(() => {
+          this.armed.delete(source);
+          if (this.view) this.drawSources(this.view);
+        }, CLEAR_CONFIRM_MS);
+      }
+    }
+    if (this.view) this.drawSources(this.view);
+  }
+
+  private button(
+    source: string,
+    action: string,
+    text: string,
+    title = "",
+    className = "",
+    disabled = false
+  ): HTMLElement {
+    return h(
+      "button",
+      {
+        class: ["link-btn", className].filter(Boolean).join(" "),
+        "data-source": source,
+        "data-action": action,
+        title: title || undefined,
+        disabled,
+      },
+      text
+    );
+  }
+
+  private readButton(
+    source: "poolFriends" | "fof",
+    hasKey: boolean,
+    running: boolean,
+    lists: number
+  ): HTMLElement | null {
+    if (running) return null;
+    let title = t(`mapFinder.read.${source}`, { count: lists });
+    if (!hasKey) title = t("mapFinder.read.needsKey");
+    else if (!lists) title = t(`mapFinder.read.${source}None`);
+    return this.button(
+      source,
+      "read",
+      t("mapFinder.read.button"),
+      title,
+      "",
+      !hasKey || !lists
+    );
+  }
+
+  private clearButton(source: string, count: number): HTMLElement {
+    const armed = this.armed.has(source);
+    return this.button(
+      source,
+      "clear",
+      t(armed ? "mapFinder.confirmClear" : "mapFinder.clear"),
+      t(
+        source === "fof"
+          ? "mapFinder.clearFofTitle"
+          : "mapFinder.clearPoolFriendsTitle"
+      ),
+      `clear-btn${armed ? " armed" : ""}`,
+      !count && !armed
+    );
+  }
+
+  private drawSources(view: MapsView): void {
+    const s = view.sources;
+    const reading = (read: MapsView["sources"]["fofRead"]) =>
+      read.state === "reading"
+        ? t("mapFinder.read.progress", { done: read.done, total: read.total })
+        : read.state === "error"
+          ? t("mapFinder.read.failed")
+          : "";
+    const readAt = s.fofReadAt
+      ? t("mapFinder.read.at", {
+          date: new Date(s.fofReadAt)
+            .toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit" })
+            .replace("/", "."),
+        })
+      : "";
+    const pool = this.poolAsk
+      ? [
+          h("span", {}, t("mapFinder.clearPoolAsk")),
+          this.button(
+            "pool",
+            "clear-all",
+            t("mapFinder.clearPoolAll"),
+            "",
+            "clear-btn armed"
+          ),
+          this.button(
+            "pool",
+            "clear-no-prime",
+            t("mapFinder.clearPoolNoPrime", { count: s.poolWithoutPrime }),
+            t("mapFinder.clearPoolNoPrimeTitle"),
+            "clear-btn armed",
+            !s.poolWithoutPrime
+          ),
+          this.button("pool", "cancel", t("mapFinder.cancel")),
+        ]
+      : [
+          this.button(
+            "pool",
+            "clear",
+            t("mapFinder.clear"),
+            t("mapFinder.clearPoolTitle"),
+            "clear-btn",
+            !s.pool
+          ),
+        ];
+    const row = (
+      source: string,
+      count: number,
+      state: string,
+      actions: (HTMLElement | null)[]
+    ) =>
+      h(
+        "div",
+        { class: "source-row", "data-source-row": source },
+        h(
+          "span",
+          { class: "source-name", title: t(`mapFinder.source.${source}Title`) },
+          t(`mapFinder.source.${source}`)
+        ),
+        h("span", { class: "source-count" }, formatCount(count)),
+        h("span", { class: "source-state" }, state),
+        h("span", { class: "source-actions" }, ...actions)
+      );
+    this.sources.replaceChildren(
+      row("pool", s.pool, "", pool),
+      row("poolFriends", s.poolFriends, reading(s.poolFriendsRead), [
+        this.readButton(
+          "poolFriends",
+          s.hasKey,
+          s.poolFriendsRead.state === "reading",
+          s.poolDue
+        ),
+        this.clearButton("poolFriends", s.poolFriends),
+      ]),
+      row("fof", s.fof, reading(s.fofRead) || readAt, [
+        this.readButton(
+          "fof",
+          s.hasKey,
+          s.fofRead.state === "reading",
+          s.friends
+        ),
+        this.clearButton("fof", s.fof),
+      ])
+    );
+  }
+
+  /** The key line (04 §9.3). */
+  private drawKey(view: MapsView): void {
+    byId("fof-summary").textContent = t(
+      view.mainIsKey
+        ? "mapFinder.keyMain"
+        : view.keySaved
+          ? "mapFinder.keySaved"
+          : "mapFinder.keyNotSet"
+    );
+    const toggle = byId("fof-key-toggle");
+    toggle.textContent = t(
+      this.keyOpen
+        ? "mapFinder.hideKey"
+        : view.keySaved
+          ? "mapFinder.changeKey"
+          : "mapFinder.setKey"
+    );
+    show(toggle, !view.mainIsKey);
+    const open = this.keyOpen || view.sources.fofRead.state === "error";
+    show(byId("fof-key-details"), open && !view.mainIsKey);
+    show(byId("fof-key-delete"), view.keySaved);
+    const hint = byId("fof-key-hint");
+    if (
+      !hint.textContent ||
+      hint.textContent !== t("mapFinder.fofKeyInvalid")
+    ) {
+      hint.textContent =
+        view.sources.fofRead.state === "error"
+          ? t("mapFinder.fofKeyError")
+          : t(
+              view.keySaved ? "mapFinder.fofKeySaved" : "mapFinder.fofNeedsKey"
+            );
+    }
+  }
+}

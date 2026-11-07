@@ -1,0 +1,24 @@
+/* Links and Additional Components */
+
+/* The Steam links in the notifications and help texts carry .link-btn, the
+   app's one link look (unified-buttons.css); their own classes only name
+   them */
+
+/* Inline-link look for neutral color with underline */
+.link-underline {
+  text-decoration: underline !important;
+  color: inherit !important;
+}
+
+/* General styling fixes */
+hr,
+.input-row,
+.center-row {
+  border-radius: var(--border-radius-md);
+  border: none;
+}
+
+/* Commented out placeholder link style */
+/* .input-placeholder-link {
+    display: none !important;
+} */

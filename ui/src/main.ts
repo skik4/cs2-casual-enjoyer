@@ -1,2 +1,8 @@
-// The page's entry point. The views arrive with step 6 of docs/plan.md.
-export {};
+// The page's entry point: the styles, the Tauri shell, and the app.
+
+import "./styles/styles.css";
+
+import { App } from "./app";
+import { tauriShell } from "./shell";
+
+void new App(tauriShell()).start();

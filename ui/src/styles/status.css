@@ -1,0 +1,77 @@
+/* Status labels: free slot, full, a join in progress, joined. Plain
+   coloured words, as Steam's friends list writes a friend's state */
+
+.status-label {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.status-free,
+.status-done {
+  color: var(--steam-in-game);
+}
+
+/* "On the server" with the app's check icon after it, as no font of the
+   app has a check sign */
+.status-done::after {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 2px;
+  vertical-align: middle;
+  background: currentColor;
+  mask: url("/assets/icons-svg/check_24dp_000000_FILL0_wght400_GRAD0_opsz24.svg")
+    center / contain no-repeat;
+}
+
+.status-full {
+  color: var(--text-secondary);
+}
+
+/* A join in progress, and the user already there: their server, their map,
+   a friend beside them */
+.status-busy,
+.status-here {
+  color: var(--steam-online);
+}
+
+.status-missing {
+  color: #c9a3ff;
+}
+
+/* The match has ended; the server is about to load another map */
+.status-over {
+  color: color-mix(in srgb, var(--text-secondary) 70%, transparent);
+}
+
+.status-none {
+  display: none;
+}
+
+/* In a friend's row the avatar frame and the green game line already say
+   whether a slot is free, so the bare word goes; a note of its own stays */
+.friend-avatar ~ .friend-info .status-free:not([data-idle-text]),
+.friend-avatar ~ .friend-info .status-full:not([data-idle-text]) {
+  display: none;
+}
+
+/* Loading Spinner */
+.loading-spinner {
+  display: inline-block;
+  width: var(--spinner-size);
+  height: var(--spinner-size);
+  border: var(--spinner-border-width) solid var(--text-secondary);
+  border-radius: 50%;
+  border-top-color: var(--blue-primary);
+  animation: spin var(--anim-spin-duration) ease-in-out infinite;
+  margin-right: var(--space-xs);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,0 +1,142 @@
+/* Tutorial Component Styles */
+
+.tutorial-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  z-index: var(--z-tutorial-overlay);
+  pointer-events: none;
+  will-change: opacity;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.tutorial-modal {
+  position: fixed;
+  background: var(--bg-dialog);
+  border: var(--border-width) solid var(--panel-outline);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--panel-shadow);
+  z-index: var(--z-tutorial-modal);
+  /* Wide enough for its three buttons at their one size */
+  width: calc(
+    3 * var(--button-width) + 2 * var(--space-sm) + 2 * var(--space-lg)
+  );
+  padding: 0;
+  overflow: hidden;
+  pointer-events: auto;
+  will-change: transform, top, left;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  perspective: 1000px;
+  -webkit-perspective: 1000px;
+  transform-origin: center center;
+  transition:
+    top 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    left 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.tutorial-header {
+  padding: var(--space-lg) var(--space-lg) var(--space-md);
+  border-bottom: var(--border-width) solid var(--border-color);
+}
+
+.tutorial-title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--text-primary);
+  margin-bottom: var(--space-sm);
+  letter-spacing: 0.3px;
+}
+
+.tutorial-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.tutorial-step-counter {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.tutorial-progress-bar {
+  flex: 1;
+  height: 6px;
+  background: var(--bg-dark);
+  border-radius: var(--border-radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+}
+
+.tutorial-progress-fill {
+  height: 100%;
+  background: var(--blue-primary);
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.tutorial-content {
+  padding: var(--space-lg);
+  text-align: center;
+}
+
+.tutorial-controls {
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  border-top: var(--border-width) solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.tutorial-nav-buttons {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.tutorial-highlight {
+  position: relative;
+  z-index: var(--z-tutorial-base);
+  border-radius: var(--border-radius-md);
+  animation: tutorialHighlightGlow 3s infinite ease-in-out;
+  transition: all var(--anim-duration);
+  will-change: transform, box-shadow;
+  transform-origin: center center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  perspective: 1000px;
+  -webkit-perspective: 1000px;
+}
+
+/* Links and labels glow as one box; anything else keeps its own display, so
+   a highlighted list does not shrink to the width of its content */
+a.tutorial-highlight,
+span.tutorial-highlight {
+  display: inline-block;
+}
+
+@keyframes tutorialHighlightGlow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--blue-primary) 40%, transparent),
+      0 2px 16px color-mix(in srgb, var(--blue-primary) 25%, transparent),
+      var(--shadow-light);
+    transform: scale(1);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--blue-primary) 60%, transparent),
+      0 4px 24px color-mix(in srgb, var(--blue-primary) 35%, transparent),
+      var(--shadow-medium);
+    transform: scale(1.05);
+  }
+}

@@ -1,4 +1,6 @@
 /target/
 /node_modules/
+# Vite's and vitest's caches under the page's root
+/ui/node_modules/
 /ui/dist/
 /app/gen/

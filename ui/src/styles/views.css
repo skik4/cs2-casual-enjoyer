@@ -1,0 +1,361 @@
+/* View tabs and the map finder view */
+
+.view-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin-bottom: var(--space-sm);
+  border-bottom: var(--border-width) solid var(--border-color);
+}
+
+.view-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    color var(--anim-duration),
+    border-color var(--anim-duration);
+}
+
+.view-tab:hover {
+  color: var(--text-primary);
+}
+
+.view-tab.active {
+  color: var(--white);
+  border-bottom-color: var(--blue-primary);
+}
+
+/* How many entries a tab holds */
+.tab-count {
+  padding: 1px 6px;
+  border-radius: var(--border-radius-sm);
+  background: var(--button-secondary);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.tab-count:empty {
+  display: none;
+}
+
+/* The filter or search status next to the tabs */
+.view-tools {
+  margin-left: auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding-bottom: 6px;
+}
+
+/* A narrow window cuts the status short rather than pushing it past the
+   edge or squeezing the tabs */
+.map-finder-status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* A slim row above the maps for what filters them */
+.maps-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 2px 8px;
+}
+
+/* Prime only: a check box drawn the way Steam's dialogs draw theirs */
+.prime-only-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.prime-only-btn:hover,
+.prime-only-btn[aria-pressed="true"] {
+  color: var(--text-primary);
+}
+
+.prime-only-btn::before {
+  content: "";
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--button-secondary-hover);
+  border-radius: var(--border-radius-sm);
+  background: var(--bg-item);
+}
+
+.prime-only-btn[aria-pressed="true"]::before {
+  border-color: var(--blue-primary);
+  background: var(--blue-primary);
+}
+
+/* The tick inside the box */
+.prime-only-btn[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 50%;
+  width: 4px;
+  height: 8px;
+  border: solid var(--white);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-65%) rotate(45deg);
+}
+
+/* A server where someone shows a sign of Prime */
+.prime-tag {
+  flex-shrink: 0;
+  padding: 0 5px;
+  border: 1px solid color-mix(in srgb, var(--steam-gold) 55%, transparent);
+  border-radius: var(--border-radius-sm);
+  color: var(--steam-gold);
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 15px;
+  cursor: default;
+}
+
+/* The same tag where each player with a sign of Prime sits with a friend
+   who shows none: they may have joined that friend's match without Prime.
+   A dimmer gold and a broken border, so it reads as a doubt beside the
+   others, not as a different mark. */
+.prime-tag.doubt {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--steam-gold) 40%, transparent);
+  color: color-mix(in srgb, var(--steam-gold) 60%, transparent);
+}
+
+.view-empty {
+  padding: var(--space-lg) var(--space-md);
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+/* Map cards: a map row that expands into its servers */
+
+.map-card:not(:last-child) {
+  margin-bottom: 4px;
+}
+
+.map-card .map-row {
+  margin-bottom: 0;
+  cursor: pointer;
+}
+
+/* A blue line on the left marks the open map and the pinned row */
+.map-card.expanded .map-row {
+  box-shadow: inset 3px 0 0 var(--blue-primary);
+}
+
+/* A drawn triangle, pointing down once the map is open: the ▸ and ▾
+   glyphs are in neither Motiva Sans nor Arial */
+.map-expander {
+  width: 14px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+}
+
+.map-expander::before {
+  content: "";
+  border-style: solid;
+  border-width: 4px 0 4px 6px;
+  border-color: transparent transparent transparent currentColor;
+}
+
+.map-card.expanded .map-expander::before {
+  transform: rotate(90deg);
+}
+
+/* The pinned maps, above the list, joined as one */
+.pinned-row {
+  margin-bottom: 8px;
+  box-shadow: inset 3px 0 0 var(--blue-primary);
+}
+
+.link-btn.unpin-all-btn {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+/* Pin that adds a map to the pinned ones; lit while it is pinned */
+.keep-btn {
+  flex-shrink: 0;
+}
+
+.keep-btn.active,
+.keep-btn.active:hover:not(:disabled) {
+  background: color-mix(
+    in srgb,
+    var(--blue-primary) 30%,
+    var(--button-secondary)
+  );
+}
+
+.keep-btn.active img {
+  filter: brightness(0) saturate(100%) invert(72%) sepia(39%) saturate(1013%)
+    hue-rotate(184deg) brightness(102%) contrast(101%);
+}
+
+.map-servers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 0 26px;
+}
+
+.map-servers .server-row {
+  min-height: 46px;
+  padding: 6px 12px;
+  margin-bottom: 0;
+}
+
+.server-row .personaname {
+  font-size: 14px;
+}
+
+/* Where the map finder's players come from, and the friends-of-friends key */
+
+.fof-key {
+  margin-top: var(--space-sm);
+}
+
+.fof-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--bg-item);
+  border-radius: var(--border-radius-lg);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.fof-summary {
+  flex: 1;
+  min-width: 0;
+}
+
+.fof-key-details {
+  padding: var(--space-sm) 2px 0;
+}
+
+/* Where the map finder's players come from: one row per source, with what
+   can be done about it. Lists are read and cleared only on a click. */
+.map-sources {
+  margin-bottom: 6px;
+  padding: 2px 12px;
+  background: var(--bg-item);
+  border-radius: var(--border-radius-lg);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.source-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+}
+
+.source-row:not(:last-child) {
+  border-bottom: 1px solid var(--bg-dark);
+}
+
+.source-name {
+  flex-shrink: 0;
+  width: 175px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.source-count {
+  flex-shrink: 0;
+  width: 64px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.source-state {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.link-btn:disabled {
+  color: var(--text-secondary);
+  opacity: 0.5;
+  text-decoration: none;
+  cursor: default;
+}
+
+/* Quieter than the other links: these throw data away */
+.link-btn.clear-btn {
+  color: var(--text-secondary);
+}
+
+.link-btn.clear-btn:hover:not(:disabled) {
+  color: color-mix(in srgb, var(--red-primary) 60%, var(--white));
+}
+
+.link-btn.clear-btn.armed {
+  color: color-mix(in srgb, var(--red-primary) 80%, var(--white));
+  font-weight: var(--font-weight-semibold);
+}
+
+.fof-key-row {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.fof-key-row input {
+  flex: 1;
+  text-align: left;
+}
+
+.map-finder-hint {
+  margin-top: var(--space-xs);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}

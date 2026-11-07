@@ -1,0 +1,287 @@
+/* Account bar, account panel and join bar */
+
+/* ===== Account bar ===== */
+.account-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 8px 12px;
+  margin-bottom: var(--space-sm);
+  background: var(--bg-item);
+  border-radius: var(--border-radius-lg);
+}
+
+.account-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--border-radius-sm);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--blue-primary) 35%, var(--bg-panel));
+  color: var(--white);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  overflow: hidden;
+}
+
+.account-avatar-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.account-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.account-name {
+  font-size: 14px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-status {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+/* A drawn dot, as the footer's GSI dot: a "●" glyph is in neither Motiva
+   Sans nor Arial */
+.account-status::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: var(--green-primary);
+}
+
+.account-status:empty::before {
+  content: none;
+}
+
+.account-status[data-state="warn"],
+.account-status[data-state="expired"] {
+  cursor: pointer;
+}
+
+.account-status[data-state="warn"] {
+  color: var(--yellow-primary);
+}
+
+.account-status[data-state="warn"]::before {
+  background: var(--yellow-primary);
+}
+
+.account-status[data-state="expired"] {
+  color: var(--red-light);
+}
+
+.account-status[data-state="expired"]::before {
+  background: var(--red-light);
+}
+
+/* ===== Account panel ===== */
+.account-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: 18px;
+  margin-bottom: var(--space-md);
+  background: var(--bg-item);
+  border-radius: var(--border-radius-xl);
+}
+
+.account-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.account-panel-title {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: var(--font-weight-bold);
+  color: var(--white);
+}
+
+.account-panel-intro {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.account-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.account-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  background: color-mix(in srgb, var(--blue-primary) 25%, transparent);
+  color: #cfe3ff;
+}
+
+.step-num.done {
+  background: color-mix(in srgb, var(--green-primary) 25%, transparent);
+  color: #8ff09c;
+}
+
+/* The step done: the app's check icon, as no font of the app has a check sign */
+.step-num.done::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask: url("/assets/icons-svg/check_24dp_000000_FILL0_wght400_GRAD0_opsz24.svg")
+    center / contain no-repeat;
+}
+
+.step-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.step-title {
+  padding-top: 3px;
+  font-size: 14.5px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.step-hint {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.step-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.step-link {
+  font-size: 13px;
+  color: var(--blue-primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.step-link:hover {
+  text-decoration: underline;
+}
+
+.account-panel input {
+  text-align: left;
+}
+
+.account-panel #steam-id {
+  max-width: 280px;
+}
+
+.account-panel-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding-top: var(--space-sm);
+  border-top: var(--border-width) solid var(--border-color);
+}
+
+/* ===== Join bar ===== */
+/* A line on the left in the colour of the attempt, as its row's label has */
+.join-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 15px;
+  margin-bottom: var(--space-sm);
+  border-radius: var(--border-radius-lg);
+  background: var(--bg-item);
+  box-shadow: inset 3px 0 0 var(--steam-online);
+}
+
+.join-bar[data-status="missing"] {
+  box-shadow: inset 3px 0 0 var(--purple-primary);
+}
+
+.join-bar[data-status="joined"] {
+  box-shadow: inset 3px 0 0 var(--steam-in-game);
+}
+
+.join-bar-spinner {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--steam-online) 30%, transparent);
+  border-top-color: var(--steam-online);
+  animation: spin var(--anim-spin-duration) linear infinite;
+}
+
+.join-bar[data-status="missing"] .join-bar-spinner {
+  border-color: color-mix(in srgb, var(--purple-primary) 30%, transparent);
+  border-top-color: var(--purple-primary);
+}
+
+.join-bar[data-status="joined"] .join-bar-spinner {
+  animation: none;
+  border-color: var(--green-primary);
+  background: var(--green-primary);
+}
+
+.join-bar-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.join-bar-title {
+  font-size: 14px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.join-bar-detail {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}

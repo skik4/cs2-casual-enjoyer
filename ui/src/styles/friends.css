@@ -1,0 +1,108 @@
+/* Friend List Component - also the rows of maps and servers */
+
+.friend-list {
+  margin: 0;
+  position: relative;
+}
+
+/* Flat, dense rows, as in Steam's friends list */
+.friend {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 50px;
+  padding: 7px 12px;
+  background: var(--bg-item);
+  border-radius: var(--border-radius-lg);
+  box-sizing: border-box;
+  transition: background var(--anim-duration);
+}
+
+/* Add spacing between friends, but not after the last one */
+.friend:not(:last-child) {
+  margin-bottom: 4px;
+}
+
+.friend:hover {
+  background: var(--bg-panel);
+}
+
+/* The frame says what the row offers: green for a free slot, as Steam
+   paints a friend in game; blue while joining or where the user already is,
+   as Steam paints a friend online */
+.friend-avatar {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--border-radius-sm);
+  object-fit: cover;
+  background: var(--gray-900);
+  box-shadow: 0 0 0 2px var(--button-secondary);
+}
+
+.friend:has(.status-free, .status-done) .friend-avatar {
+  box-shadow: 0 0 0 2px var(--steam-in-game);
+}
+
+.friend:has(.status-busy, .status-here) .friend-avatar {
+  box-shadow: 0 0 0 2px var(--steam-online);
+}
+
+.friend:has(.status-missing) .friend-avatar {
+  box-shadow: 0 0 0 2px var(--purple-primary);
+}
+
+.friend:has(.status-free) .game-line,
+.friend:has(.status-free) .game-map {
+  color: var(--steam-in-game);
+}
+
+.friend-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
+
+.personaname {
+  font-size: 14.5px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Where the friend plays and the status label */
+.game-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.game-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.game-map {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.join-section {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex: 0 0 auto;
+}

@@ -1,0 +1,195 @@
+/* Buttons, in the manner of Steam's dialogs: its blue gradient for the main
+ * action, grey for the rest, nearly square corners and no lift. Every long
+ * button has one size and every square button another, so a row's button
+ * stays in its place whatever its label says.
+ */
+
+/* ===== SVG ICON STYLES ===== */
+.tutorial-btn-help img,
+.tutorial-btn img,
+.action-btn img,
+.window-btn img {
+  filter: brightness(0) saturate(100%) invert(75%) sepia(13%) saturate(456%)
+    hue-rotate(202deg) brightness(91%) contrast(93%);
+  transition: filter var(--anim-duration);
+  pointer-events: none;
+  display: block;
+}
+
+.action-btn img,
+.tutorial-btn-primary img {
+  filter: brightness(0) saturate(100%) invert(100%);
+}
+
+.window-btn:hover img,
+.tutorial-btn-help:hover img {
+  filter: brightness(0) saturate(100%) invert(100%);
+}
+
+/* ===== BASE BUTTON ===== */
+.tutorial-btn-help,
+.tutorial-btn,
+.window-btn,
+.action-btn,
+.ghost-btn,
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 0 var(--space-xs);
+  border: none;
+  border-radius: var(--border-radius-md);
+  background: var(--button-secondary);
+  color: var(--button-text);
+  font-family: inherit;
+  font-size: var(--button-font-size);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  text-align: center;
+  text-decoration: none;
+  outline: none;
+  cursor: pointer;
+  transition:
+    background-color var(--anim-duration),
+    background-position var(--anim-duration),
+    color var(--anim-duration);
+}
+
+.tutorial-btn:hover:not(:disabled),
+.action-btn:hover:not(:disabled),
+.ghost-btn:hover:not(:disabled),
+.icon-btn:hover:not(:disabled) {
+  background-color: var(--button-secondary-hover);
+  color: var(--white);
+}
+
+/* ===== PRIMARY ===== */
+/* Steam's blue, sliding to its lighter end on hover */
+.action-btn,
+.tutorial-btn-primary {
+  background: var(--button-primary-gradient);
+  background-position: 25%;
+  background-size: 330% 100%;
+  color: var(--white);
+}
+
+.action-btn:hover:not(:disabled),
+.tutorial-btn-primary:hover:not(:disabled) {
+  background-position: 0%;
+}
+
+.action-btn:active:not(:disabled),
+.tutorial-btn-primary:active:not(:disabled) {
+  background: var(--blue-primary);
+}
+
+/* ===== SECONDARY ===== */
+/* Grey for waiting, cancelling and the rest, so blue means "join now" */
+.action-btn.wait-btn,
+.action-btn.cancel-btn,
+.tutorial-btn-secondary {
+  background: var(--button-secondary);
+  color: var(--button-text);
+}
+
+.action-btn.wait-btn:hover:not(:disabled),
+.action-btn.cancel-btn:hover:not(:disabled),
+.tutorial-btn-secondary:hover:not(:disabled) {
+  background-color: var(--button-secondary-hover);
+  color: var(--white);
+}
+
+/* ===== DISABLED ===== */
+/* After the variants, so it wins over each of them */
+.tutorial-btn:disabled,
+.action-btn:disabled,
+.ghost-btn:disabled,
+.icon-btn:disabled {
+  background: var(--button-disabled);
+  color: var(--button-disabled-text);
+  cursor: not-allowed;
+}
+
+/* ===== SIZES ===== */
+/* One size for every long button, one for every square one */
+.action-btn,
+.tutorial-btn,
+.ghost-btn,
+#tutorial-btn {
+  width: var(--button-width);
+  height: var(--button-height);
+}
+
+.icon-btn,
+.window-btn,
+#language-btn {
+  width: var(--icon-button-size);
+  height: var(--icon-button-size);
+  padding: 0;
+}
+
+/* ===== WINDOW BAR ===== */
+/* Plain glyphs on the title bar, as on Steam's own windows */
+.tutorial-btn-help,
+.window-btn {
+  background: transparent;
+  color: var(--text-secondary);
+  -webkit-app-region: no-drag;
+}
+
+.tutorial-btn-help:hover,
+.window-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--white);
+}
+
+.window-btn.close:hover {
+  background: var(--red-primary);
+}
+
+/* ===== ICON BUTTONS ===== */
+.icon-btn img {
+  width: 18px;
+  height: 18px;
+  filter: brightness(0) saturate(100%) invert(88%);
+}
+
+.icon-btn:hover img {
+  filter: brightness(0) saturate(100%) invert(100%);
+}
+
+.icon-btn.busy img {
+  animation: spin var(--anim-spin-duration) linear infinite;
+}
+
+/* ===== LINKS ===== */
+/* The app's one link look, for buttons and for <a> alike: an <a> loses its
+   default underline until hovered, as a button has none */
+.link-btn {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--blue-primary);
+  font-family: inherit;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+/* ===== KEYBOARD FOCUS ===== */
+/* Where the keyboard is, in Steam's blue, on every button and link of the
+   app: the buttons above drop the browser's own ring, and the rest would
+   show it in the browser's colours. :focus-visible only, because a mouse
+   click focuses a button too and must not leave a frame on it */
+:is(button, a[href], [role="button"]):focus-visible {
+  outline: var(--border-width) solid var(--blue-primary);
+  outline-offset: 1px;
+}

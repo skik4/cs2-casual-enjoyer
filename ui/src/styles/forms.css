@@ -1,0 +1,128 @@
+/* Form Components */
+
+/* As tall as a button, so a field and its button line up */
+input {
+  background: var(--input-bg);
+  color: var(--text-primary);
+  border: var(--border-width) solid var(--input-border);
+  border-radius: var(--border-radius-md);
+  height: var(--button-height);
+  padding: 0 10px;
+  margin: 0;
+  font-size: var(--button-font-size);
+  font-family: inherit;
+  outline: none;
+  transition: border var(--anim-duration);
+  width: 100%;
+  box-sizing: border-box;
+  box-shadow: none;
+  text-align: center;
+}
+
+input:focus {
+  border: var(--border-width) solid var(--input-border-focus);
+}
+
+input[type="password"] {
+  letter-spacing: 0.15em;
+}
+
+input[type="password"]::placeholder {
+  letter-spacing: normal;
+}
+
+/* Input States */
+.valid-input {
+  border: var(--border-width) solid var(--green-primary) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--green-primary) 5%,
+    var(--input-bg)
+  ) !important;
+}
+
+.valid-input:focus {
+  border: var(--border-width) solid var(--green-dark) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--green-primary) 8%,
+    var(--input-bg)
+  ) !important;
+}
+
+.valid-input:placeholder-shown {
+  border: var(--border-width) solid var(--input-border) !important;
+  background-color: var(--input-bg) !important;
+}
+
+.invalid-input {
+  border: var(--border-width) solid var(--red-primary) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--red-primary) 5%,
+    var(--input-bg)
+  ) !important;
+}
+
+.invalid-input:focus {
+  border: var(--border-width) solid var(--red-dark) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--red-primary) 8%,
+    var(--input-bg)
+  ) !important;
+}
+
+.expired-token-input {
+  border: 1px solid var(--yellow-primary) !important;
+  background-color: var(--yellow-primary-30) !important;
+}
+
+/* Input Rows and Parameter Fields */
+.input-row {
+  display: flex;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+  border-radius: var(--border-radius-md);
+  border: none;
+}
+
+.input-row label {
+  flex: 1;
+  margin-bottom: 0;
+  position: relative;
+}
+
+.input-row input {
+  font-size: var(--font-size-sm);
+  padding: 0.5em 0.7em;
+}
+
+.input-row a.param-link {
+  color: var(--text-secondary);
+  text-decoration: underline dotted;
+  cursor: pointer;
+  transition: color var(--anim-duration);
+}
+
+.input-row a.param-link:hover {
+  color: var(--blue-primary);
+}
+
+.input-row input[type="number"]::-webkit-inner-spin-button,
+.input-row input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.input-row input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Friend filter, next to the tabs */
+#friend-filter-input {
+  width: 210px;
+  max-width: 100%;
+  text-align: left;
+}

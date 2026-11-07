@@ -1,0 +1,19 @@
+/* Media Queries for Responsive Design */
+
+/* Wide screens: the window maximized on a large monitor */
+@media (min-width: 1200px) {
+  .app-viewport {
+    max-width: 1000px; /* a little wider for comfort on large screens */
+  }
+}
+
+/* Very wide screens: 4K and ultrawide monitors */
+@media (min-width: 1600px) {
+  .app-viewport {
+    max-width: 1200px;
+  }
+
+  .container {
+    padding: 3em 3em 2em 3em; /* more room for comfort */
+  }
+}

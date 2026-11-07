@@ -1,0 +1,55 @@
+/* Main Styles File - Modular CSS Architecture */
+
+/* Motiva Sans, shipped with the app, for Steam's font stack (--font-family) */
+@import url("./fonts.css");
+
+/* CSS Variables and Design Tokens */
+@import url("./variables.css");
+
+/* Base styles (reset, typography, html/body) */
+@import url("./base.css");
+
+/* Utility classes */
+@import url("./utilities.css");
+
+/* Layout components */
+@import url("./layout.css");
+
+/* Window bar component */
+@import url("./window-bar.css");
+
+/* Form components */
+@import url("./forms.css");
+
+/* Account bar, account panel and join bar */
+@import url("./account.css");
+
+/* Friend list component */
+@import url("./friends.css");
+
+/* Fake Friends */
+@import url("./fake-friends.css");
+
+/* View tabs and the map finder */
+@import url("./views.css");
+
+/* Status indicators and animations */
+@import url("./status.css");
+
+/* Notifications */
+@import url("./notifications.css");
+
+/* Tutorial components */
+@import url("./tutorial.css");
+
+/* Links and additional components */
+@import url("./links.css");
+
+/* GSI status indicator */
+@import url("./gsi-status.css");
+
+/* Button components (existing unified buttons) */
+@import url("./unified-buttons.css");
+
+/* Responsive design */
+@import url("./responsive.css");

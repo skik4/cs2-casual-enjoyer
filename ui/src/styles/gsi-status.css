@@ -1,0 +1,71 @@
+/* CS2 Game State Integration status indicator (footer) */
+
+.gsi-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xxs);
+  margin-right: auto;
+  padding-left: var(--space-md);
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.gsi-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gray-600);
+  flex-shrink: 0;
+}
+
+.gsi-status[data-state="active"] .gsi-status-dot {
+  background: var(--green-primary);
+}
+
+.gsi-status[data-state="waiting"] .gsi-status-dot {
+  background: var(--gray-600);
+}
+
+.gsi-status[data-state="restart"] .gsi-status-dot,
+.gsi-status[data-state="other-account"] .gsi-status-dot {
+  background: var(--yellow-primary);
+}
+
+.gsi-status[data-state="unavailable"] .gsi-status-dot,
+.gsi-status[data-state="error"] .gsi-status-dot {
+  background: var(--red-primary);
+}
+
+/* "Waiting for CS2" offers to launch the game. It lights up under the
+   pointer as the window bar's glyphs do, while the other states stay plain
+   text. */
+.gsi-status[role="button"] {
+  /* The shade hugs the dot and the label: part of the footer offset moves
+     into the margin, so the text stays where the other states have it */
+  margin-left: calc(var(--space-md) - var(--space-xs));
+  padding: var(--space-xxs) var(--space-xs);
+  border-radius: var(--border-radius-md);
+  cursor: pointer;
+  transition:
+    background-color var(--anim-duration),
+    color var(--anim-duration);
+}
+
+.gsi-status[role="button"]:hover {
+  background-color: color-mix(
+    in srgb,
+    var(--white) var(--opacity-10),
+    transparent
+  );
+  color: var(--white);
+}
+
+/* Pressed, it first asks Steam whether CS2 runs already: the pointer shows
+   that the press was taken while the answer is on its way */
+.gsi-status[role="button"][aria-busy="true"] {
+  cursor: progress;
+}
+
+/* Where the keyboard is: the app-wide frame in css/unified-buttons.css */

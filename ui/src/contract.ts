@@ -1,0 +1,189 @@
+// The contract with the core: the snapshot it sends after every change, and what the page
+// may send back. It mirrors `core/src/app/snapshot.rs`, `core/src/app/maps_view.rs` and
+// `app/src/ipc.rs`; the page never gets a token or a key (02 §2).
+
+export type JoinStatus = "waiting" | "connecting" | "missing" | "joined";
+export type FieldLook = "empty" | "invalid" | "expired" | "valid";
+
+export interface Keyed {
+  serial: number;
+  value: string;
+}
+
+export interface AccountView {
+  panel: "setup" | "working" | "editing";
+  steamId: string | null;
+  savedSteamId: string | null;
+  steamIdFill: Keyed | null;
+  name: string | null;
+  avatar: string | null;
+  kind: "token" | "key" | null;
+  expiresAt: number | null;
+  state: "ok" | "warn" | "expired" | "turnedDown";
+  savedKind: "token" | "key" | null;
+  savedExpiresAt: number | null;
+  tokenLook: FieldLook;
+  steamIdLook: FieldLook;
+  loadEnabled: boolean;
+  loading: boolean;
+  resolving: boolean;
+}
+
+export interface FriendRow {
+  steamId: string;
+  name: string;
+  avatar: string | null;
+  placeholder: boolean;
+  casual: boolean;
+  free: boolean;
+  here: boolean;
+  map: string | null;
+  score: string | null;
+  status: string | null;
+  join: JoinStatus | null;
+}
+
+export interface JoinView {
+  id: string;
+  kind: "friend" | "map" | "server" | "pinned";
+  target: string | null;
+  name: string | null;
+  status: JoinStatus;
+}
+
+export interface LaunchView {
+  phase: "offer" | "launching" | "failed";
+  forJoin: boolean;
+}
+
+export interface Notification {
+  serial: number;
+  kind: "error" | "info" | "privacy";
+  keys: string[];
+  params: Record<string, string>;
+}
+
+export type ReadView =
+  | { state: "idle" }
+  | { state: "reading"; done: number; total: number }
+  | { state: "error" };
+
+export interface ServerRow {
+  server: string;
+  score: [number, number] | null;
+  rounds: number | null;
+  over: boolean;
+  free: boolean;
+  here: boolean;
+  primePlayers: number;
+  check: { verdict: string; reason: string | null } | null;
+  join: JoinStatus | null;
+}
+
+export interface MapRow {
+  map: string;
+  label: string;
+  servers: number;
+  free: number;
+  primeServers: number;
+  here: boolean;
+  pinned: boolean;
+  join: JoinStatus | null;
+  rows: ServerRow[];
+}
+
+export interface PinnedRow {
+  label: string;
+  free: number;
+  here: boolean;
+  join: JoinStatus | null;
+}
+
+export interface Sources {
+  pool: number;
+  poolWithoutPrime: number;
+  poolFriends: number;
+  poolFriendsRead: ReadView;
+  poolDue: number;
+  fof: number;
+  fofRead: ReadView;
+  fofReadAt: number | null;
+  friends: number;
+  hasKey: boolean;
+}
+
+export interface MapsView {
+  refreshing: boolean;
+  lastRoundAt: number | null;
+  polled: number;
+  primeOnly: boolean;
+  hasCredential: boolean;
+  hiddenByPrimeOnly: boolean;
+  pinned: PinnedRow | null;
+  maps: MapRow[];
+  sources: Sources;
+  mainIsKey: boolean;
+  keySaved: boolean;
+}
+
+export type GsiIndicator =
+  "active" | "otherAccount" | "restart" | "waiting" | "unavailable" | "error";
+
+export interface Snapshot {
+  language: "en" | "ru" | null;
+  tutorialDone: boolean;
+  account: AccountView;
+  friends: FriendRow[];
+  friendsLoaded: boolean;
+  fakeFriends: FriendRow[];
+  fakeFriendError: Keyed | null;
+  joins: JoinView[];
+  launch: LaunchView | null;
+  gsi: GsiIndicator;
+  notification: Notification | null;
+  maps: MapsView;
+}
+
+export type JoinTarget =
+  | { kind: "friend"; id: string }
+  | { kind: "map"; map: string }
+  | { kind: "server"; server: string; map: string; label: string }
+  | { kind: "pinned" };
+
+export type PageInput =
+  | { type: "tokenInput"; text: string }
+  | { type: "steamIdInput"; text: string }
+  | { type: "steamIdPaste"; text: string }
+  | { type: "load" }
+  | { type: "editAccount"; open: boolean }
+  | { type: "join"; target: JoinTarget }
+  | { type: "cancel"; id: string }
+  | { type: "launch" }
+  | { type: "closeLaunch" }
+  | { type: "offerLaunch" }
+  | { type: "addFakeFriend"; text: string }
+  | { type: "removeFakeFriend"; id: string }
+  | { type: "setView"; view: "friends" | "maps" | "fakeFriends" }
+  | { type: "setLanguage"; language: "en" | "ru" }
+  | { type: "tutorial"; running: boolean }
+  | { type: "dismissNotification" }
+  | { type: "togglePin"; map: string }
+  | { type: "unpinAll" }
+  | { type: "setPrimeOnly"; on: boolean }
+  | { type: "readLists"; source: "poolFriends" | "friendsOfFriends" }
+  | { type: "clearPool"; keepPrime: boolean }
+  | { type: "clearPoolFriends" }
+  | { type: "clearFof" }
+  | { type: "setListKey"; key: string | null }
+  | { type: "focused"; focused: boolean };
+
+/** The shell, as the page talks to it; tests give a fake one. */
+export interface Shell {
+  send(input: PageInput): void;
+  snapshot(): Promise<Snapshot | null>;
+  onSnapshot(listener: (snapshot: Snapshot) => void): void;
+  openLink(url: string): Promise<boolean>;
+  version(): Promise<string>;
+  minimize(): void;
+  close(): void;
+}
