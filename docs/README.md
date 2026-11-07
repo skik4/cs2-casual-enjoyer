@@ -27,6 +27,7 @@ This folder holds everything a new session needs to rewrite CS2 Casual Enjoyer f
 4. [architecture.md](architecture.md): the layers on Tauri 2.
 5. [test-plan.md](test-plan.md): test levels, must-have cases, the UI checklist, open in-game checks.
 6. [migration.md](migration.md): bringing 0.9 users over with their data.
+7. [plan.md](plan.md): the steps of the work, each with its tests.
 
 The 0.x code stays the reference. The `path:line` references point at commit `4f1b311`; later 0.x commits changed only documents. Use:
 
@@ -39,48 +40,49 @@ The 0.x code stays the reference. The `path:line` references point at commit `4f
 - **Platform: Tauri 2**, with a Rust core and a web UI in TypeScript.
 - **Repository: the same `skik4/cs2-casual-enjoyer`, rebuilt from scratch with a fresh history.** Its releases go on, so the 0.9 updater sees 1.0 (see [migration.md](migration.md)).
 - **0.x is backed up**:
-  - on GitHub, in the branch `legacy/electron` at the last 0.x commit, and in the tags `v0.3.0` to `v0.9.7` with their releases;
-  - on the owner's PC, in `D:\Repository\my_projects\backups\cs2-casual-enjoyer-electron\`: a git bundle of every branch and tag, and the local files git ignores, such as `dev-scripts` and the release helpers;
+  - on GitHub, in the branch `legacy/electron` at `ce01fc7`, the last commit of the 0.x tree (moved there from `a5521de` on 2026-11-07, at the owner's word), and in 16 tags from `v0.3.0` to `v0.9.7` with 14 releases: there is no `v0.9.0`, and `v0.5.0` and `v0.5.1` are tags without a release;
+  - on the owner's PC, in `D:\Repository\my_projects\backups\cs2-casual-enjoyer-electron\`: a git bundle of every branch and tag, made at `a5521de`, one documents-only commit before the last, and the local files git ignores, such as `dev-scripts` and the release helpers;
   - and in the old working folder `D:\Repository\my_projects\GitHub\cs2-casual-enjoyer-electron`, which stays.
 - Only the Electron app matters. The Python versions of 2024 are not kept.
 - The coplay candidates are a 1.0 feature and are not built into 0.9. Steam's "recently played with" list becomes a source for the pool.
 - The UI checklist of PR #16 becomes end-to-end tests of 1.0.
 
-## For the owner to decide first
+## Decided by the owner, later on 2026-11-07
 
-1. **How to rebuild the repository.**
-   - Recommended: work on a new orphan branch, for example `v1`, in a fresh clone, and make it `master` at the 1.0 release. Until then the repository's page keeps showing the working 0.9.7.
-   - The other way: replace `master` with the new history at once.
-   - Either way, replacing `master` rewrites GitHub's history. Do it only on the owner's explicit word, after checking that `legacy/electron` and the tags are on GitHub.
-2. **Product name, app identifier and install folder.** The repository keeps its name. A rename on GitHub keeps redirects, but whether the 0.9 updater follows them would have to be checked first.
-3. **Whether 1.0 removes 0.9 by itself.**
+- **Repository**: a fresh clone and a new branch `v1` with no history. `v1` becomes `master` at the 1.0 release, on the owner's word only, after checking `legacy/electron` and the tags on GitHub. Until then the repository's page keeps showing the working 0.9.7: the 0.9 updater reads releases, not branches, so replacing `master` early would gain nothing.
+- **Name, identifier and folders**:
+  - the product name is "Casual Enjoyer" wherever the user sees it, and the repository keeps its name: whether the 0.9 updater follows GitHub's redirect after a rename is not checked;
+  - the app identifier is `io.github.skik4.cs2casualenjoyer`. It never changes after release, since Tauri names its data and WebView2 folders after it;
+  - 1.0 installs per user, without administrator rights, in Tauri's default folder, never in 0.9's: by electron-builder's template, 0.9's uninstaller removes its own install folder whole (not tried);
+  - the data stays in `%APPDATA%\cs2-casual-enjoyer`, set in code on purpose, so the GSI token and port, the pool and the journal stay where they are.
+- **1.0 removes 0.9 by itself**, silently, through 0.9's own uninstaller, keeping the data folder and the GSI cfg, and only once 0.9's data has come over. Whether 1.0's installer or its first start does it is settled in the migration step, after a test on a spare Windows user.
+- The plan of the work, [plan.md](plan.md), is approved.
 
-## First steps of the rewrite session
+## First steps of the rewrite session, done on 2026-11-07
 
-1. Confirm the decisions above with the owner.
-2. **Tools.** Installed on 2026-11-07 at the owner's word; check they are still there.
+1. The decisions above were confirmed with the owner.
+2. **Tools**, installed on 2026-11-07 at the owner's word and checked again the same evening. Nothing more was needed for Tauri.
    - Visual Studio 2022 Build Tools 17.14 with the C++ workload: MSVC 14.44, Windows SDK 10.0.26100. Installed with `winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--passive --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"`. It asks for administrator rights.
    - Rust through rustup 1.29.3: rustc and cargo 1.99.1, default toolchain `stable-x86_64-pc-windows-msvc`, cargo in the user's PATH. Installed with `winget install --id Rustlang.Rustup -e`, after the Build Tools, so rustup did not offer its own Visual Studio.
    - Checked: a release build of a small program with a crates.io dependency linked and ran.
    - Already there before: WebView2 157, Node.js 24 with npm 11, Git, winget 1.29.
    - The Tauri CLI comes as a dev dependency of the project; nothing global is needed.
    - A shell opened before the install does not see the new PATH yet; open a new one, or call `%USERPROFILE%\.cargo\bin\cargo.exe` directly.
-3. **Working tree.**
-   - Clone `skik4/cs2-casual-enjoyer` into a new folder, then start the fresh history (step 1 of the decisions).
-   - Give it the layout in [architecture.md](architecture.md).
-   - Copy this folder in as `docs/`, and `working-rules.md` as `CLAUDE.md`.
-   - Add the anonymised fixtures (see [test-plan.md](test-plan.md)).
-4. **Build in this order**, each part with its tests:
-   1. settings model and stores;
-   2. the Steam Web API adapter;
-   3. user state: Steam's game log, GSI, the user's presence;
-   4. the join engine, with the replay tests;
-   5. the map finder and keeper;
-   6. the UI;
-   7. updates;
-   8. migration;
-   9. packaging.
-5. Before release, run the in-game checks with the owner, and the whole 0.9.7 to 1.0 update path on a spare Windows user.
+3. **Working tree**: a fresh clone of `skik4/cs2-casual-enjoyer` in `D:\Repository\my_projects\GitHub\cs2-casual-enjoyer`, on the branch `v1` with no history. This folder came in as `docs/`, and `working-rules.md` as `CLAUDE.md`.
+
+The work goes on by [plan.md](plan.md): the scaffold in the layout of [architecture.md](architecture.md), then the parts in the order below, each with its tests. The anonymised fixtures (see [test-plan.md](test-plan.md)) come with the parts that replay them.
+
+1. settings model and stores;
+2. the Steam Web API adapter;
+3. user state: Steam's game log, GSI, the user's presence;
+4. the join engine, with the replay tests;
+5. the map finder and keeper;
+6. the UI;
+7. updates;
+8. migration;
+9. packaging.
+
+Before release, run the in-game checks with the owner, and the whole 0.9.7 to 1.0 update path on a spare Windows user.
 
 ## Data that stays local
 

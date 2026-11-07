@@ -188,7 +188,7 @@ How to read it:
   - `statusKey`: the server id plus the whole rich presence, sorted, with the join token stripped (`src/steam/rich-presence.js:74-102`). Since 0.9.4 joining only writes it to the journal; the map finder uses it too ([04](04-maps.md));
   - `personaname`.
 - The target: the friend's name, `inSupportedMode`, `connect`, `joinAs` (the friend's id), `statusKey`, and the "is joined" rule (section 4.4).
-- Only casual counts as a supported target mode. A friend in deathmatch is missing (rich-presence: "only a running casual match is a supported mode"). Deathmatch targets were dropped on 2026-10-25 in `8d028f6` ("Casual only from here on"). The README and changelog 0.4.0 still say otherwise; see the smells.
+- Only casual counts as a supported target mode. A friend in deathmatch is missing (rich-presence: "only a running casual match is a supported mode"). Deathmatch targets were dropped on 2026-10-25 in `8d028f6` ("Casual only from here on"). Changelog 0.4.0 still says otherwise; see the smells.
 
 Map, server and pinned snapshots are in section 7.
 
@@ -330,7 +330,15 @@ Other rules of the iteration:
 - When the log can tell: only once it has shown CS2 starting or ending at all. It stops answering for the rest of the run if CS2 posts a GSI state while the log has it closed since before, since it then missed a start (`src/game/cs2-process.js:16-28`, `:68-74`, `:101-118`, `:149-155`; [05](05-cs2-gsi-and-local-steam.md)).
 - Timing: the log's state reaches the loop within about a second, since the file is looked at once a second ([05](05-cs2-gsi-and-local-steam.md)). The check before a connect reads the file directly (`src/game/cs2-process.js:59-66`).
 - Why: before 0.9.7 an attempt ended only once CS2's GSI state went stale, about 15 s, and a connect in that window could start CS2 again (changelog 0.9.7 Fixed; `2295a04`).
-- Not yet seen in game. The journal should show `cs2-closed` within about a second of Steam logging the exit, with no connect after it.
+- **Failed in game on 2026-11-07, 0.9.7.** A map was pinned, a pinned-maps attempt waited in CS2's menu, and the owner closed CS2. CS2 started again. Read from Steam's own logs, ids and addresses left out:
+  - 17:55:15 the user left a server for the menu (`gameprocess_log.txt`, server change);
+  - 17:56:24 and 17:56:38 connects went to the running CS2 (`console_log.txt`, `ExecuteSteamURL`), with no server change after them;
+  - 17:56:47 another connect. Steam answered it with a `LaunchApp` action: it no longer counted CS2 as running, and waited for the old process (`WaitingPrevProcess`);
+  - 17:56:49 Steam's game log noted CS2's end; 17:56:51 Steam started CS2 again for that connect;
+  - 17:58:17 a further connect, and 17:58:19 a server change: the attempt went on and joined through the CS2 it had started.
+- So two rules failed:
+  - **No connect while CS2 is closing.** Steam's game log notes the exit only when the process has ended, seconds after the user quit, so the check right before a connect read "open". Which signal comes earlier is open: the user's Steam presence (Steam stopped counting CS2 as running before its process ended), GSI falling silent, or something else. The join journal of that evening answers it; it is read with the owner's OK.
+  - **An attempt ends with the CS2 it worked with.** The end at 17:56:49 and the new start at 17:56:51 can fall into one look of the log, so "CS2 open" never read false and the attempt went on. 1.0 tells the CS2 processes apart (their PIDs are in Steam's log) and ends the attempt when its CS2 ends, whatever starts after.
 
 ### 4.7 Target missing
 
@@ -675,7 +683,7 @@ Owner's decision, 2026-11-06; shipped in 0.9.4 (`34c9062`):
 | joined     | You are on the server                               | Ты на сервере                                           |
 
 - Cancel is hidden while JOINED. It cancels the attempt shown, and for the pinned attempt lets the pins go.
-- A coloured line on the left and a spinner. Missing is purple; joined is green, and the spinner stops (`css/account.css:225-290`; [07](07-ui-shell-security-and-updates.md) has the palette).
+- A coloured line on the left and a spinner. Missing is purple; joined is green, and the spinner stops (`css/account.css:225-288`; [07](07-ui-shell-security-and-updates.md) has the palette).
 - It is redrawn on every status or name change of any attempt and on a language switch, and hidden once nothing runs.
 - Tests: join-bar "stays hidden while nothing joins", "shows the running attempt, named from its row before Steam names it", "names a map attempt after the map and explains a full server", "Cancel cancels the attempt it shows", "a join that landed shows without Cancel; a cancelled one hides the bar".
 
@@ -870,8 +878,7 @@ From `CHANGELOG.md`, for tracing when a behaviour came in:
 - **The map load time only moves when the map name changes.** A move between two servers of the same map with no menu state in between leaves it unchanged: no hold, and the label may say "waiting" while CS2 moves. The fixtures always show a menu state in between; whether CS2 always posts one is unverified.
 - **Outdated words.**
   - Some test names and comments still speak of a "new status" where the rule is now a new token. Gsi: "a new status during the hold gets its connect once the grace period ends", "after the grace period an unchanged status gets no second connect". Competitive comment: "The friend's new status is what earns the second connect".
-  - The README ("join a friend in Casual or Deathmatch") and changelog 0.4.0 are outdated: deathmatch targets were dropped in `8d028f6` (2026-10-25), with no changelog entry.
-  - [test-plan.md](../test-plan.md) says the fixture holds the two recorded joins of the own arrival and the match end. Those two are inline in `join-replay.test.js`, and the fixture holds the six other recordings (section 13).
+  - Changelog 0.4.0 says a friend in deathmatch can be joined, and no entry records that `8d028f6` (2026-10-25) dropped it. The README said so too, until `b0e9778`, after 0.9.7.
 - **Journal losses.**
   - One line over 8 KiB makes the whole batch refused, and its up to 500 lines are lost.
   - Records buffered when the app closes, up to 1 s of them, are lost: nothing flushes on close.
@@ -883,7 +890,7 @@ From `CHANGELOG.md`, for tracing when a behaviour came in:
 ### Open questions and what is unverified in game
 
 - **The 0.9.4 token rule in real joins.** By 2026-11-07 13:00 it had not met one. The `connect.why`, `skip` and `steam-log` records are to be read after the owner plays.
-- **The `cs2-closed` end in game.** Not seen yet: CS2 closed while an attempt waits.
+- **The `cs2-closed` end in game.** Met on 2026-11-07, and it failed: a connect sent while CS2 was closing started it again (4.6). Which signal tells that CS2 is closing before its process ends is open.
 - **Joins under Electron 45 (0.9.2 and later).** None in the journal yet, background throttling included. The throttling was measured on 2026-11-03, before the upgrade.
 - **A refused connect from inside a match.** Does Steam log a "Game server change" for leaving the old server? If so, the next token would be wrongly skipped as the user's arrival. This follows from the rule, not from a measurement: the 5 refusals of 2026-11-05/06 logged no change, but whether any of them was sent from inside a match is not known.
 - **Slots without a visible change, and resending.**

@@ -4,7 +4,7 @@ Users of 0.9.x should land on 1.0 by themselves, with their settings, their key,
 
 ## What 0.9.x leaves on a machine
 
-- **The app.** A per-user NSIS install with an uninstall entry under HKCU, made by electron-builder, product name "Casual Enjoyer". It updates through electron-updater from the GitHub releases of `skik4/cs2-casual-enjoyer`. On each release it reads `latest.yml` and downloads the setup `.exe` with its `.blockmap`.
+- **The app.** A per-user NSIS install with an uninstall entry under HKCU, made by electron-builder: product name `Casual-Enjoyer` (the program `Casual-Enjoyer.exe` and the uninstall entry), shortcuts "Casual Enjoyer", app id `cs2casualenjoyer` (`package.json`, `build`). It updates through electron-updater from the GitHub releases of `skik4/cs2-casual-enjoyer`. On each release it reads `latest.yml` and downloads the setup `.exe` with its `.blockmap`.
 - **Data in `%APPDATA%\cs2-casual-enjoyer`**, kept on uninstall:
   - `settings.json`. The field list and its handling are in [02](spec/02-account-and-friends.md) and [07](spec/07-ui-shell-security-and-updates.md).
     - Two fields are credentials: `auth`, the token or key, and `fof_api_key`, the key kept for reading friends lists. On disk each is `{"encrypted": "<base64>"}`; a plain string is an older, unencrypted value.
@@ -14,7 +14,7 @@ Users of 0.9.x should land on 1.0 by themselves, with their settings, their key,
   - `gsi.json`: the GSI token and port. CS2 keeps using the cfg it read at its start, so these must stay the same, or a running CS2 stops posting until it is restarted.
   - `map-finder.json`: the pool, friends of pool players, friends of friends, Prime marks and friends lists checked, version 1. See [04](spec/04-maps.md).
   - `join-journal.log` and `join-journal.log.old`: the journal, rotated at 5 MB.
-  - Chromium's own folders (cache, Local Storage and the rest). Local Storage holds small UI flags such as the hidden privacy warning.
+  - Chromium's own folders (cache, Local Storage and the rest). Local Storage holds one value, `app_language`; the code only ever removes `hide_privacy_warning`. Nothing there needs to come over: a language the user picked is in `settings.json` too.
 - **In CS2's folder**: `game\csgo\cfg\gamestate_integration_casualenjoyer.cfg`, which names the endpoint and token.
 
 ## What 1.0 must do on its first start
@@ -43,8 +43,14 @@ electron-updater in 0.9.x only knows the releases of `skik4/cs2-casual-enjoyer` 
   - the first start of 1.0 with the imported data;
   - CS2 still posting without a restart.
 
-## Decisions this needs from the owner
+## Decided by the owner, 2026-11-07
 
-- Decided 2026-11-07: the same repository, rebuilt from scratch with a fresh history; 0.x is kept in the branch `legacy/electron` and its tags.
-- Product name, app identifier and install folder of 1.0.
-- Whether 1.0 removes 0.9 by itself.
+- The same repository, rebuilt from scratch with a fresh history; 0.x is kept in the branch `legacy/electron` and its tags.
+- 1.0 is "Casual Enjoyer", app identifier `io.github.skik4.cs2casualenjoyer`, installed per user in Tauri's default folder, never in 0.9's, with its data in `%APPDATA%\cs2-casual-enjoyer` ([README](README.md)).
+- 1.0 removes 0.9 by itself, silently, through 0.9's own uninstaller, keeping the data folder and the GSI cfg, and only once 0.9's data has come over. Whether 1.0's installer or its first start does it is settled after the test on a spare Windows user.
+
+- 1.0 writes a settings file of its own and reads 0.9's `settings.json` only to bring it over, so that going back to 0.9 still works: 0.9 could not read 1.0's encrypted values and would lose the token and the key.
+
+## Still open
+
+- Whether 0.9's `virtual_friend_ids`, which no code has read since `8d028f6`, comes over as fake friends ([02](spec/02-account-and-friends.md), question 35).

@@ -13,6 +13,8 @@ How the owner of this project wants work done. The rules are collected from many
 ## Decisions are the owner's
 
 - Commit, push, build and release only when the owner asks. Ask before every GitHub release: a release is public at once, and installed apps pick it up.
+  - Standing permission since 2026-11-07: commit to the local branch `v1` as the work goes, each commit after a clean `npm run check` on its own tree. Pushes still wait for the owner's word.
+  - Reading the owner's data files (`%APPDATA%\cs2-casual-enjoyer`, Steam's and CS2's logs) is allowed for the rewrite since 2026-11-07, read-only, with ids, tokens, keys and addresses kept out of every output. Writing there still needs the owner's word.
 - Closing a pull request without merging is the owner's click.
 - Some items have been declined. Don't offer them again unless the owner brings them up:
   - Steam QR login and window automation to fetch the token;

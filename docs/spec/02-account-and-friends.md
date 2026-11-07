@@ -80,7 +80,7 @@ Why, **measured** 2026-11-04 ("Token against key" in `casual-map-finder-research
 - The key is limited to 100,000 calls a day by Steam's terms.
 - With the token, `GetPlayerSummaries` answered HTTP 400; the app uses `ISteamUserOAuth/GetUserSummaries` with a token instead (CR-4).
 
-Texts: `account.panelIntro` ("Needed about once a day: a Steam token lives for about 24 hours. Your friends load by themselves."), `help.apiKey.*` (section 16).
+Texts: `account.panelIntro` ("Needed about once a day: a Steam token lives for about 24 hours. Your friends load by themselves."), `help.apiKey.*` (section 17).
 
 ## 2. The token field and the paste rule
 
@@ -117,7 +117,7 @@ Step 3 of the panel. Its title says where the SteamID comes from; the input row 
   - `/id/<name>` needs a credential in the token field, else error `validation.vanityNeedsAuth`. While Steam resolves the name the field shows `validation.vanityResolving` and is disabled. A SteamID found replaces the field and hides the notification. No SteamID restores the previous value and shows `validation.vanityNotResolved`. The field is re-enabled and validated in every case.
   - Any other `steamcommunity.com` link gives `validation.unrecognizedSteamUrl`.
   - Tests: `validators.test.js` "reads a SteamID64 profile link", "reads a vanity profile link", "rejects other links".
-- **SI-5** The "SteamID64" link beside the field opens the SteamID help card (section 16) instead of its own target (`src/core/app.js:126-133`).
+- **SI-5** The "SteamID64" link beside the field opens the SteamID help card (section 17) instead of its own target (`src/core/app.js:126-133`).
 - **SI-6 Who reads the SteamID in use:** the friends load (LD-1), the user's own presence (UL-1), the account bar's profile (AP-8), a join attempt at its start (`src/core/app.js:192-198`), GSI's "CS2 on another account" check (`src/core/app.js:228-232`), the Maps tab (`src/core/app.js:236-246`) and the fake friends' own-ID check (FF-1). A change of the SteamID field alone does not end running joins; only a credential change (TF-3) or a load for another account (LD-8) does.
 
 ## 4. Validating the inputs
@@ -205,7 +205,7 @@ In this order (`src/core/app-friends-manager.js:232-351`):
 - **LD-5** While loading, Load is disabled and reads `index.updateFriendsButtonUpdating`, and the bar's refresh icon spins (`css/unified-buttons.css:165-167`).
 - **LD-6** Ask Steam for the friends list (CR-4) and keep confirmed friends only: token entries with `efriendrelationship` 3, key entries with `relationship` "friend" (`src/steam/steam-api-utils.js:59-92`). Pending and blocked friends have not been listed since 0.3.1.
   - On success: hide the notification; enable Load again; the result becomes the friends list in use; ask Steam for the presence of friends and fake friends; save `{steam_id, auth, friends_ids}` and take the merged settings as the saved account; if it is not the same account, end all running joins; build the list keeping friends whose join runs (FL-3); draw both tabs; close the panel (AP-2); validate; start the auto-refresh unless the tutorial runs (AR-1).
-  - On failure of the list request: show the error (LD-7, section 16), enable Load, stop. The friends list, the running auto-refresh and running joins stay as they were.
+  - On failure of the list request: show the error (LD-7, section 17), enable Load, stop. The friends list, the running auto-refresh and running joins stay as they were.
 - **LD-7 Errors of the list request** (`src/steam/steam-api-utils.js:16-37`, `src/steam/http-client.js:31-47`). Tests: `steam-friends-list-errors.test.js` "with %s, Steam's %i reads as %s", "a friends list Steam cannot be reached for is a network error".
 
 | Steam's answer                      | With a key                                         | With a token                             |
@@ -281,7 +281,7 @@ The user sees the "Friends" tab with a count, a nickname filter beside the tabs,
 
 - **FL-1 Who is listed:** friends in casual, plus friends whose join attempt runs (FL-3), without fake friends, which have a tab of their own (FF-6). While the tutorial runs, its made-up friend leads the list (`src/ui/friends-renderer.js:64-78`).
   - Not listed: friends in CS2 in another mode, in the menu or in a lobby, and friends outside CS2.
-  - History: 0.4.0 listed deathmatch too; casual only since commit `8d028f6` (2026-10-25: "Casual only from here on - deathmatch is no longer supported"). The CHANGELOG entry is outdated; the code wins.
+  - History: 0.4.0 listed deathmatch too; casual only since commit `8d028f6` (2026-10-25: "Casual only from here on - deathmatch is no longer supported"). No CHANGELOG entry records the drop; the code wins.
 - **FL-2 Order:** by name, ignoring case and accents (`src/ui/friends-renderer.js:24-27`).
 - **FL-3 Kept while a join runs.** A friend whose attempt is running (waiting, connecting or missing, and not cancelled) stays listed after leaving casual, so the row and its Cancel stay while the loop can still join. Map and server attempts are not friends and are left out. The entry is Steam's fresh presence when Steam still shows the friend in CS2; otherwise the last listed entry, or a placeholder named after the attempt or by the SteamID, always marked not in casual and not joinable. The previous list is read before it is replaced (`src/core/app-friends-manager.js:193-227`, `src/ui/fake-friends-manager.js:41-78`). Tests: `fake-friends-manager.test.js` "keeps an entry that left casual, marked not in casual", "fresh status wins over the kept entry", "does not duplicate supported friends or fake IDs", "applies the keep list when there are no fake IDs", "without a keep list returns only friends in casual", "leaves out map and server attempts", "returns previous entries or placeholders for active joins only", "placeholder keeps the Steam ID as name when none is known", "refresh keeps a friend who left casual while the join is running".
 - **FL-4 Filter:** a trimmed, case-insensitive substring of the name. It narrows the rows, not the count. Typing redraws from the last list with the current join states (`src/ui/friends-view.js:21-34`, `src/ui/friends-renderer.js:80-89`).

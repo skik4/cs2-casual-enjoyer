@@ -139,7 +139,6 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   | other-account | yellow | CS2 on another account | CS2 на другом аккаунте |
   | unavailable   | red    | GSI off                | GSI выключен           |
   | error         | red    | GSI error              | Ошибка GSI             |
-
   - Its tooltip explains the state. In "waiting", the tooltip adds "Click to launch CS2."
   - Only "waiting" is a button. Click, Enter (on key down, not on a repeat) or Space (on key up) opens the offer to launch CS2.
   - Neither key reaches the page. In every other state the indicator is plain text and not in the Tab order.

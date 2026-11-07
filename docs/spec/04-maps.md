@@ -368,7 +368,7 @@ Tests: `map-finder.test.js:582` "reads friends' lists, leaving out the user and 
 Facts (checked 2026-11-06):
 
 - Steam keeps a "recently played with" list in `<Steam folder>\config\coplay_<SteamID64>.vdf`, written with no launch option (see the working rules).
-- The format is binary KeyValues: `coplay` → `"0"`…`"99"` → `{SteamID: uint64, gameid: uint64, Playtime: uint32 unix time}`.
+- The format is binary KeyValues: `coplay` → `"0"`…`"99"` → `{SteamID: uint64, gameid: uint64, Playtime: int32 unix time}` ([08](08-coplay-candidates.md) has the byte layout).
 - It holds the last 100 players, with only the latest time per player.
 - An entry has no mode, map or server. The mode can only come from the user's own CS2 state at that time.
 - Times mark leaving a server, in batches:

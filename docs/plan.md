@@ -1,0 +1,66 @@
+# Plan of the 1.0 work
+
+Approved by the owner on 2026-11-07. Each step ends with its tests passing and the tree's one check (`npm run check`) clean. Commits go to the local branch `v1` as the work goes, each after a clean check; pushes, installer builds and releases wait for the owner's word (`CLAUDE.md`).
+
+## Across all steps
+
+- **The core is pure.** Events and the current time come in; state and commands go out ("ask Steam about these ids", "hand Steam this join URL", "write this journal record"). Tokio, HTTP, files and the registry live only in the adapters and the shell. A replay test feeds recorded events with their times and compares the commands; no test waits on a real clock. `core/clippy.toml` refuses clocks, files, sockets, processes, threads and the environment in the core.
+- **One owner per fact**, as `docs/architecture.md` lists them. The used join tokens have one owner, so two attempts never send the same token.
+- **Every rule has a test that names it**: a rule ID such as `TF-1`, or the spec's section. A script lists the rules no test names yet. It comes with the first tests of step 1.
+- **The real window is never opened** without the owner's word. Checks run the app with `CASUAL_ENJOYER_DATA_DIR` set to a folder of their own and `CASUAL_ENJOYER_HIDDEN=1`, with the network and `steam://` blocked.
+- **Questions go to the owner with a recommendation** when a step reaches a decision the spec leaves open.
+
+## Steps
+
+0. **Scaffold and documents.**
+   - Cargo workspace: `core/` (`casual-core`), `adapters/` (`casual-adapters`), `app/` (`casual-enjoyer`, Tauri 2); the page in `ui/` (TypeScript and Vite). Pinned versions, one code style (rustfmt, clippy with pedantic lints and warnings as errors, ESLint with type information, Prettier), `.gitattributes` with LF.
+   - The data folder: `%APPDATA%\cs2-casual-enjoyer`, or a check run's own folder. The window shows only once its page has loaded, and never in a check run.
+   - Documents: the owner's decisions of 2026-11-07, the corrections found against the 0.9.7 code, this plan.
+   - Tests: the data folder and the run mode. The page has none until step 6.
+1. **Settings model and stores** (02 §7, 07 §7, 04 §13, 03 §13, 05 §4.1).
+   - The settings model with its checks: SteamID, key, token and its expiry; patches.
+   - `auth` and `fof_api_key` encrypted with DPAPI; the Maps store, version 1; the join journal with rotation; `gsi.json`.
+   - Writes are atomic, and a file that cannot be read is never written over (07 §12 lost settings that way).
+   - Tests: patches, a write broken off, a broken file, encryption both ways, and the store and journal cases of the 0.9.7 suite.
+   - Decided on 2026-11-07: 1.0 writes a settings file of its own and reads 0.9's `settings.json` only to bring it over, so going back to 0.9 keeps working.
+2. **Steam Web API adapter** (06).
+   - In the core: one rich presence parser and everything derived from it: CS2, mode, protected match, join token, official server, Prime sign, score, status key.
+   - In the adapter: requests of at most 100 ids, sharing of requests in flight per credential (06 found it shared across credentials), a 10 s timeout, the rest of a batch held back after 401, 403, 429 or 5xx, the turned-down credential, friends lists, summaries, vanity links.
+   - Tests: recorded, anonymised Steam answers; a fake HTTP server; every error class; the parsing tables of the 0.9.7 suite.
+   - With the owner's OK: read-only checks with the owner's token for the open questions of 06.
+3. **User state** (05).
+   - Steam and CS2 found through the registry directly, with no `reg.exe`. Steam's game log: read-back, a look once a second, processes by PID, server changes. The GSI endpoint and the cfg, written only when its text changes.
+   - In the core: one owner each for whether CS2 is open, what CS2 does and where the user is; both trust rules of the log in one module (05 S6).
+   - The polling planner, which also decides who asks for the user's own Steam presence (02 smell 18, 04 smell 16).
+   - Tests: log lines (a reused PID, Steam restarting, an exit and a start in one look, GSI contradicting the log), GSI payloads, freshness, the cfg's exact text, the endpoint's answers and its fallback port.
+4. **Join engine** (03), with the replay tests.
+   - The attempt as a state machine in the order of 03 §4.2; the token rule; the user's own arrival from Steam's log and its self-check; the budgets for "no answer" and "target missing"; protected matches; the check of CS2 right before each connect; the journal in 0.9.7's record shapes, with a format version added.
+   - The incident of 2026-11-07 (03 §4.6): no connect while CS2 is closing, and an attempt ends with the CS2 it worked with. The signal for "closing" is set from the journal of that evening.
+   - Tests: every loop case of the 0.9.7 catalogue; both replay suites, the 2 inline recordings and the 6 of the fixture, with the same outcomes and exactly the same connects; a recording of the incident.
+   - Decisions here (03 §16): whether used tokens survive the daily token renewal of the same account; whether credentials are checked before the launch offer; whether the loop stops at once for a turned-down credential; whether the join bar lists every attempt.
+5. **Map finder, keeper and coplay candidates** (04, 08).
+   - Sources and round order, caps and TTLs, the pool rule, servers, Prime and "Prime only", the friend check, lists read only on a click, the keeper and its polling needs, the store.
+   - New: the binary coplay file, its entries tied to the user's casual matches through GSI's history, candidates for a day.
+   - Tests: the map-finder and map-keeper cases of the 0.9.7 suite; the coplay parser on a synthetic file. The time tolerance for tying entries to matches is set from measurements after the owner plays, not guessed.
+   - Decisions: whether pins are kept across restarts; a request budget on a key; where candidates go in the round.
+6. **UI** (02, 03 §11, 04 §10, 05 §6 and §10, 07).
+   - The window, CSP, permissions, the link allow-list, every view, English and Russian with plurals, Steam's look, the tutorial, the CS2 launch overlay. Templates escape by default.
+   - Tests: views on a mocked core in both languages; both locales hold the same keys; no emoji, and every character shown is in the fonts; end-to-end tests of the PR #16 checklist.
+   - Decisions: whether Motiva Sans ships (its licence); whether the token stays in the core only; whether the tutorial is remembered as seen; a single instance; a log file with redaction.
+7. **Updates** (07 §10).
+   - Tauri's updater with its signed manifest, and the footer flow of 0.9.7. The update signing key is not code signing: it is made once, kept by the owner outside the repository, and must not be lost, or installed copies refuse further updates.
+   - Tests: the updater's states on a fake updater; the footer flow.
+   - Decision: what happens when the user says Yes during a join.
+8. **Migration** (`docs/migration.md`).
+   - 0.9's credentials decrypted (the key from `Local State` through DPAPI, then AES-256-GCM); `map-finder.json` imported; the same `gsi.json` and cfg, so CS2 keeps posting; the journal continued; 0.9 removed.
+   - Tests on synthetic values encrypted with a test key, never the owner's. Then the whole path on a spare Windows user: a 0.9.7 install, its update offer, the switch, 1.0's first start with the data, CS2 still posting.
+   - Decisions: how 0.9 is removed; whether `virtual_friend_ids` comes over.
+9. **Packaging and release** (07 §11).
+   - A per-user NSIS installer with the decided name, identifier and folders; shortcuts; uninstalling keeps the data.
+   - Release files: the installer, a `latest.yml` for 0.9's updater, Tauri's manifest and signature.
+   - Checks: the installer builds, the manifests match the files, nothing unexpected is packed.
+   - Before the release: the in-game checks with the owner and the whole path from 0.9.7. Then, at the owner's word, `v1` becomes `master`.
+
+## In-game checks along the way
+
+After steps 3 to 5, when the owner plays: the token rule and the user's own arrival; `cs2-closed`, the incident's case included; the team scores in casual GSI; when Steam writes the coplay file.

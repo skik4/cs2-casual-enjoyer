@@ -39,6 +39,8 @@ Details and reasons are in each area document.
   - a log that missed a join is no longer trusted, and every new token is then connected;
   - a protected match (competitive, Premier, Wingman, anything not casual or deathmatch) is never left;
   - CS2 closing ends the attempt at once with no connect, and the log is read again right before every connect;
+  - no connect while CS2 is closing: its process may still run for seconds after the user quit, and a connect then starts CS2 again (2026-11-07, see [03](spec/03-joining.md) 4.6);
+  - an attempt ends when the CS2 it worked with ends, even when another CS2 starts within the same second or look;
   - two attempts meeting the same token send one connect;
   - a cancel landing while a request is out acts on nothing;
   - Steam not answering does not cancel until the failure budget is spent;
@@ -102,13 +104,13 @@ Never run as a whole on 0.x; in 1.0 these are end-to-end tests:
   - names are dropped;
   - IP addresses are removed.
 - Keep the real timing (milliseconds between records). Timing is what the tests are about.
-- The 0.9.7 replay fixture already uses made-up player ids (`7656119800000xxxx`). Its server ids are real but transient ids of Valve's anonymous game servers, which identify no person.
+- The 0.9.7 replay fixture is anonymised already. Its player ids are made up (`7656119800000xxxx`), and so are its join tokens. Its server ids keep a real server's first nine digits, which carry the account type an official server has, and end in a counter (`dev-scripts/journal-to-replays.cjs`, kept in the local backup).
 
 ## In-game checks still open
 
 Carried over from 0.9.7 and still unverified there:
 
-- A join waiting for a slot, then CS2 closed: the journal should show `cs2-closed` within about a second of Steam logging the exit, with no connect after it.
+- A join waiting for a slot, then CS2 closed: the journal should show `cs2-closed` within about a second of Steam logging the exit, with no connect after it. Met in game on 2026-11-07 and failed: a connect went out while CS2 was closing and started it again ([03](spec/03-joining.md), 4.6).
 - Whether GSI in casual carries `map.team_ct.score` and `map.team_t.score`. The keeper's match-point polling depends on it.
 - The token rule of 0.9.4 in real joins: the journal's `connect.why`, `skip` and `steam-log` records.
 - The "CS2 уже запущен" overlay, the "Prime?" tag, Maps polling while minimized, the restart badge on a first install.
