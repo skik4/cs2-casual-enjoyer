@@ -377,6 +377,11 @@ Facts (checked 2026-11-06):
   - single entries during play are probably players leaving.
 - 25 of the 100 were already in `map-finder.json`. Most of the rest probably hide game details: in October only 3 of GSI's 19 listed players reached the pool.
 - Steam writes the file during play. **Measured 2026-11-08** in 1.0's journal, over one casual match of 12.5 minutes: it changed 10 times, 60 to 117 s apart, the first 61 s after the user's arrival, each time with 2 to 21 entries the previous read lacked, up to a whole lobby at once. The match ended 2 s after the last change and the app quit 44 s after the match end, so no change after a match end was seen. On 2026-11-06 the file was also written 38 s after CS2's exit.
+- **The same match, read from the file afterwards (2026-11-08, read-only, counts and times only):**
+  - 35 entries were timed within it, one per player, against the 8 players GSI's spectating gave as seeds in the same match; 4 of the 35 were in the pool.
+  - 18 times were scattered through the match and the 21 s after `gameover`, one or two players each, most likely players leaving; 12 players got the second after the user's own exit by hand, and 5 more came 3 to 7 s after it.
+  - The 10 writes during the match changed 131 entries for these 35 players, so a write stamps anew the players still there.
+- **Hidden game details, the same match:** of the 8 spectated players asked about while they played with the user, Steam showed 6 as not in a game and 2 went into the pool. In October it was 16 of 19 listed players.
 
 The plan:
 
