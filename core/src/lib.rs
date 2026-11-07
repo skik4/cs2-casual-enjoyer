@@ -1,0 +1,8 @@
+//! The core of Casual Enjoyer: the rules of `docs/spec` as pure state machines.
+//!
+//! Nothing here touches files, the network, the clock, threads or the environment.
+//! Events and the current time come in; state and commands go out
+//! (`docs/architecture.md`, "Principles"). `clippy.toml` beside this crate turns the
+//! types and calls that would break this into lint errors.
+
+#![forbid(unsafe_code)]

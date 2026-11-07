@@ -1,0 +1,23 @@
+[workspace]
+resolver = "3"
+members = ["core", "adapters", "app"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+repository = "https://github.com/skik4/cs2-casual-enjoyer"
+publish = false
+
+[workspace.dependencies]
+casual-core = { path = "core" }
+casual-adapters = { path = "adapters" }
+tauri = "2.12.5"
+tauri-build = "2.7.4"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }

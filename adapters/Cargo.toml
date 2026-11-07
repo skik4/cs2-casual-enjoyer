@@ -1,0 +1,11 @@
+[package]
+name = "casual-adapters"
+description = "Casual Enjoyer's ports to Steam, files, GSI and the OS"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

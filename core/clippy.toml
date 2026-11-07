@@ -1,0 +1,21 @@
+# The core has no I/O (docs/architecture.md, "Principles"). Time comes in as a value,
+# and files, sockets, processes, threads and the environment stay in the adapters.
+disallowed-types = [
+  { path = "std::time::Instant", reason = "time enters the core as a value" },
+  { path = "std::time::SystemTime", reason = "time enters the core as a value" },
+  { path = "std::fs::File", reason = "files belong to the adapters" },
+  { path = "std::fs::OpenOptions", reason = "files belong to the adapters" },
+  { path = "std::net::TcpListener", reason = "the network belongs to the adapters" },
+  { path = "std::net::TcpStream", reason = "the network belongs to the adapters" },
+  { path = "std::net::UdpSocket", reason = "the network belongs to the adapters" },
+  { path = "std::process::Command", reason = "processes belong to the adapters" },
+]
+disallowed-methods = [
+  { path = "std::thread::sleep", reason = "the core never waits; the scheduler does" },
+  { path = "std::thread::spawn", reason = "the core runs no threads" },
+  { path = "std::env::var", reason = "the environment belongs to the adapters" },
+  { path = "std::env::var_os", reason = "the environment belongs to the adapters" },
+  { path = "std::fs::read", reason = "files belong to the adapters" },
+  { path = "std::fs::read_to_string", reason = "files belong to the adapters" },
+  { path = "std::fs::write", reason = "files belong to the adapters" },
+]

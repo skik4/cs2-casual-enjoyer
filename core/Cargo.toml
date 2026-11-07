@@ -1,0 +1,11 @@
+[package]
+name = "casual-core"
+description = "The rules of Casual Enjoyer as pure state machines, with no I/O"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
