@@ -521,7 +521,14 @@ Owner's decision, 2026-11-06; shipped in 0.9.4 (`34c9062`):
 - All 34 joins came on a token's first send, 16 of them after refused connects.
 - Outcomes were inferred from how attempts ended. CS2's console log confirms them only from 2026-11-05 23:07: 6 accepted, 5 "Game is full".
 
-**Status in game.** As of 2026-11-07 13:00 the journal had no record since 2026-11-06 00:28, so the rule has not yet met a real join. The journal's `connect.why`, `skip` and `steam-log` records are to be read after the owner plays.
+**Status in game.** As of 2026-11-07 13:00 the journal had no record since 2026-11-06 00:28, so the rule had not met a real join.
+
+**1.0's first join in game, 2026-11-08 02:15**, a Dust II map join started from its row with CS2 closed, read in the journal, Steam's game log and the owner's CS2 console log:
+
+- CS2's first menu post ended the launch wait, and the first connect went out 0.3 s later, `why` start, on a token already there. CS2 answered "Game is full" about 1.5 s later: CS2 already acts on a connect at its first menu post.
+- 15 s later the attempt turned to another server's player, `why` player: "Game is full" again.
+- 5 s later that player's token was renewed, `why` token. CS2 connected in the same second, Steam's log noted the server change 2 s after the connect, and the attempt ended as joined 2.7 s after it.
+- No server change was logged after the two refusals, as measured on 2026-11-06. Nothing was skipped: the attempt ended before any token renewed after the accepted connect.
 
 ## 6. GSI map-load confirmation and "waiting for a slot"
 
