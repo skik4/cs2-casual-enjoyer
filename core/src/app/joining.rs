@@ -1,0 +1,300 @@
+//! Starting a join (03 §2): the credentials first (owner's decision of 2026-11-07), then
+//! whether the user is in CS2, then the launch overlay or the attempt (03 §3).
+
+use serde::Serialize;
+
+use super::account::Missing;
+use super::{App, Effect, PresenceRequest};
+use crate::join::{Credentials, JoinId};
+use crate::launch::{Ended, LAUNCH_URL, LaunchWait, Tick};
+use crate::location::{InCs2, Step, in_cs2, steam_says};
+use crate::maps::keeper::PinsChanged;
+use crate::maps::targets::PickedServer;
+use crate::steam::presence::GameServerId;
+use crate::steam_id::SteamId64;
+use crate::time::UnixMs;
+
+/// A Join click (03 §2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum JoinRequest {
+    /// A friend's or a fake friend's row.
+    Friend(SteamId64),
+    /// A map row.
+    Map(String),
+    /// A server row: the map of the card clicked, and the label "<map> <score>" of the
+    /// click (04 §11.1).
+    Server {
+        /// The server.
+        server: GameServerId,
+        /// Its map at the click.
+        map: String,
+        /// The label at the click.
+        label: String,
+    },
+    /// The pinned row (04 §12.2).
+    PinnedMaps,
+}
+
+impl JoinRequest {
+    /// The attempt's id.
+    #[must_use]
+    pub fn id(&self) -> JoinId {
+        match self {
+            Self::Friend(id) => JoinId::Friend(*id),
+            Self::Map(map) => JoinId::Map(map.clone()),
+            Self::Server { server, .. } => JoinId::Server(*server),
+            Self::PinnedMaps => JoinId::PinnedMaps,
+        }
+    }
+}
+
+/// A button of the launch overlay (03 §3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LaunchButton {
+    /// Launch CS2, or Try Again after a launch that did not reach the menu.
+    Launch,
+    /// Close: no join starts, and a launch under way is called off.
+    Close,
+}
+
+/// What the overlay shows (03 §3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LaunchPhase {
+    /// "Launch CS2 First", with Launch CS2 and Close.
+    Offer,
+    /// "Launching CS2...", the button disabled with a spinner.
+    Launching,
+    /// "CS2 Did Not Start", with Try Again.
+    Failed,
+}
+
+/// The overlay and its launch.
+#[derive(Debug, Clone, Default)]
+pub struct Launch {
+    phase: Option<LaunchPhase>,
+    join: Option<JoinRequest>,
+    wait: Option<LaunchWait>,
+}
+
+impl Launch {
+    /// The overlay's phase; none while it is hidden.
+    #[must_use]
+    pub const fn phase(&self) -> Option<LaunchPhase> {
+        self.phase
+    }
+
+    /// Whether the overlay holds a join's question rather than the footer's offer.
+    #[must_use]
+    pub const fn for_join(&self) -> bool {
+        self.join.is_some()
+    }
+
+    /// The moment the launch wants to be woken.
+    #[must_use]
+    pub fn next_wake(&self) -> Option<UnixMs> {
+        self.wait.as_ref().and_then(LaunchWait::next_wake)
+    }
+
+    /// CS2's state changed: whether the launch has reached the menu now.
+    pub fn on_gsi(&mut self, state: Option<&crate::gsi_state::UserState>) -> bool {
+        self.wait
+            .as_mut()
+            .and_then(|wait| wait.on_gsi(state))
+            .is_some_and(|ended| ended == Ended::Ready)
+    }
+}
+
+/// The text key that tells what a join is missing (03 §2; owner's decision of 2026-11-07).
+const fn missing_key(missing: Missing) -> &'static str {
+    match missing {
+        Missing::Credential => "joinBlocked.credential",
+        Missing::SteamId => "joinBlocked.steamId",
+        Missing::Expired => "joinBlocked.expired",
+        Missing::TurnedDown => "joinBlocked.turnedDown",
+    }
+}
+
+impl App {
+    /// A Join click (03 §2). A row whose attempt runs shows Cancel instead, which comes as a
+    /// cancel; a second click for the same target while its CS2 check is out replaces the
+    /// first, so one attempt starts.
+    pub(super) fn join(&mut self, now: UnixMs, request: JoinRequest, out: &mut Vec<Effect>) {
+        if self.joins.is_running(&request.id()) {
+            return;
+        }
+        let credentials = match self.account.usable(now) {
+            Ok(credentials) => credentials,
+            Err(missing) => {
+                self.notify_error(&[missing_key(missing)]);
+                return;
+            }
+        };
+        let changed = match &request {
+            JoinRequest::Friend(_) => self.keeper.user_joined(None),
+            JoinRequest::Map(map) | JoinRequest::Server { map, .. } => {
+                self.keeper.user_joined(Some(map))
+            }
+            JoinRequest::PinnedMaps => PinsChanged::Nothing,
+        };
+        self.pins_changed(now, changed, out);
+        let state = self.user_state(now);
+        match in_cs2(InCs2::Running, &self.log, state.as_ref(), true) {
+            Step::Answered(Some(false)) => self.offer_for_join(request),
+            Step::Answered(_) => self.start_join(now, &request, credentials, out),
+            Step::AskSteam => {
+                let number = self.number();
+                out.push(Effect::AskPresence {
+                    request: PresenceRequest::Cs2Check(number),
+                    credential: credentials.credential.clone(),
+                    ids: vec![credentials.user],
+                });
+                self.cs2_check = Some((number, request));
+            }
+        }
+    }
+
+    /// Steam's answer to the CS2 check (03 §3): not in CS2 offers the launch; in CS2, or no
+    /// answer, starts the join, since a launch offered for a CS2 that may run is wrong.
+    pub(super) fn cs2_checked(
+        &mut self,
+        now: UnixMs,
+        number: u64,
+        answer: &crate::join::Answer,
+        out: &mut Vec<Effect>,
+    ) {
+        let Some((_, request)) = self.cs2_check.take_if(|(asked, _)| *asked == number) else {
+            return;
+        };
+        let Ok(credentials) = self.account.usable(now) else {
+            return;
+        };
+        let said = steam_says(
+            InCs2::Running,
+            answer.get(&credentials.user).map(Option::as_ref),
+        );
+        if said == Some(false) {
+            self.offer_for_join(request);
+        } else {
+            self.start_join(now, &request, credentials, out);
+        }
+    }
+
+    /// Starts the attempt (03 §2, steps 3 to 5).
+    pub(super) fn start_join(
+        &mut self,
+        now: UnixMs,
+        request: &JoinRequest,
+        credentials: Credentials,
+        out: &mut Vec<Effect>,
+    ) {
+        if let JoinRequest::Server { server, map, label } = request {
+            self.picked.insert(
+                *server,
+                PickedServer {
+                    map: map.clone(),
+                    label: label.clone(),
+                },
+            );
+        }
+        let join = request.id();
+        let state = self.user_state(now);
+        let commands = self.with_world(now, state.as_ref(), |joins, world| {
+            joins.start(world, &join, credentials)
+        });
+        Self::join_commands(commands, out);
+    }
+
+    /// A join's question takes the overlay, from the footer's offer too, and calls off a
+    /// launch under way (03 §3).
+    fn offer_for_join(&mut self, request: JoinRequest) {
+        self.launch = super::Launch {
+            phase: Some(LaunchPhase::Offer),
+            join: Some(request),
+            wait: None,
+        };
+    }
+
+    /// The footer's offer, with no join waiting; never over a join's own question (03 §3).
+    pub(super) fn offer_launch(&mut self) {
+        if self.launch.phase.is_none() {
+            self.launch.phase = Some(LaunchPhase::Offer);
+        }
+    }
+
+    /// A button of the overlay (03 §3).
+    pub(super) fn launch_button(
+        &mut self,
+        now: UnixMs,
+        button: LaunchButton,
+        out: &mut Vec<Effect>,
+    ) {
+        match button {
+            LaunchButton::Launch => {
+                if matches!(
+                    self.launch.phase,
+                    Some(LaunchPhase::Offer | LaunchPhase::Failed)
+                ) {
+                    self.launch.phase = Some(LaunchPhase::Launching);
+                    self.launch.wait = Some(LaunchWait::start(now));
+                    out.push(Effect::Open(LAUNCH_URL.to_owned()));
+                }
+            }
+            LaunchButton::Close => self.launch = super::Launch::default(),
+        }
+    }
+
+    /// The launch's wait at a wake (05 §10.2).
+    pub(super) fn launch_tick(&mut self, now: UnixMs, out: &mut Vec<Effect>) {
+        let Some(wait) = self.launch.wait.as_mut() else {
+            return;
+        };
+        match wait.tick(now) {
+            Tick::Wait => {}
+            Tick::Ask(number) => match self.account.usable(now) {
+                Ok(credentials) => out.push(Effect::AskPresence {
+                    request: PresenceRequest::LaunchCheck(number),
+                    credential: credentials.credential,
+                    ids: vec![credentials.user],
+                }),
+                Err(_) => {
+                    wait.answer(now, number, None);
+                }
+            },
+            Tick::Ended(Ended::Ready) => self.launch_ready(now, out),
+            Tick::Ended(Ended::TimedOut) => {
+                self.launch.wait = None;
+                self.launch.phase = Some(LaunchPhase::Failed);
+            }
+        }
+    }
+
+    /// Steam's answer to "is the user in CS2's menu" while a launch waits.
+    pub(super) fn launch_checked(
+        &mut self,
+        now: UnixMs,
+        number: u64,
+        answer: &crate::join::Answer,
+        out: &mut Vec<Effect>,
+    ) {
+        let user = self.account.steam_id();
+        let Some(wait) = self.launch.wait.as_mut() else {
+            return;
+        };
+        let in_menu = user
+            .and_then(|user| steam_says(InCs2::InItsMenu, answer.get(&user).map(Option::as_ref)));
+        if wait.answer(now, number, in_menu) == Some(Ended::Ready) {
+            self.launch_ready(now, out);
+        }
+    }
+
+    /// CS2 reached its menu: the overlay goes, and the join waiting on it starts.
+    pub(super) fn launch_ready(&mut self, now: UnixMs, out: &mut Vec<Effect>) {
+        let launch = std::mem::take(&mut self.launch);
+        if let Some(request) = launch.join
+            && let Ok(credentials) = self.account.usable(now)
+        {
+            self.start_join(now, &request, credentials, out);
+        }
+    }
+}

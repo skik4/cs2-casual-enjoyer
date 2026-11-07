@@ -52,6 +52,8 @@ pub struct Settings {
     pub maps_prime_only: bool,
     /// The language the user picked; none until they switch it (07 I3).
     pub language: Option<Language>,
+    /// The tutorial was finished or skipped (07 T2; owner's decision of 2026-11-07).
+    pub tutorial_done: bool,
 }
 
 #[cfg(test)]

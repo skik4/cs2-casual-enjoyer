@@ -7,6 +7,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod app;
 pub mod credential;
 pub mod gsi;
 pub mod gsi_state;

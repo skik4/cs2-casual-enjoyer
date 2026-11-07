@@ -131,6 +131,9 @@ impl SettingsStore {
         if let Some(language) = settings.language {
             fields.insert("language".into(), json!(language.code()));
         }
+        if settings.tutorial_done {
+            fields.insert("tutorial_done".into(), json!(true));
+        }
         self.file.save(fields)?;
         Ok(problems)
     }
@@ -154,6 +157,7 @@ impl SettingsStore {
                 .as_ref()
                 .and_then(Value::as_str)
                 .and_then(Language::parse),
+            tutorial_done: fields.remove("tutorial_done") == Some(Value::Bool(true)),
         };
         fields.remove("version");
         self.other = fields;
@@ -248,6 +252,7 @@ mod tests {
             fof_api_key: Some(Secret::new(KEY)),
             maps_prime_only: true,
             language: Some(Language::Ru),
+            tutorial_done: true,
         }
     }
 

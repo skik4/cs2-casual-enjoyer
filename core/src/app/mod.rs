@@ -1,0 +1,1013 @@
+//! The app: every owner of the core in one state machine, the one the shell runs (plan,
+//! step 6).
+//!
+//! The shell hands it [`Input`]s with the moment they happened, carries out the
+//! [`Effect`]s it returns, wakes it at [`App::next_wake`], and shows the page the
+//! [`Snapshot`] after each change. Nothing here waits or touches the world.
+
+pub mod account;
+mod friends;
+mod joining;
+mod snapshot;
+
+use std::collections::HashMap;
+
+use serde_json::{Map, Value};
+
+pub use friends::FriendRow;
+pub use joining::{JoinRequest, LaunchButton, LaunchPhase};
+pub use snapshot::{
+    AccountView, JoinView, Keyed, LaunchView, Notification, NotificationKind, Snapshot,
+    parse_join_id,
+};
+
+use self::account::{Account, LoadRefused};
+use self::friends::Roster;
+use self::joining::Launch;
+use crate::credential::{Credential, CredentialKind, Secret};
+use crate::gsi_state::{Gsi, GsiPost, Setup, UserState};
+use crate::join::{AttemptRef, Command, Credentials, EndReason, JoinId, Joins, Record, World};
+use crate::location::{Location, locate};
+use crate::map_store::MapStore;
+use crate::maps::coplay::{self, Entry, Matches};
+use crate::maps::finder::{MapCommand, MapContext, MapFinder, MapRequest};
+use crate::maps::keeper::{Keeper, PinsChanged};
+use crate::maps::lists::Source;
+use crate::maps::targets::{MapTargets, PickedServer};
+use crate::planner::{Conditions, FriendsRefresh};
+use crate::settings::{Language, Settings};
+use crate::steam::answers::Vanity;
+use crate::steam::presence::{Account as SteamAccount, GameServerId, Presence};
+use crate::steam::requests::SteamError;
+use crate::steam_id::SteamId64;
+use crate::steam_log::{LogLine, SteamLog};
+use crate::time::UnixMs;
+
+/// A tab of the window (07 §2).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum View {
+    /// Friends.
+    #[default]
+    Friends,
+    /// Maps.
+    Maps,
+    /// Fake friends.
+    FakeFriends,
+}
+
+/// What a presence answer was asked for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PresenceRequest {
+    /// A friends round (02 AR-5).
+    Friends,
+    /// A join attempt's iteration (03 §4).
+    Join(AttemptRef),
+    /// The map finder (04 §5).
+    Maps(MapRequest),
+    /// "Is the user in CS2", before a join (03 §3).
+    Cs2Check(u64),
+    /// "Is the user in CS2's menu", while a launch waits (05 §10.2).
+    LaunchCheck(u64),
+}
+
+/// What comes in: the page's commands and the world's answers.
+#[derive(Debug, Clone)]
+pub enum Input {
+    /// The token field's whole text, after each change (02 TF-3).
+    TokenInput(String),
+    /// The account id field's text, after each change (02 SI-1).
+    SteamIdInput(String),
+    /// A paste into the account id field: a profile link is read (02 SI-4).
+    SteamIdPaste(String),
+    /// Load friends, from the panel or the bar (02 §8).
+    Load,
+    /// The panel opened from the bar, or closed (02 AP-1).
+    EditAccount(bool),
+    /// Join on a row (03 §2).
+    Join(JoinRequest),
+    /// Cancel on a row or in the join bar (03 §8).
+    Cancel(JoinId),
+    /// A button of the launch overlay (03 §3).
+    Launch(LaunchButton),
+    /// The footer's "Waiting for CS2" offer (05 §6).
+    OfferLaunch,
+    /// Add a fake friend (02 FF-1).
+    AddFakeFriend(String),
+    /// Remove a fake friend, after the second click (02 FF-8).
+    RemoveFakeFriend(SteamId64),
+    /// The tab shown (04 §6.1).
+    SetView(View),
+    /// The language picked (07 I3).
+    SetLanguage(Language),
+    /// The tutorial started, or ended finished or skipped (07 §5).
+    Tutorial(bool),
+    /// The notification's close button (02 NT-1).
+    DismissNotification,
+    /// A map pinned or unpinned (04 §12.1).
+    TogglePin(String),
+    /// "Unpin all" (04 §12.4).
+    UnpinAll,
+    /// "Prime only" (04 §8.4).
+    SetPrimeOnly(bool),
+    /// Read lists, on a click (04 §9.2).
+    ReadLists(Source),
+    /// Clear the pool, keeping the players seen with a sign of Prime or not (04 §10.3).
+    ClearPool {
+        /// Keep the players seen with a sign of Prime.
+        keep_prime: bool,
+    },
+    /// Clear the friends of pool players (04 §10.3).
+    ClearPoolFriends,
+    /// Clear the friends of friends (04 §10.3).
+    ClearFof,
+    /// The key that reads lists, saved or deleted (04 §9.3).
+    SetListKey(Option<String>),
+    /// The window was minimized or restored, as the window system tells it (02 AR-7).
+    Minimized(bool),
+    /// The window got or lost the focus (04 §6.2).
+    Focused(bool),
+    /// Steam's answer to a presence request; an id Steam could not be asked about is absent.
+    Presence {
+        /// What it was asked for.
+        request: PresenceRequest,
+        /// Each id's account, or none for no account.
+        answer: crate::join::Answer,
+    },
+    /// The friends list of a load (02 LD-6).
+    OwnFriends {
+        /// The load's number.
+        load: u64,
+        /// The confirmed friends, or what went wrong.
+        result: Result<Vec<SteamId64>, SteamError>,
+    },
+    /// Someone's friends list, for the map finder (04 §9).
+    FriendsOf {
+        /// The request.
+        request: MapRequest,
+        /// The confirmed friends, or what went wrong.
+        result: Result<Vec<SteamId64>, SteamError>,
+    },
+    /// A custom profile name resolved (02 SI-4).
+    Vanity(Result<Vanity, SteamError>),
+    /// Steam turned a credential down, or took it again (06 §8).
+    CredentialState {
+        /// The credential.
+        secret: Secret,
+        /// Turned down, or taken again.
+        turned_down: bool,
+    },
+    /// Lines Steam added to its game log since the last look (05 §7.4).
+    LogLines(Vec<LogLine>),
+    /// The game log could not be read at this look (05 §7.4).
+    LogUnreadable,
+    /// The game log read again for an attempt about to connect (03 §4.2, steps 13 and 14).
+    LogReadFor(AttemptRef, Vec<LogLine>),
+    /// A post from CS2, with the log's lines read just before it (05 §5, §7.5).
+    Gsi {
+        /// The post.
+        post: GsiPost,
+        /// The game log's new lines.
+        lines: Vec<LogLine>,
+    },
+    /// How the GSI setup ended (05 §4.4).
+    GsiSetup(Setup),
+    /// Steam's coplay file changed (08, step 1).
+    Coplay(Vec<Entry>),
+}
+
+/// What the shell carries out.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Effect {
+    /// Ask Steam where these players are, and bring the answer back as [`Input::Presence`].
+    AskPresence {
+        /// What for.
+        request: PresenceRequest,
+        /// With which credential.
+        credential: Credential,
+        /// The ids, in order.
+        ids: Vec<SteamId64>,
+    },
+    /// Read the user's friends list, and bring it back as [`Input::OwnFriends`].
+    ReadOwnFriends {
+        /// The load's number.
+        load: u64,
+        /// The account and credential.
+        credentials: Credentials,
+    },
+    /// Read someone's friends list with a key, and bring it back as [`Input::FriendsOf`].
+    ReadFriendsOf {
+        /// The request.
+        request: MapRequest,
+        /// The key.
+        key: Secret,
+        /// Whose list.
+        whose: SteamId64,
+    },
+    /// Resolve a custom profile name with a key, and bring it back as [`Input::Vanity`].
+    ResolveVanity {
+        /// The key.
+        key: Secret,
+        /// The name.
+        name: String,
+    },
+    /// Read the game log now, and bring its lines back as [`Input::LogReadFor`].
+    ReadSteamLog(AttemptRef),
+    /// Hand this `steam://` URL to Steam (03 §12, 05 §11).
+    Open(String),
+    /// Append this record to the join journal.
+    Journal(Record),
+    /// Write the settings whole.
+    SaveSettings(Settings),
+    /// Write the map finder's store.
+    SaveMapStore(Map<String, Value>),
+    /// The snapshot changed: show it.
+    Changed,
+}
+
+/// The whole app.
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "minimized, focused, the tutorial and the startup refresh are facts of their own"
+)]
+pub struct App {
+    settings: Settings,
+    account: Account,
+    log: SteamLog,
+    gsi: Gsi,
+    gsi_setup: Option<Setup>,
+    joins: Joins,
+    finder: MapFinder,
+    keeper: Keeper,
+    picked: HashMap<GameServerId, PickedServer>,
+    refresh: FriendsRefresh,
+    startup_refresh_done: bool,
+    roster: Roster,
+    me: Option<SteamAccount>,
+    launch: Launch,
+    matches: Matches,
+    coplay_known: Option<Vec<Entry>>,
+    view: View,
+    minimized: bool,
+    focused: bool,
+    tutorial: bool,
+    notification: Option<Notification>,
+    fake_friend_error: Option<(u64, &'static str)>,
+    steam_id_fill: Option<(u64, SteamId64)>,
+    cs2_check: Option<(u64, JoinRequest)>,
+    next_number: u64,
+    load: Option<(u64, Credentials)>,
+}
+
+/// What the map finder's context is made of, owned, so the finder can be borrowed beside it.
+struct MapParts {
+    user: Option<SteamId64>,
+    can_ask: bool,
+    has_key: bool,
+    friends: Vec<SteamId64>,
+    location: Location,
+}
+
+impl MapParts {
+    fn context<'a>(&'a self, now: UnixMs, real_friends: &'a [SteamId64]) -> MapContext<'a> {
+        MapContext {
+            now,
+            user: self.user,
+            can_ask: self.can_ask,
+            has_key: self.has_key,
+            friends: &self.friends,
+            real_friends,
+            location: &self.location,
+        }
+    }
+}
+
+impl App {
+    /// The app at its start (02 §9): the saved settings, the map finder's store and Steam's
+    /// game log as read back.
+    #[must_use]
+    pub fn new(settings: Settings, store: MapStore, log: SteamLog, now: UnixMs) -> Self {
+        let mut finder = MapFinder::new(store, now);
+        finder.set_prime_only(settings.maps_prime_only);
+        Self {
+            account: Account::new(&settings),
+            settings,
+            log,
+            gsi: Gsi::default(),
+            gsi_setup: None,
+            joins: Joins::default(),
+            finder,
+            keeper: Keeper::default(),
+            picked: HashMap::new(),
+            refresh: FriendsRefresh::default(),
+            startup_refresh_done: false,
+            roster: Roster::default(),
+            me: None,
+            launch: Launch::default(),
+            matches: Matches::default(),
+            coplay_known: None,
+            view: View::default(),
+            minimized: false,
+            focused: true,
+            tutorial: false,
+            notification: None,
+            fake_friend_error: None,
+            steam_id_fill: None,
+            cs2_check: None,
+            next_number: 0,
+            load: None,
+        }
+    }
+
+    /// The first moves of a run (02 ST-2): the startup refresh, when the account allows it.
+    pub fn start(&mut self, now: UnixMs) -> Vec<Effect> {
+        let mut out = Vec::new();
+        self.validated(now, &mut out);
+        out.push(Effect::Changed);
+        out
+    }
+
+    /// One input, at `now`.
+    pub fn handle(&mut self, now: UnixMs, input: Input) -> Vec<Effect> {
+        let mut out = Vec::new();
+        match input {
+            Input::TokenInput(text) => self.token_input(now, &text, &mut out),
+            Input::SteamIdInput(text) => {
+                self.account.steam_id_input(&text);
+                self.validated(now, &mut out);
+            }
+            Input::SteamIdPaste(text) => self.steam_id_paste(now, &text, &mut out),
+            Input::Load => self.load(now, &mut out),
+            Input::EditAccount(editing) => self.account.set_editing(editing),
+            Input::Join(request) => self.join(now, request, &mut out),
+            Input::Cancel(join) => self.cancel(now, &join, &mut out),
+            Input::Launch(button) => self.launch_button(now, button, &mut out),
+            Input::OfferLaunch => self.offer_launch(),
+            Input::AddFakeFriend(text) => self.add_fake_friend(now, &text, &mut out),
+            Input::RemoveFakeFriend(id) => self.remove_fake_friend(now, id, &mut out),
+            Input::SetView(view) => self.view = view,
+            Input::SetLanguage(language) => {
+                self.settings.language = Some(language);
+                out.push(Effect::SaveSettings(self.settings.clone()));
+            }
+            Input::Tutorial(running) => self.tutorial(now, running, &mut out),
+            Input::DismissNotification => self.notification = None,
+            Input::TogglePin(map) => {
+                let changed = self.keeper.toggle(&map);
+                self.pins_changed(now, changed, &mut out);
+            }
+            Input::UnpinAll => {
+                let changed = self.keeper.clear();
+                self.pins_changed(now, changed, &mut out);
+            }
+            Input::SetPrimeOnly(on) => {
+                self.finder.set_prime_only(on);
+                self.settings.maps_prime_only = on;
+                out.push(Effect::SaveSettings(self.settings.clone()));
+            }
+            Input::ReadLists(source) => {
+                let parts = self.map_parts(now);
+                let (_, commands) = self
+                    .finder
+                    .read_lists(source, &parts.context(now, self.account.friends()));
+                self.map_commands(commands, &mut out);
+            }
+            Input::ClearPool { keep_prime } => {
+                self.finder.clear_pool(now, keep_prime);
+            }
+            Input::ClearPoolFriends => self.finder.clear_pool_friends(now),
+            Input::ClearFof => self.finder.clear_fof(now),
+            Input::SetListKey(key) => {
+                self.settings.fof_api_key = key
+                    .map(|key| crate::credential::extract(&key))
+                    .filter(|key| matches!(Credential::from_input(key), Some(Credential::Key(_))))
+                    .map(Secret::new);
+                out.push(Effect::SaveSettings(self.settings.clone()));
+            }
+            Input::Minimized(minimized) => self.minimized(now, minimized, &mut out),
+            Input::Focused(focused) => self.focused = focused,
+            Input::Presence { request, answer } => self.presence(now, request, &answer, &mut out),
+            Input::OwnFriends { load, result } => self.loaded(now, load, result, &mut out),
+            Input::FriendsOf { request, result } => {
+                let parts = self.map_parts(now);
+                let commands = self.finder.on_friends_list(
+                    &parts.context(now, self.account.friends()),
+                    request,
+                    result,
+                );
+                self.map_commands(commands, &mut out);
+            }
+            Input::Vanity(result) => self.vanity(now, result, &mut out),
+            Input::CredentialState {
+                secret,
+                turned_down,
+            } => self.credential_state(now, &secret, turned_down, &mut out),
+            Input::LogLines(lines) => self.log.take(lines),
+            Input::LogUnreadable => self.log.read_failed(),
+            Input::LogReadFor(attempt, lines) => {
+                self.log.take(lines);
+                let state = self.user_state(now);
+                let commands = self.with_world(now, state.as_ref(), |joins, world| {
+                    joins.on_log_read(world, &attempt)
+                });
+                Self::join_commands(commands, &mut out);
+            }
+            Input::Gsi { post, lines } => self.gsi_post(now, post, lines, &mut out),
+            Input::GsiSetup(setup) => self.gsi_setup = Some(setup),
+            Input::Coplay(entries) => self.coplay(now, entries, &mut out),
+        }
+        self.update_polling(now, &mut out);
+        out.push(Effect::Changed);
+        out
+    }
+
+    /// The moment the app wants to be woken.
+    #[must_use]
+    pub fn next_wake(&self, now: UnixMs) -> Option<UnixMs> {
+        let expiry = self.account.expires_at().and_then(|at| {
+            [UnixMs(at.0 - snapshot::EXPIRY_WARNING_MS), at]
+                .into_iter()
+                .find(|moment| *moment > now)
+        });
+        [
+            self.joins.next_wake(),
+            self.finder.next_wake(),
+            self.refresh.next_tick(),
+            self.launch.next_wake(),
+            self.gsi.stale_at().filter(|at| *at > now),
+            expiry,
+        ]
+        .into_iter()
+        .flatten()
+        .min()
+    }
+
+    /// Wakes whatever is due at `now`.
+    pub fn wake(&mut self, now: UnixMs) -> Vec<Effect> {
+        let mut out = Vec::new();
+        let state = self.user_state(now);
+        let commands = self.with_world(now, state.as_ref(), Joins::wake);
+        Self::join_commands(commands, &mut out);
+        let parts = self.map_parts(now);
+        let commands = self
+            .finder
+            .wake(&parts.context(now, self.account.friends()));
+        self.map_commands(commands, &mut out);
+        let conditions = self.conditions();
+        if let Some(round) = self.refresh.tick(now, &conditions) {
+            self.ask_friends(round.ids, &mut out);
+        }
+        self.launch_tick(now, &mut out);
+        self.update_polling(now, &mut out);
+        out.push(Effect::Changed);
+        out
+    }
+
+    /// The settings as they stand.
+    #[must_use]
+    pub const fn settings(&self) -> &Settings {
+        &self.settings
+    }
+
+    // --- The account (02) ---
+
+    fn token_input(&mut self, now: UnixMs, text: &str, out: &mut Vec<Effect>) {
+        let change = self.account.token_input(now, text);
+        if let Some(renewed) = change.renewed {
+            let commands = self.joins.credentials_changed(now, &renewed, &mut self.log);
+            Self::join_commands(commands, out);
+        }
+        if change.save {
+            self.account.write_into(&mut self.settings);
+            out.push(Effect::SaveSettings(self.settings.clone()));
+        }
+        self.validated(now, out);
+    }
+
+    fn steam_id_paste(&mut self, now: UnixMs, text: &str, out: &mut Vec<Effect>) {
+        use crate::profile_link::{ProfileLink, parse};
+        match parse(text) {
+            None => {
+                self.account.steam_id_input(text);
+                self.validated(now, out);
+            }
+            Some(ProfileLink::Profile(id)) => {
+                self.account.steam_id_input(&id.to_string());
+                self.validated(now, out);
+            }
+            Some(ProfileLink::Vanity(name)) => match self.account.credential().cloned() {
+                Some(Credential::Key(key)) => {
+                    self.account.set_resolving(true);
+                    out.push(Effect::ResolveVanity { key, name });
+                }
+                _ => self.notify_error(&["validation.vanityNeedsAuth"]),
+            },
+            Some(ProfileLink::Unrecognized) => {
+                self.notify_error(&["validation.unrecognizedSteamUrl"]);
+            }
+        }
+    }
+
+    fn vanity(&mut self, now: UnixMs, result: Result<Vanity, SteamError>, out: &mut Vec<Effect>) {
+        self.account.set_resolving(false);
+        match result {
+            Ok(Vanity::Found(id)) => {
+                self.account.steam_id_input(&id.to_string());
+                self.notification = None;
+                self.steam_id_fill = Some((self.number(), id));
+            }
+            Ok(Vanity::NoMatch) => self.notify_error(&["validation.vanityNotResolved"]),
+            Err(_) => self.notify_error(&["validation.vanityError"]),
+        }
+        self.validated(now, out);
+    }
+
+    fn load(&mut self, now: UnixMs, out: &mut Vec<Effect>) {
+        if self.account.loading() || self.account.token_expired(now) {
+            return;
+        }
+        match self.account.load_request() {
+            Err(LoadRefused::Missing) => {
+                self.notify_error(&["errors.pleaseEnterSteamIdAndApiKey"]);
+            }
+            Err(LoadRefused::Invalid { steam_id, auth }) => {
+                let keys: Vec<&'static str> = [
+                    (steam_id, "validation.validSteamIdRequired"),
+                    (auth, "validation.validAuthRequired"),
+                ]
+                .into_iter()
+                .filter_map(|(wrong, key)| wrong.then_some(key))
+                .collect();
+                self.notify_error(&keys);
+            }
+            Ok(credentials) => {
+                self.account.load_started(&credentials);
+                let load = self.number();
+                self.load = Some((load, credentials.clone()));
+                out.push(Effect::ReadOwnFriends { load, credentials });
+            }
+        }
+    }
+
+    fn loaded(
+        &mut self,
+        now: UnixMs,
+        load: u64,
+        result: Result<Vec<SteamId64>, SteamError>,
+        out: &mut Vec<Effect>,
+    ) {
+        let Some((_, credentials)) = self.load.take_if(|(number, _)| *number == load) else {
+            return;
+        };
+        match result {
+            Ok(friends) if friends.is_empty() => {
+                self.account.load_failed();
+                self.notify_error(&["errors.noFriendsFound"]);
+            }
+            Ok(friends) => {
+                self.notification = None;
+                let commands = self
+                    .joins
+                    .credentials_changed(now, &credentials, &mut self.log);
+                Self::join_commands(commands, out);
+                self.account.load_worked(&credentials, friends);
+                self.account.write_into(&mut self.settings);
+                out.push(Effect::SaveSettings(self.settings.clone()));
+                self.start_refresh(now, out);
+                self.validated(now, out);
+            }
+            Err(error) => {
+                self.account.load_failed();
+                self.load_error(error, credentials.user);
+            }
+        }
+    }
+
+    /// What a failed friends list says to the user (02 LD-7).
+    fn load_error(&mut self, error: SteamError, user: SteamId64) {
+        let (key, params): (&'static str, Vec<(&'static str, String)>) = match error {
+            SteamError::PrivateFriendsList => {
+                self.notification = Some(Notification::privacy(self.number(), user));
+                return;
+            }
+            SteamError::TokenRejected => ("errors.tokenRejected", Vec::new()),
+            SteamError::KeyRejected => ("errors.keyRejected", Vec::new()),
+            SteamError::RateLimited => ("errors.rateLimited", Vec::new()),
+            SteamError::Unavailable => ("errors.steamUnavailable", Vec::new()),
+            SteamError::Other { status } => {
+                ("errors.steamError", vec![("status", status.to_string())])
+            }
+            SteamError::Network => ("errors.noConnection", Vec::new()),
+            SteamError::Unreadable => (
+                "errors.unexpected",
+                vec![("message", "unreadable answer".to_owned())],
+            ),
+        };
+        let serial = self.number();
+        self.notification = Some(Notification::error(serial, &[key], params));
+    }
+
+    fn credential_state(
+        &mut self,
+        now: UnixMs,
+        secret: &Secret,
+        turned_down: bool,
+        out: &mut Vec<Effect>,
+    ) {
+        self.account.set_turned_down(secret, turned_down);
+        if turned_down {
+            let commands = self.joins.credential_turned_down(now, secret);
+            if !commands.is_empty() {
+                let kind = match self.account.kind() {
+                    Some(CredentialKind::Key) => "joinStopped.keyRejected",
+                    _ => "joinStopped.tokenRejected",
+                };
+                self.notify_error(&[kind]);
+            }
+            Self::join_commands(commands, out);
+        }
+    }
+
+    /// After a validation (02 §4): the startup refresh, once per run (ST-2).
+    fn validated(&mut self, now: UnixMs, out: &mut Vec<Effect>) {
+        if !self.startup_refresh_done
+            && !self.tutorial
+            && self.account.ready_for_startup_refresh(now)
+        {
+            self.startup_refresh_done = true;
+            self.start_refresh(now, out);
+        }
+    }
+
+    // --- Friends and fake friends (02 §10 to §15) ---
+
+    fn conditions(&self) -> Conditions {
+        Conditions {
+            tutorial: self.tutorial,
+            minimized: self.minimized,
+            credential_turned_down: self.account.turned_down(),
+            list_in_use: self.account.list_in_use(),
+            friends: self.polled_ids(),
+            user: self.account.steam_id(),
+        }
+    }
+
+    /// The friends, then the fake friends, each once (02 FF-4).
+    fn polled_ids(&self) -> Vec<SteamId64> {
+        let mut ids: Vec<SteamId64> = self.account.friends().to_vec();
+        for id in &self.settings.fake_friend_ids {
+            if !ids.contains(id) {
+                ids.push(*id);
+            }
+        }
+        ids
+    }
+
+    /// Starts the friends refresh (02 AR-1): one round at once, then the beat.
+    fn start_refresh(&mut self, now: UnixMs, out: &mut Vec<Effect>) {
+        let conditions = self.conditions();
+        if let Some(round) = self.refresh.start(now, &conditions) {
+            self.startup_refresh_done = true;
+            self.ask_friends(round.ids, out);
+        }
+    }
+
+    fn ask_friends(&self, ids: Vec<SteamId64>, out: &mut Vec<Effect>) {
+        if let Some(credential) = self.account.credential() {
+            out.push(Effect::AskPresence {
+                request: PresenceRequest::Friends,
+                credential: credential.clone(),
+                ids,
+            });
+        }
+    }
+
+    fn minimized(&mut self, now: UnixMs, minimized: bool, out: &mut Vec<Effect>) {
+        let was = std::mem::replace(&mut self.minimized, minimized);
+        if was && !minimized {
+            let conditions = self.conditions();
+            if let Some(round) = self.refresh.restored(&conditions) {
+                self.ask_friends(round.ids, out);
+            }
+        }
+        self.update_polling(now, out);
+    }
+
+    fn add_fake_friend(&mut self, now: UnixMs, text: &str, out: &mut Vec<Effect>) {
+        if self.tutorial {
+            return;
+        }
+        let Some(id) = SteamId64::parse(text.trim()) else {
+            self.fake_friend_error = Some((self.number(), "friends.invalidSteamId"));
+            return;
+        };
+        let own = self.account.steam_id().or(self.account.saved_steam_id());
+        if own == Some(id) || self.settings.fake_friend_ids.contains(&id) {
+            self.fake_friend_error = Some((self.number(), "friends.alreadyInList"));
+            return;
+        }
+        self.fake_friend_error = None;
+        self.settings.fake_friend_ids.push(id);
+        out.push(Effect::SaveSettings(self.settings.clone()));
+        let serial = self.number();
+        self.notification = Some(Notification::info(serial, "friends.fakeFriendAdded"));
+        self.start_refresh(now, out);
+    }
+
+    fn remove_fake_friend(&mut self, now: UnixMs, id: SteamId64, out: &mut Vec<Effect>) {
+        if self.tutorial || !self.settings.fake_friend_ids.contains(&id) {
+            return;
+        }
+        self.settings
+            .fake_friend_ids
+            .retain(|tracked| *tracked != id);
+        out.push(Effect::SaveSettings(self.settings.clone()));
+        let commands = self
+            .joins
+            .cancel(now, &JoinId::Friend(id), EndReason::Cancelled);
+        Self::join_commands(commands, out);
+        self.roster.forget(id);
+    }
+
+    fn tutorial(&mut self, now: UnixMs, running: bool, out: &mut Vec<Effect>) {
+        if running == self.tutorial {
+            return;
+        }
+        self.tutorial = running;
+        if running {
+            self.refresh.stop();
+            self.account.set_editing(true);
+            return;
+        }
+        self.account.set_editing(false);
+        if !self.settings.tutorial_done {
+            self.settings.tutorial_done = true;
+            out.push(Effect::SaveSettings(self.settings.clone()));
+        }
+        if self.account.has_friends() {
+            self.start_refresh(now, out);
+        }
+    }
+
+    // --- Steam's answers ---
+
+    fn presence(
+        &mut self,
+        now: UnixMs,
+        request: PresenceRequest,
+        answer: &crate::join::Answer,
+        out: &mut Vec<Effect>,
+    ) {
+        match request {
+            PresenceRequest::Friends => {
+                self.refresh.round_ended();
+                if let Some(user) = self.account.steam_id()
+                    && let Some(account) = answer.get(&user)
+                {
+                    self.me.clone_from(account);
+                }
+                self.roster.take(answer);
+            }
+            PresenceRequest::Join(attempt) => {
+                let state = self.user_state(now);
+                let commands = self.with_world(now, state.as_ref(), |joins, world| {
+                    joins.on_presence(world, &attempt, answer)
+                });
+                Self::join_commands(commands, out);
+            }
+            PresenceRequest::Maps(request) => {
+                let parts = self.map_parts(now);
+                let commands = self.finder.on_presence(
+                    &parts.context(now, self.account.friends()),
+                    request,
+                    answer,
+                );
+                self.map_commands(commands, out);
+            }
+            PresenceRequest::Cs2Check(number) => self.cs2_checked(now, number, answer, out),
+            PresenceRequest::LaunchCheck(number) => self.launch_checked(now, number, answer, out),
+        }
+    }
+
+    // --- CS2 and GSI (05) ---
+
+    /// CS2's state now: fresh, and from the account in use (05 §5.2).
+    fn user_state(&self, now: UnixMs) -> Option<UserState> {
+        self.gsi.user_state(now, &self.log, self.account.steam_id())
+    }
+
+    /// Where the user is (05 §9).
+    fn location(&self, now: UnixMs) -> Location {
+        let presence = self.me.as_ref().map(Presence::of);
+        locate(self.user_state(now).as_ref(), &self.log, presence.as_ref())
+    }
+
+    fn gsi_post(&mut self, now: UnixMs, post: GsiPost, lines: Vec<LogLine>, out: &mut Vec<Effect>) {
+        self.log.take(lines);
+        self.log.judge_post(now);
+        if let Some(record) = self.joins.gsi_record(now, &post) {
+            out.push(Effect::Journal(record));
+        }
+        self.gsi.on_post(now, post, &self.log);
+        let state = self.user_state(now);
+        self.matches.on_state(now, state.as_ref());
+        let observed = self.gsi.observed(now, &self.log);
+        let listed = self.gsi.listed(now, &self.log);
+        let parts = self.map_parts(now);
+        let commands = self.finder.on_gsi(
+            &parts.context(now, self.account.friends()),
+            state.as_ref(),
+            observed,
+            &listed,
+        );
+        self.map_commands(commands, out);
+        if self.launch.on_gsi(state.as_ref()) {
+            self.launch_ready(now, out);
+        }
+        let pinned_running = self.joins.is_running(&JoinId::PinnedMaps);
+        if self.keeper.on_gsi(state.as_ref(), pinned_running)
+            && let Ok(credentials) = self.account.usable(now)
+        {
+            self.start_join(now, &JoinRequest::PinnedMaps, credentials, out);
+        }
+    }
+
+    fn coplay(&mut self, now: UnixMs, entries: Vec<Entry>, out: &mut Vec<Effect>) {
+        let new: Vec<Entry> = match &self.coplay_known {
+            None => Vec::new(),
+            Some(known) => entries
+                .iter()
+                .filter(|entry| !known.contains(entry))
+                .copied()
+                .collect(),
+        };
+        out.push(Effect::Journal(coplay::record(
+            now,
+            &entries,
+            &new,
+            &self.matches,
+        )));
+        if let Some(tolerance) = coplay::TIE_TOLERANCE_MS {
+            let friends = self.polled_ids();
+            let tied = coplay::tie(
+                &new,
+                &self.matches,
+                tolerance,
+                self.account.steam_id(),
+                &friends,
+            );
+            self.finder.add_candidates(now, &tied);
+        }
+        self.coplay_known = Some(entries);
+    }
+
+    // --- The map finder and the keeper (04) ---
+
+    /// The key that reads friends lists (04 §9.1): the main credential when it is a key,
+    /// else the one saved for this.
+    fn list_key(&self) -> Option<Secret> {
+        match self.account.credential() {
+            Some(Credential::Key(key)) => Some(key.clone()),
+            _ => self.settings.fof_api_key.clone(),
+        }
+    }
+
+    fn map_parts(&self, now: UnixMs) -> MapParts {
+        MapParts {
+            user: self.account.steam_id(),
+            can_ask: self.account.can_poll(),
+            has_key: self.list_key().is_some(),
+            friends: self.polled_ids(),
+            location: self.location(now),
+        }
+    }
+
+    fn map_commands(&mut self, commands: Vec<MapCommand>, out: &mut Vec<Effect>) {
+        for command in commands {
+            match command {
+                MapCommand::AskPresence { request, ids } => {
+                    if let Some(credential) = self.account.credential() {
+                        out.push(Effect::AskPresence {
+                            request: PresenceRequest::Maps(request),
+                            credential: credential.clone(),
+                            ids,
+                        });
+                    }
+                }
+                MapCommand::ReadFriends { request, whose } => {
+                    if let Some(key) = self.list_key() {
+                        out.push(Effect::ReadFriendsOf {
+                            request,
+                            key,
+                            whose,
+                        });
+                    }
+                }
+                MapCommand::Save(json) => out.push(Effect::SaveMapStore(json)),
+                MapCommand::Journal(record) => out.push(Effect::Journal(record)),
+                MapCommand::Changed => {}
+            }
+        }
+    }
+
+    fn pins_changed(&mut self, now: UnixMs, changed: PinsChanged, out: &mut Vec<Effect>) {
+        if changed == PinsChanged::CancelPinnedJoin {
+            let commands = self
+                .joins
+                .cancel(now, &JoinId::PinnedMaps, EndReason::Unpinned);
+            Self::join_commands(commands, out);
+        }
+        let state = self.user_state(now);
+        let pinned_running = self.joins.is_running(&JoinId::PinnedMaps);
+        if self.keeper.on_gsi(state.as_ref(), pinned_running)
+            && let Ok(credentials) = self.account.usable(now)
+        {
+            self.start_join(now, &JoinRequest::PinnedMaps, credentials, out);
+        }
+    }
+
+    /// Whether the finder polls (04 §6.1): the Maps tab in sight, a map join running, or
+    /// pins that may join soon.
+    fn update_polling(&mut self, now: UnixMs, out: &mut Vec<Effect>) {
+        let cs2_open = self.location(now).in_cs2;
+        let view = self.view == View::Maps && !self.minimized && (self.focused || cs2_open);
+        let join = self.joins.has_running_map_join();
+        let state = self.user_state(now);
+        let keep = self.keeper.keeps_polling(state.as_ref());
+        let parts = self.map_parts(now);
+        let commands = self.finder.set_polling(
+            view || join || keep,
+            &parts.context(now, self.account.friends()),
+        );
+        self.map_commands(commands, out);
+    }
+
+    // --- Joins (03) ---
+
+    fn with_world<T>(
+        &mut self,
+        now: UnixMs,
+        state: Option<&UserState>,
+        run: impl FnOnce(&mut Joins, &mut World<'_>) -> T,
+    ) -> T {
+        let location = self.location(now);
+        let has_key = self.list_key().is_some();
+        let targets = MapTargets {
+            finder: &self.finder,
+            keeper: &self.keeper,
+            location: &location,
+            picked: &self.picked,
+            has_key,
+        };
+        let mut world = World {
+            now,
+            user_state: state,
+            log: &mut self.log,
+            maps: &targets,
+        };
+        run(&mut self.joins, &mut world)
+    }
+
+    fn join_commands(commands: Vec<Command>, out: &mut Vec<Effect>) {
+        for command in commands {
+            match command {
+                Command::AskPresence {
+                    attempt,
+                    credential,
+                    ids,
+                } => out.push(Effect::AskPresence {
+                    request: PresenceRequest::Join(attempt),
+                    credential,
+                    ids,
+                }),
+                Command::ReadSteamLog { attempt } => out.push(Effect::ReadSteamLog(attempt)),
+                Command::Open(url) => out.push(Effect::Open(url)),
+                Command::Journal(record) => out.push(Effect::Journal(record)),
+                Command::Changed(_) => {}
+            }
+        }
+    }
+
+    fn cancel(&mut self, now: UnixMs, join: &JoinId, out: &mut Vec<Effect>) {
+        if *join == JoinId::PinnedMaps {
+            let changed = self.keeper.clear();
+            self.pins_changed(now, changed, out);
+        }
+        let commands = self.joins.cancel(now, join, EndReason::Cancelled);
+        Self::join_commands(commands, out);
+    }
+
+    // --- Notifications (02 §17) ---
+
+    fn notify_error(&mut self, keys: &[&'static str]) {
+        let serial = self.number();
+        self.notification = Some(Notification::error(serial, keys, Vec::new()));
+    }
+
+    fn number(&mut self) -> u64 {
+        self.next_number += 1;
+        self.next_number
+    }
+}
+
+#[cfg(test)]
+mod tests;

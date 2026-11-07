@@ -1,0 +1,568 @@
+//! The app against the world as the tests play it: each input with its moment, and the
+//! effects it asks for.
+
+#![allow(
+    clippy::unnecessary_wraps,
+    reason = "Steam answers an account or none, so the builders give what it holds"
+)]
+
+use std::collections::BTreeMap;
+
+use base64::Engine as _;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use serde_json::json;
+
+use super::*;
+use crate::steam::rich_presence::RichPresence;
+use crate::steam_log::LineKind;
+
+const KEY: &str = "ABCDEF0123456789ABCDEF0123456789";
+const START: i64 = 1_762_500_000_000;
+const HOUR: i64 = 60 * 60 * 1000;
+const CONNECT: &str = "+gcconnect0A1B2C3D4E5F60718293A4B5";
+const SERVER: &str = "90071992547409921";
+
+fn id(n: u64) -> SteamId64 {
+    SteamId64::parse(&(76_561_198_000_000_000 + n).to_string()).unwrap()
+}
+
+fn at(ms: i64) -> UnixMs {
+    UnixMs(START + ms)
+}
+
+/// A token of `user` that expires `left` ms after the start, marked `n`.
+fn token(user: u64, left: i64, n: u8) -> String {
+    let payload = format!(
+        r#"{{"sub":"{}","exp":{},"n":{n}}}"#,
+        id(user),
+        (START + left) / 1000
+    );
+    format!(
+        "eyAidHlwIjogIkpXVCJ9.{}.c2lnbmF0dXJl",
+        URL_SAFE_NO_PAD.encode(payload)
+    )
+}
+
+fn settings(user: Option<u64>, auth: Option<&str>, friends: &[u64]) -> Settings {
+    Settings {
+        steam_id: user.map(id),
+        auth: auth.map(Secret::new),
+        friends_ids: friends.iter().copied().map(id).collect(),
+        tutorial_done: true,
+        ..Settings::default()
+    }
+}
+
+/// A player in casual on Dust II, with a free slot or not.
+fn in_casual(free: bool) -> Option<SteamAccount> {
+    let connect = if free {
+        format!(r#""connect" "{CONNECT}" "#)
+    } else {
+        String::new()
+    };
+    Some(SteamAccount {
+        persona_name: "friend".to_owned(),
+        game_id: Some("730".to_owned()),
+        rich_presence: RichPresence::parse(&format!(
+            r#"{connect}"game:state" "game" "game:mode" "casual" "game:map" "de_dust2" "game:score" "[ 3 : 1 ]""#
+        )),
+        server_id: Some(SERVER.to_owned()),
+        avatar: None,
+    })
+}
+
+fn out_of_cs2() -> Option<SteamAccount> {
+    Some(SteamAccount {
+        persona_name: "someone".to_owned(),
+        ..SteamAccount::default()
+    })
+}
+
+fn menu_post(user: u64) -> GsiPost {
+    GsiPost::read(&json!({
+        "provider": { "steamid": id(user).to_string() },
+        "player": { "activity": "menu", "steamid": id(user).to_string() },
+    }))
+    .unwrap()
+}
+
+struct Test {
+    now: UnixMs,
+    app: App,
+}
+
+impl Test {
+    fn new(settings: Settings, log: SteamLog) -> (Self, Vec<Effect>) {
+        let mut app = App::new(settings, MapStore::default(), log, at(0));
+        let effects = app.start(at(0));
+        (Self { now: at(0), app }, effects)
+    }
+
+    fn input(&mut self, input: Input) -> Vec<Effect> {
+        self.app.handle(self.now, input)
+    }
+
+    fn run_until(&mut self, ms: i64) -> Vec<Effect> {
+        let mut effects = Vec::new();
+        while let Some(next) = self.app.next_wake(self.now).filter(|next| *next <= at(ms)) {
+            self.now = self.now.max(next);
+            effects.extend(self.app.wake(self.now));
+        }
+        self.now = self.now.max(at(ms));
+        effects
+    }
+
+    fn snapshot(&self) -> Snapshot {
+        self.app.snapshot(self.now)
+    }
+}
+
+fn asks(effects: &[Effect]) -> Vec<(PresenceRequest, Vec<SteamId64>)> {
+    effects
+        .iter()
+        .filter_map(|effect| match effect {
+            Effect::AskPresence { request, ids, .. } => Some((request.clone(), ids.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+fn friend_rounds(effects: &[Effect]) -> usize {
+    asks(effects)
+        .iter()
+        .filter(|(request, _)| *request == PresenceRequest::Friends)
+        .count()
+}
+
+fn saves(effects: &[Effect]) -> Vec<&Settings> {
+    effects
+        .iter()
+        .filter_map(|effect| match effect {
+            Effect::SaveSettings(settings) => Some(settings),
+            _ => None,
+        })
+        .collect()
+}
+
+fn opened(effects: &[Effect]) -> Vec<&str> {
+    effects
+        .iter()
+        .filter_map(|effect| match effect {
+            Effect::Open(url) => Some(url.as_str()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn join_asks(effects: &[Effect]) -> Vec<AttemptRef> {
+    asks(effects)
+        .into_iter()
+        .filter_map(|(request, _)| match request {
+            PresenceRequest::Join(attempt) => Some(attempt),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The one CS2 check asked for.
+fn cs2_check(effects: &[Effect]) -> (u64, Vec<SteamId64>) {
+    match asks(effects).as_slice() {
+        [(PresenceRequest::Cs2Check(number), ids)] => (*number, ids.clone()),
+        other => panic!("a CS2 check, not {other:?}"),
+    }
+}
+
+fn notification_keys(test: &Test) -> Vec<&'static str> {
+    test.snapshot()
+        .notification
+        .map(|notification| notification.keys)
+        .unwrap_or_default()
+}
+
+/// A log that has shown CS2 running since before the start.
+fn log_open() -> SteamLog {
+    SteamLog::read_back([LogLine {
+        at: crate::steam_log::second_of(at(-60_000)),
+        kind: LineKind::Cs2Started { pid: 7 },
+    }])
+}
+
+/// A log that has shown CS2 closed.
+fn log_closed() -> SteamLog {
+    SteamLog::read_back([
+        LogLine {
+            at: crate::steam_log::second_of(at(-60_000)),
+            kind: LineKind::Cs2Started { pid: 7 },
+        },
+        LogLine {
+            at: crate::steam_log::second_of(at(-30_000)),
+            kind: LineKind::Cs2Ended { pid: 7 },
+        },
+        LogLine {
+            at: crate::steam_log::second_of(at(-30_000)),
+            kind: LineKind::NoCs2Left,
+        },
+    ])
+}
+
+// spec: 02 ST-2, 02 AR-1, 02 AR-5
+#[test]
+fn a_working_saved_account_starts_the_refresh_at_once_with_the_user_first() {
+    let mut saved = settings(Some(1), Some(KEY), &[2, 3]);
+    saved.fake_friend_ids = vec![id(4), id(2)];
+    let (_, effects) = Test::new(saved, SteamLog::unusable());
+    assert_eq!(
+        asks(&effects),
+        vec![(PresenceRequest::Friends, vec![id(1), id(2), id(3), id(4)])]
+    );
+}
+
+// spec: 02 ST-3, 02 SV-2, 02 EX-4
+#[test]
+fn the_daily_flow_a_fresh_token_pasted_is_saved_and_the_list_comes_back_by_itself() {
+    let (mut test, effects) = Test::new(
+        settings(Some(1), Some(&token(1, -HOUR, 1)), &[2]),
+        SteamLog::unusable(),
+    );
+    assert_eq!(friend_rounds(&effects), 0, "an expired token polls nothing");
+    assert_eq!(test.snapshot().account.panel, "setup");
+    let pasted = format!(
+        r#"{{"success":1,"data":{{"webapi_token":"{}"}}}}"#,
+        token(1, 20 * HOUR, 2)
+    );
+    let effects = test.input(Input::TokenInput(pasted));
+    assert_eq!(
+        saves(&effects)[0].auth.as_ref().map(Secret::expose),
+        Some(token(1, 20 * HOUR, 2).as_str())
+    );
+    assert_eq!(friend_rounds(&effects), 1, "no click on Load");
+    assert_eq!(test.snapshot().account.panel, "working");
+}
+
+// spec: 02 AR-3, 02 AR-7, 02 AR-8
+#[test]
+fn rounds_come_every_3_s_but_not_while_minimized_and_one_at_once_on_restore() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), SteamLog::unusable());
+    test.input(Input::Presence {
+        request: PresenceRequest::Friends,
+        answer: BTreeMap::new(),
+    });
+    assert_eq!(friend_rounds(&test.run_until(3_000)), 1);
+    assert_eq!(
+        friend_rounds(&test.run_until(6_000)),
+        0,
+        "the last round is still out"
+    );
+    test.input(Input::Presence {
+        request: PresenceRequest::Friends,
+        answer: BTreeMap::new(),
+    });
+    test.input(Input::Minimized(true));
+    assert_eq!(friend_rounds(&test.run_until(30_000)), 0);
+    assert_eq!(friend_rounds(&test.input(Input::Minimized(false))), 1);
+}
+
+// spec: 02 FL-1, 02 FL-3, 02 RW-3, 02 FF-5, 02 FF-6
+#[test]
+fn friends_in_casual_are_listed_and_fake_friends_always_in_their_own_tab() {
+    let mut saved = settings(Some(1), Some(KEY), &[2, 3, 4]);
+    saved.fake_friend_ids = vec![id(4), id(5)];
+    let (mut test, _) = Test::new(saved, SteamLog::unusable());
+    test.input(Input::Presence {
+        request: PresenceRequest::Friends,
+        answer: BTreeMap::from([
+            (id(2), in_casual(true)),
+            (id(3), out_of_cs2()),
+            (id(4), in_casual(false)),
+        ]),
+    });
+    let snapshot = test.snapshot();
+    assert_eq!(snapshot.friends.len(), 1, "out of casual, or a fake friend");
+    let row = &snapshot.friends[0];
+    assert_eq!(row.steam_id, id(2).to_string());
+    assert!(row.free && row.casual && !row.here);
+    assert_eq!(row.map.as_deref(), Some("Dust II"));
+    assert_eq!(row.score.as_deref(), Some("3 : 1"));
+    let fakes: Vec<(String, bool)> = snapshot
+        .fake_friends
+        .iter()
+        .map(|row| (row.steam_id.clone(), row.placeholder))
+        .collect();
+    assert_eq!(
+        fakes,
+        vec![(id(4).to_string(), false), (id(5).to_string(), true)]
+    );
+}
+
+// spec: 03 §2, 03 §16
+#[test]
+fn a_join_without_a_usable_credential_says_what_is_missing_and_offers_no_launch() {
+    let (mut test, _) = Test::new(settings(None, None, &[]), log_closed());
+    let effects = test.input(Input::Join(JoinRequest::Friend(id(2))));
+    assert_eq!(asks(&effects).len(), 0);
+    assert_eq!(test.snapshot().launch, None);
+    assert_eq!(notification_keys(&test), vec!["joinBlocked.credential"]);
+    let (mut test, _) = Test::new(
+        settings(Some(1), Some(&token(1, -1, 1)), &[2]),
+        log_closed(),
+    );
+    test.input(Input::Join(JoinRequest::Friend(id(2))));
+    assert_eq!(notification_keys(&test), vec!["joinBlocked.expired"]);
+}
+
+// spec: 03 §3, 05 §10.2
+#[test]
+fn with_cs2_closed_the_launch_is_offered_and_the_join_starts_at_its_menu() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_closed());
+    let effects = test.input(Input::Join(JoinRequest::Friend(id(2))));
+    assert_eq!(join_asks(&effects).len(), 0);
+    let launch = test.snapshot().launch.unwrap();
+    assert_eq!((launch.phase, launch.for_join), (LaunchPhase::Offer, true));
+    let effects = test.input(Input::Launch(LaunchButton::Launch));
+    assert_eq!(opened(&effects), vec!["steam://run/730/"]);
+    assert_eq!(
+        test.input(Input::Launch(LaunchButton::Launch))
+            .iter()
+            .filter(|effect| matches!(effect, Effect::Open(_)))
+            .count(),
+        0,
+        "pressed twice, one launch"
+    );
+    test.now = at(5_000);
+    let effects = test.input(Input::Gsi {
+        post: menu_post(1),
+        lines: vec![LogLine {
+            at: crate::steam_log::second_of(at(4_000)),
+            kind: LineKind::Cs2Started { pid: 8 },
+        }],
+    });
+    assert_eq!(join_asks(&effects).len(), 1, "the menu starts the join");
+    assert_eq!(test.snapshot().launch, None);
+}
+
+// spec: 03 §3
+#[test]
+fn closing_the_offer_starts_nothing_and_a_launch_that_never_reaches_the_menu_fails() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_closed());
+    test.input(Input::Join(JoinRequest::Friend(id(2))));
+    test.input(Input::Launch(LaunchButton::Close));
+    assert_eq!(test.snapshot().launch, None);
+    test.input(Input::OfferLaunch);
+    test.input(Input::Launch(LaunchButton::Launch));
+    let effects = test.run_until(crate::launch::LAUNCH_TIMEOUT_MS);
+    assert_eq!(join_asks(&effects).len(), 0);
+    assert_eq!(
+        test.snapshot().launch.map(|launch| launch.phase),
+        Some(LaunchPhase::Failed)
+    );
+}
+
+// spec: 03 §3, 05 §10.1
+#[test]
+fn with_cs2_open_by_the_log_the_join_starts_at_once() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_open());
+    let effects = test.input(Input::Join(JoinRequest::Friend(id(2))));
+    assert_eq!(join_asks(&effects).len(), 1);
+    assert_eq!(test.snapshot().joins[0].id, id(2).to_string());
+}
+
+// spec: 03 §3, 05 §10.1
+#[test]
+fn without_the_log_steam_is_asked_and_cannot_tell_starts_the_join() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), SteamLog::unusable());
+    let effects = test.input(Input::Join(JoinRequest::Friend(id(2))));
+    let (number, ids) = cs2_check(&effects);
+    assert_eq!(ids, vec![id(1)]);
+    let effects = test.input(Input::Presence {
+        request: PresenceRequest::Cs2Check(number),
+        answer: BTreeMap::new(),
+    });
+    assert_eq!(join_asks(&effects).len(), 1, "no answer is never a no");
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), SteamLog::unusable());
+    let effects = test.input(Input::Join(JoinRequest::Friend(id(2))));
+    let (number, _) = cs2_check(&effects);
+    test.input(Input::Presence {
+        request: PresenceRequest::Cs2Check(number),
+        answer: BTreeMap::from([(id(1), out_of_cs2())]),
+    });
+    assert_eq!(
+        test.snapshot().launch.map(|launch| launch.phase),
+        Some(LaunchPhase::Offer)
+    );
+}
+
+// spec: 03 §9
+#[test]
+fn a_key_steam_turns_down_ends_its_joins_and_says_so() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_open());
+    test.input(Input::Join(JoinRequest::Friend(id(2))));
+    test.input(Input::CredentialState {
+        secret: Secret::new(KEY),
+        turned_down: true,
+    });
+    assert_eq!(test.snapshot().joins.len(), 0);
+    assert_eq!(notification_keys(&test), vec!["joinStopped.keyRejected"]);
+    assert_eq!(test.snapshot().account.state, "turnedDown");
+}
+
+// spec: 02 FF-1, 02 FF-2
+#[test]
+fn a_fake_friend_is_added_once_never_the_user_and_polled_at_once() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), SteamLog::unusable());
+    test.input(Input::AddFakeFriend("123".to_owned()));
+    assert_eq!(
+        test.snapshot().fake_friend_error.map(|error| error.value),
+        Some("friends.invalidSteamId".to_owned())
+    );
+    test.input(Input::AddFakeFriend(id(1).to_string()));
+    assert_eq!(
+        test.snapshot().fake_friend_error.map(|error| error.value),
+        Some("friends.alreadyInList".to_owned())
+    );
+    let effects = test.input(Input::AddFakeFriend(format!(" {} ", id(5))));
+    assert_eq!(saves(&effects)[0].fake_friend_ids, vec![id(5)]);
+    assert_eq!(friend_rounds(&effects), 1);
+    assert_eq!(notification_keys(&test), vec!["friends.fakeFriendAdded"]);
+    assert_eq!(test.snapshot().fake_friend_error, None);
+    test.input(Input::AddFakeFriend(id(5).to_string()));
+    assert_eq!(
+        test.snapshot().fake_friend_error.map(|error| error.value),
+        Some("friends.alreadyInList".to_owned())
+    );
+}
+
+// spec: 02 FF-8
+#[test]
+fn removing_a_fake_friend_cancels_its_join_and_drops_its_row_at_once() {
+    let mut saved = settings(Some(1), Some(KEY), &[2]);
+    saved.fake_friend_ids = vec![id(5)];
+    let (mut test, _) = Test::new(saved, log_open());
+    test.input(Input::Join(JoinRequest::Friend(id(5))));
+    let effects = test.input(Input::RemoveFakeFriend(id(5)));
+    assert_eq!(saves(&effects)[0].fake_friend_ids.len(), 0);
+    let snapshot = test.snapshot();
+    assert_eq!(snapshot.joins.len(), 0);
+    assert_eq!(snapshot.fake_friends.len(), 0);
+}
+
+// spec: 07 T2, 02 AR-9
+#[test]
+fn the_tutorial_stops_the_refresh_and_is_remembered_once_it_ends() {
+    let mut saved = settings(Some(1), Some(KEY), &[2]);
+    saved.tutorial_done = false;
+    let (mut test, _) = Test::new(saved, SteamLog::unusable());
+    assert!(!test.snapshot().tutorial_done);
+    test.input(Input::Tutorial(true));
+    assert_eq!(friend_rounds(&test.run_until(10_000)), 0);
+    let effects = test.input(Input::Tutorial(false));
+    assert!(saves(&effects)[0].tutorial_done);
+    assert_eq!(
+        friend_rounds(&effects),
+        1,
+        "the refresh starts again at once"
+    );
+    assert!(test.snapshot().tutorial_done);
+}
+
+// spec: 02 LD-6, 02 AP-2, 02 LD-7, 02 NT-6
+#[test]
+fn a_load_saves_the_account_and_its_list_and_a_closed_list_warns_about_privacy() {
+    let (mut test, _) = Test::new(settings(None, None, &[]), SteamLog::unusable());
+    test.input(Input::TokenInput(KEY.to_owned()));
+    test.input(Input::SteamIdInput(id(1).to_string()));
+    let effects = test.input(Input::Load);
+    let Some(Effect::ReadOwnFriends { load, credentials }) = effects
+        .iter()
+        .find(|effect| matches!(effect, Effect::ReadOwnFriends { .. }))
+        .cloned()
+    else {
+        panic!("a load");
+    };
+    assert_eq!(credentials.user, id(1));
+    assert!(test.snapshot().account.loading);
+    let effects = test.input(Input::OwnFriends {
+        load,
+        result: Err(SteamError::PrivateFriendsList),
+    });
+    assert_eq!(saves(&effects).len(), 0);
+    let notification = test.snapshot().notification.unwrap();
+    assert_eq!(notification.kind, NotificationKind::Privacy);
+    assert_eq!(notification.params.get("steamId"), Some(&id(1).to_string()));
+    let effects = test.input(Input::Load);
+    let Some(Effect::ReadOwnFriends { load, .. }) = effects
+        .iter()
+        .find(|effect| matches!(effect, Effect::ReadOwnFriends { .. }))
+        .cloned()
+    else {
+        panic!("a load");
+    };
+    let effects = test.input(Input::OwnFriends {
+        load,
+        result: Ok(vec![id(2), id(3)]),
+    });
+    let saved = saves(&effects)[0];
+    assert_eq!(saved.steam_id, Some(id(1)));
+    assert_eq!(saved.friends_ids, vec![id(2), id(3)]);
+    assert_eq!(friend_rounds(&effects), 1);
+    assert_eq!(test.snapshot().account.panel, "working");
+    assert_eq!(test.snapshot().notification, None);
+}
+
+// spec: 02 §2, 07 §8
+#[test]
+fn the_snapshot_never_carries_the_token_or_the_key() {
+    let mut saved = settings(Some(1), Some(&token(1, 10 * HOUR, 1)), &[2]);
+    saved.fof_api_key = Some(Secret::new(KEY));
+    let (mut test, _) = Test::new(saved, SteamLog::unusable());
+    test.input(Input::TokenInput(token(1, 20 * HOUR, 2)));
+    let json = serde_json::to_string(&test.snapshot()).unwrap();
+    for secret in [
+        token(1, 10 * HOUR, 1),
+        token(1, 20 * HOUR, 2),
+        KEY.to_owned(),
+    ] {
+        assert!(!json.contains(&secret));
+    }
+    assert!(json.contains(r#""kind":"token""#), "{json}");
+}
+
+// spec: 04 §6.1
+#[test]
+fn an_open_maps_tab_polls_while_the_window_is_in_sight() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_closed());
+    let maps = |effects: &[Effect]| {
+        asks(effects)
+            .iter()
+            .filter(|(request, _)| matches!(request, PresenceRequest::Maps(_)))
+            .count()
+    };
+    assert_eq!(maps(&test.input(Input::SetView(View::Maps))), 1);
+    test.input(Input::Minimized(true));
+    assert_eq!(maps(&test.run_until(120_000)), 0, "minimized");
+    test.input(Input::Minimized(false));
+    test.input(Input::Focused(false));
+    assert_eq!(
+        maps(&test.run_until(240_000)),
+        0,
+        "left for another program with CS2 closed"
+    );
+}
+
+// spec: 03 §11
+#[test]
+fn every_running_join_is_in_the_bar_and_an_id_reads_back() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2, 3]), log_open());
+    test.input(Input::Join(JoinRequest::Friend(id(2))));
+    test.input(Input::Join(JoinRequest::Map("de_dust2".to_owned())));
+    let joins = test.snapshot().joins;
+    assert_eq!(
+        joins.iter().map(|join| join.kind).collect::<Vec<_>>(),
+        vec!["friend", "map"]
+    );
+    assert_eq!(joins[1].name.as_deref(), Some("Dust II"));
+    for join in &joins {
+        let id = parse_join_id(&join.id).unwrap();
+        test.input(Input::Cancel(id));
+    }
+    assert_eq!(test.snapshot().joins.len(), 0);
+}
