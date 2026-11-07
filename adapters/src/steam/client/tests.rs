@@ -56,16 +56,6 @@ impl Asked {
         self.answer(accounts_of(&ids));
     }
 
-    /// Answers a summaries request with a name for every id asked, as a key's answer.
-    fn answer_summaries(self) {
-        let players: Vec<Value> = self
-            .ids()
-            .iter()
-            .map(|id| json!({ "steamid": id.to_string(), "personaname": format!("p{id}") }))
-            .collect();
-        self.answer(json_answer(&json!({ "response": { "players": players } })));
-    }
-
     /// The ids the request asks about, as `steamids[N]` or as one comma-separated list.
     fn ids(&self) -> Vec<SteamId64> {
         let query = self.url.split_once('?').map_or("", |(_, query)| query);
@@ -381,26 +371,21 @@ async fn steam_turning_a_credential_down_is_told_once_and_an_answer_takes_it_bac
 
 // spec: 06 §8, 02 RJ-2
 #[tokio::test(start_paused = true)]
-async fn summaries_mark_a_credential_and_friends_lists_and_vanity_links_never_do() {
+async fn friends_lists_and_vanity_names_never_mark_a_credential() {
     let mut h = harness();
     let client = h.client.clone();
     let lists = tokio::spawn(async move {
         let own = client.own_friends(&key(), id(0)).await;
         let others = client.friends_of(&Secret::new(KEY), id(1)).await;
-        let vanity = client.resolve_vanity(&key(), "name").await;
+        let vanity = client.resolve_vanity(&Secret::new(KEY), "name").await;
         (own.is_err(), others.is_err(), vanity.is_err())
     });
-    for _ in 0..3 {
-        h.next().await.answer(status(401));
+    for code in [401, 401, 403] {
+        h.next().await.answer(status(code));
     }
     assert_eq!(lists.await.unwrap(), (true, true, true));
     assert!(!h.client.is_turned_down(&key()));
-
-    let client = h.client.clone();
-    let summaries = tokio::spawn(async move { client.summaries(&key(), &[id(1)]).await });
-    h.next().await.answer(status(403));
-    assert_eq!(summaries.await.unwrap(), BTreeMap::new());
-    assert!(h.client.is_turned_down(&key()));
+    assert!(h.changes.lock().unwrap().is_empty());
 }
 
 // spec: 06 §1.3, 06 §3.2
@@ -501,61 +486,6 @@ async fn someone_elses_list_is_read_with_the_key_and_a_closed_list_is_told_from_
     }
 }
 
-// spec: 06 §3.4
-#[tokio::test(start_paused = true)]
-async fn summaries_go_to_the_endpoint_of_the_credential_100_ids_at_a_time() {
-    let mut h = harness();
-    let client = h.client.clone();
-    let by_key = tokio::spawn(async move { client.summaries(&key(), &ids(0..150)).await });
-    let first = h.next().await;
-    assert!(
-        first.url.starts_with(&format!(
-            "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/\
-             ?key={KEY}&steamids={}%2C{}%2C",
-            id(0),
-            id(1)
-        )),
-        "{}",
-        first.url
-    );
-    assert_eq!(first.ids(), ids(0..100));
-    first.answer_summaries();
-    let second = h.next().await;
-    assert_eq!(second.ids(), ids(100..150));
-    second.answer_summaries();
-    assert_eq!(by_key.await.unwrap().len(), 150);
-
-    let client = h.client.clone();
-    let by_token = tokio::spawn(async move { client.summaries(&token(), &[id(1)]).await });
-    let asked = h.next().await;
-    assert_eq!(
-        asked.url,
-        format!(
-            "https://api.steampowered.com/ISteamUserOAuth/GetUserSummaries/v1/\
-             ?access_token={TOKEN}&steamids={}",
-            id(1)
-        )
-    );
-    asked.answer(json_answer(
-        &json!({ "players": [{ "steamid": id(1).to_string(), "personaname": "One" }] }),
-    ));
-    assert_eq!(by_token.await.unwrap()[&id(1)].persona_name, "One");
-}
-
-// spec: 06 §7.2, 06 §9
-#[tokio::test(start_paused = true)]
-async fn a_failed_summaries_request_is_skipped_and_steam_out_of_reach_ends_the_call() {
-    let mut h = harness();
-    let client = h.client.clone();
-    let call = tokio::spawn(async move { client.summaries(&key(), &ids(0..350)).await });
-    h.next().await.answer(status(500));
-    h.next().await.answer_summaries();
-    h.next().await.answer(Err(NoAnswer::Unreachable));
-    let found = call.await.unwrap();
-    assert_eq!(found.keys().copied().collect::<Vec<_>>(), ids(100..200));
-    assert!(h.nothing_more_sent().await);
-}
-
 // spec: 06 §3.5, 06 §12
 #[tokio::test(start_paused = true)]
 async fn a_vanity_name_resolves_to_an_account_or_no_match_and_a_failure_is_an_error() {
@@ -574,7 +504,10 @@ async fn a_vanity_name_resolves_to_an_account_or_no_match_and_a_failure_is_an_er
         (json_answer(&json!({})), Err(SteamError::Unreadable)),
     ] {
         let client = h.client.clone();
-        let call = tokio::spawn(async move { client.resolve_vanity(&key(), "a name&x=1").await });
+        let call =
+            tokio::spawn(
+                async move { client.resolve_vanity(&Secret::new(KEY), "a name&x=1").await },
+            );
         let asked = h.next().await;
         assert_eq!(
             asked.url,

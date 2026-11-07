@@ -35,8 +35,9 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - Tests: log lines (a reused PID, Steam restarting, an exit and a start in one look, GSI contradicting the log), GSI payloads, freshness, the cfg's exact text, the endpoint's answers and its fallback port.
 4. **Join engine** (03), with the replay tests.
    - The attempt as a state machine in the order of 03 §4.2; the token rule; the user's own arrival from Steam's log and its self-check; the budgets for "no answer" and "target missing"; protected matches; the check of CS2 right before each connect; the journal in 0.9.7's record shapes, with a format version added.
-   - The incident of 2026-11-07 (03 §4.6): no connect while CS2 is closing, and an attempt ends with the CS2 it worked with. The signal for "closing" is GSI's overdue heartbeat, and Steam's own `Running` flags if the owner's next session shows them changing before CS2's process ends.
-   - Tests: every loop case of the 0.9.7 catalogue; both replay suites, the 2 inline recordings and the 6 of the fixture, with the same outcomes and exactly the same connects; a recording of the incident.
+   - An attempt ends with the CS2 it worked with, told apart by the PIDs in Steam's log (03 §4.6).
+   - The relaunch of 2026-11-07 (03 §4.6) waits, by the owner's word on 2026-11-07: the engine keeps 0.9.7's check before a connect, and how to hold a connect while CS2 is closing is decided later. The incident's recording is kept as a fixture for that decision.
+   - Tests: every loop case of the 0.9.7 catalogue; both replay suites, the 2 inline recordings and the 6 of the fixture, with the same outcomes and exactly the same connects.
    - Decisions here (03 §16): whether used tokens survive the daily token renewal of the same account; whether credentials are checked before the launch offer; whether the loop stops at once for a turned-down credential; whether the join bar lists every attempt.
 5. **Map finder, keeper and coplay candidates** (04, 08).
    - Sources and round order, caps and TTLs, the pool rule, servers, Prime and "Prime only", the friend check, lists read only on a click, the keeper and its polling needs, the store.
@@ -63,4 +64,4 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
 
 ## In-game checks along the way
 
-After steps 3 to 5, when the owner plays: the token rule and the user's own arrival; `cs2-closed`, the incident's case included; the team scores in casual GSI; when Steam writes the coplay file.
+After steps 3 to 5, when the owner plays: the token rule and the user's own arrival; `cs2-closed`; the team scores in casual GSI; when Steam writes the coplay file.

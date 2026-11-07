@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
+use super::avatar::Avatar;
 use super::rich_presence::{Connect, RichPresence};
 use crate::steam_id::SteamId64;
 
@@ -92,6 +93,8 @@ pub fn is_match_over(score: &str) -> bool {
 pub struct Account {
     /// `public_data.persona_name`, empty when missing.
     pub persona_name: String,
+    /// `public_data.sha_digest_avatar`: the picture, none when Steam gave no readable digest.
+    pub avatar: Option<Avatar>,
     /// `private_data.game_id`.
     pub game_id: Option<String>,
     /// `private_data.rich_presence_kv`.
@@ -110,6 +113,7 @@ impl Account {
         let text = |value: &Value| value.as_str().map(str::to_owned);
         Self {
             persona_name: text(&public["persona_name"]).unwrap_or_default(),
+            avatar: public["sha_digest_avatar"].as_str().and_then(Avatar::parse),
             game_id: text(&private["game_id"]),
             rich_presence: RichPresence::parse(
                 private["rich_presence_kv"].as_str().unwrap_or_default(),
@@ -138,6 +142,8 @@ pub struct OfflineGame {
 pub struct Presence {
     /// The persona name, empty when unknown.
     pub persona_name: String,
+    /// The picture, when Steam gave one.
+    pub avatar: Option<Avatar>,
     /// In CS2: the game id is 730.
     pub in_cs2: bool,
     /// In a running casual match: something there to join.
@@ -195,6 +201,7 @@ impl Presence {
         let in_game = |value: Option<&str>| value.filter(|_| in_cs2).map(str::to_owned);
         Self {
             persona_name: account.persona_name.clone(),
+            avatar: account.avatar,
             in_cs2,
             in_supported_mode,
             in_protected_match,
@@ -528,6 +535,26 @@ mod tests {
         assert_eq!(answer.len(), 2);
         assert_eq!(answer[&id(1)].as_ref().unwrap().persona_name, "one");
         assert_eq!(answer[&id(2)], None);
+    }
+
+    // spec: 06 §9, 06 §10.1
+    #[test]
+    fn the_name_and_the_picture_come_with_the_account() {
+        use super::super::avatar::AvatarSize;
+        let digest = "AQIDBAUGBwgJCgsMDQ4PEBESExQ=";
+        let body = json!({ "response": { "accounts": [
+            { "public_data": { "steamid": id(1).to_string(), "persona_name": "one",
+                               "sha_digest_avatar": digest } },
+            { "public_data": { "steamid": id(2).to_string(), "sha_digest_avatar": "broken" } },
+        ] } });
+        let answer = read_answer(&body, &[id(1), id(2)]).unwrap();
+        let one = Presence::of(answer[&id(1)].as_ref().unwrap());
+        assert_eq!(one.persona_name, "one");
+        assert_eq!(
+            one.avatar.unwrap().url(AvatarSize::Medium),
+            "https://avatars.steamstatic.com/0102030405060708090a0b0c0d0e0f1011121314_medium.jpg"
+        );
+        assert_eq!(answer[&id(2)].as_ref().unwrap().avatar, None);
     }
 
     // spec: 06 §5.1, 06 §12

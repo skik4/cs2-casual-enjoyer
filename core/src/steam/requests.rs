@@ -7,8 +7,9 @@ pub use crate::credential::CredentialKind;
 use crate::credential::Secret;
 use crate::steam_id::SteamId64;
 
-/// The most ids one presence or summaries request carries. 101 to 200 ids got an empty
-/// answer, 250 or more HTTP 400 (measured 2026-10-30, 06 §4).
+/// The most ids one presence request carries. 101 to 200 ids got an empty answer, 250 or
+/// more HTTP 400 (measured 2026-10-30); 101 and 150 ids got HTTP 200 with an empty
+/// `response` (measured 2026-11-07, 06 §4).
 pub const MAX_IDS_PER_REQUEST: usize = 100;
 
 /// The methods the app calls (06 §3).
@@ -20,18 +21,18 @@ pub enum Method {
     OwnFriendsList,
     /// Someone else's friends list, with a key.
     OthersFriendsList,
-    /// Names and avatars: `GetPlayerSummaries` for a key, `GetUserSummaries` for a token.
-    PlayerSummaries,
-    /// A custom profile name to an id.
+    /// A custom profile name to an id, with a key: Steam answers a token 400 (measured
+    /// 2026-11-07).
     ResolveVanityUrl,
 }
 
 impl Method {
-    /// Methods any working token or key may call, so that a 401 or 403 there means Steam
-    /// turned the credential itself down, not that a profile is private (06 §8).
+    /// Whether any working token or key may call the method, so that a 401 or 403 there
+    /// means Steam turned the credential itself down, not that a profile is private (06 §8).
+    /// 1.0 calls no summaries method, so `GetPlayerLinkDetails` is the one left.
     #[must_use]
     pub const fn checks_credential(self) -> bool {
-        matches!(self, Self::PlayerLinkDetails | Self::PlayerSummaries)
+        matches!(self, Self::PlayerLinkDetails)
     }
 }
 
@@ -141,17 +142,27 @@ mod tests {
     #[test]
     fn each_status_reads_as_its_error() {
         use CredentialKind::{Key, Token};
-        use Method::{OthersFriendsList, OwnFriendsList, PlayerSummaries};
+        use Method::{OthersFriendsList, OwnFriendsList, PlayerLinkDetails};
         for (status, method, kind, expected) in [
-            (200, PlayerSummaries, Key, None),
-            (401, PlayerSummaries, Token, Some(SteamError::TokenRejected)),
-            (403, PlayerSummaries, Token, Some(SteamError::TokenRejected)),
-            (403, PlayerSummaries, Key, Some(SteamError::KeyRejected)),
-            (429, PlayerSummaries, Key, Some(SteamError::RateLimited)),
-            (503, PlayerSummaries, Token, Some(SteamError::Unavailable)),
+            (200, PlayerLinkDetails, Key, None),
+            (
+                401,
+                PlayerLinkDetails,
+                Token,
+                Some(SteamError::TokenRejected),
+            ),
+            (
+                403,
+                PlayerLinkDetails,
+                Token,
+                Some(SteamError::TokenRejected),
+            ),
+            (403, PlayerLinkDetails, Key, Some(SteamError::KeyRejected)),
+            (429, PlayerLinkDetails, Key, Some(SteamError::RateLimited)),
+            (503, PlayerLinkDetails, Token, Some(SteamError::Unavailable)),
             (
                 404,
-                PlayerSummaries,
+                PlayerLinkDetails,
                 Key,
                 Some(SteamError::Other { status: 404 }),
             ),
@@ -220,7 +231,7 @@ mod tests {
             !state.on_answer(Method::PlayerLinkDetails, &token, 403),
             "no change"
         );
-        assert!(state.on_answer(Method::PlayerSummaries, &token, 200));
+        assert!(state.on_answer(Method::PlayerLinkDetails, &token, 200));
         assert!(!state.is_rejected(&token));
     }
 

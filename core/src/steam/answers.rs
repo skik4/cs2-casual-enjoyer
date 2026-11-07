@@ -1,7 +1,7 @@
-//! What the friends-list, summaries and vanity methods answer (06 §3.2 to §3.5). What
+//! What the friends-list and vanity methods answer (06 §3.2, §3.3, §3.5). What
 //! `GetPlayerLinkDetails` answers is read in [`super::presence`].
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 
 use serde_json::Value;
 
@@ -51,52 +51,6 @@ fn id_of(value: &Value) -> Option<SteamId64> {
         Value::Number(number) => SteamId64::parse(&number.as_u64()?.to_string()),
         _ => None,
     }
-}
-
-/// A player's name and pictures, as the summaries methods give them (06 §3.4).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Summary {
-    /// `personaname`, "" when missing.
-    pub persona_name: String,
-    /// `avatar`, the 32-pixel picture.
-    pub avatar: Option<String>,
-    /// `avatarmedium`, the 64-pixel picture.
-    pub avatar_medium: Option<String>,
-    /// `avatarfull`, the largest picture.
-    pub avatar_full: Option<String>,
-}
-
-/// The players a summaries answer names, by id (06 §3.4).
-///
-/// A token's `ISteamUserOAuth/GetUserSummaries` puts `players[]` at the top, a key's
-/// `ISteamUser/GetPlayerSummaries` under `response`. An answer of neither shape tells
-/// nothing about anybody, so it is none rather than an empty list.
-#[must_use]
-pub fn summaries(body: &Value) -> Option<BTreeMap<SteamId64, Summary>> {
-    let players = body["players"]
-        .as_array()
-        .or_else(|| body["response"]["players"].as_array())?;
-    Some(
-        players
-            .iter()
-            .filter_map(|player| {
-                let id = id_of(&player["steamid"])?;
-                let text = |key: &str| {
-                    player[key]
-                        .as_str()
-                        .filter(|value| !value.is_empty())
-                        .map(str::to_owned)
-                };
-                let summary = Summary {
-                    persona_name: text("personaname").unwrap_or_default(),
-                    avatar: text("avatar"),
-                    avatar_medium: text("avatarmedium"),
-                    avatar_full: text("avatarfull"),
-                };
-                Some((id, summary))
-            })
-            .collect(),
-    )
 }
 
 /// What a custom profile name resolves to (06 §3.5).
@@ -166,40 +120,6 @@ mod tests {
         assert_eq!(friend_ids(&token_shaped, CredentialKind::Key), vec![]);
         assert_eq!(friend_ids(&json!({}), CredentialKind::Token), vec![]);
         assert_eq!(friend_ids(&json!([]), CredentialKind::Key), vec![]);
-    }
-
-    // spec: 06 §3.4
-    #[test]
-    fn summaries_come_in_two_shapes() {
-        let player = json!({
-            "steamid": text(1),
-            "personaname": "Player",
-            "avatar": "https://avatars.steamstatic.com/a.jpg",
-            "avatarmedium": "https://avatars.steamstatic.com/a_medium.jpg",
-            "avatarfull": "",
-        });
-        let expected = BTreeMap::from([(
-            id(1),
-            Summary {
-                persona_name: "Player".to_owned(),
-                avatar: Some("https://avatars.steamstatic.com/a.jpg".to_owned()),
-                avatar_medium: Some("https://avatars.steamstatic.com/a_medium.jpg".to_owned()),
-                avatar_full: None,
-            },
-        )]);
-        assert_eq!(
-            summaries(&json!({ "players": [player.clone()] })),
-            Some(expected.clone())
-        );
-        assert_eq!(
-            summaries(&json!({ "response": { "players": [player] } })),
-            Some(expected)
-        );
-        assert_eq!(
-            summaries(&json!({ "players": [{ "personaname": "no id" }] })),
-            Some(BTreeMap::new())
-        );
-        assert_eq!(summaries(&json!({ "response": {} })), None);
     }
 
     // spec: 06 §3.5

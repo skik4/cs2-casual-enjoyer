@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
 use casual_core::credential::{Credential, CredentialKind, Secret};
-use casual_core::steam::answers::{self, Summary, Vanity};
+use casual_core::steam::answers::{self, Vanity};
 use casual_core::steam::presence::{self, Account};
 use casual_core::steam::requests::{
     self, CredentialState, MAX_IDS_PER_REQUEST, Method, SteamError,
@@ -232,65 +232,23 @@ impl<T: Transport> SteamClient<T> {
         Ok(answers::friend_ids(&body, CredentialKind::Key))
     }
 
-    /// Names and pictures for `ids`, in requests of at most 100 ids, one after the other
-    /// (06 §3.4). A key reads `ISteamUser/GetPlayerSummaries`, a token
-    /// `ISteamUserOAuth/GetUserSummaries`.
-    ///
-    /// A request Steam answers with an error is skipped and the next one still goes; once
-    /// Steam cannot be reached, the rest is not sent. Ids without a summary are absent:
-    /// pictures are cosmetic, and the caller asks again later (06 §7.2, §9).
-    pub async fn summaries(
-        &self,
-        credential: &Credential,
-        ids: &[SteamId64],
-    ) -> BTreeMap<SteamId64, Summary> {
-        let endpoint = match credential.kind() {
-            CredentialKind::Key => "/ISteamUser/GetPlayerSummaries/v2/",
-            CredentialKind::Token => "/ISteamUserOAuth/GetUserSummaries/v1/",
-        };
-        let mut found = BTreeMap::new();
-        for chunk in requests::requests(ids) {
-            let list = chunk
-                .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-                .join(",");
-            let url = url(endpoint, credential, &[("steamids", &list)]);
-            match self
-                .call(Method::PlayerSummaries, credential, &url, chunk.len())
-                .await
-            {
-                Ok(body) => found.extend(
-                    answers::summaries(&body)
-                        .unwrap_or_default()
-                        .into_iter()
-                        .filter(|(id, _)| chunk.contains(id)),
-                ),
-                Err(SteamError::Network | SteamError::Unreadable) => break,
-                Err(_) => {}
-            }
-        }
-        found
-    }
-
-    /// The account a custom profile name belongs to (06 §3.5).
+    /// The account a custom profile name belongs to, read with a Web API key: Steam answers
+    /// a token 400 here (measured 2026-11-07, 06 §3.5). With a token the account needs no
+    /// name: the token names it (06 §1.1).
     ///
     /// # Errors
     ///
     /// What went wrong, so that "no such profile" is told from "Steam could not be asked"
     /// (06 §12).
-    pub async fn resolve_vanity(
-        &self,
-        credential: &Credential,
-        name: &str,
-    ) -> Result<Vanity, SteamError> {
+    pub async fn resolve_vanity(&self, key: &Secret, name: &str) -> Result<Vanity, SteamError> {
+        let credential = Credential::Key(key.clone());
         let url = url(
             "/ISteamUser/ResolveVanityURL/v1/",
-            credential,
+            &credential,
             &[("vanityurl", name)],
         );
         let body = self
-            .call(Method::ResolveVanityUrl, credential, &url, 0)
+            .call(Method::ResolveVanityUrl, &credential, &url, 0)
             .await?;
         answers::vanity(&body).ok_or(SteamError::Unreadable)
     }

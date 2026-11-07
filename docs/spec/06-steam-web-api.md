@@ -55,6 +55,10 @@ From the note casual-map-finder-research:
 - **Other people's friends lists:** only the key can read them. The token gets HTTP 400 (**Measured 2026-10-25, again 2026-11-04**).
 - **Other key-only methods:** `ISteamUser/GetPlayerSummaries` and `GetPlayerBans` give the token HTTP 400 (**Measured 2026-11-04**). For a token the app calls `ISteamUserOAuth/GetUserSummaries` instead (3.4).
 - **Fake credentials:** Steam answers a made-up token with 401 and a made-up key with 403 on the friends list (**Measured 2026-11-03**, commit 65912da).
+- **Measured 2026-11-07**, with the owner's token, valid for 2.6 more hours:
+  - `ISteamUserOAuth/GetUserSummaries/v1` answers it: HTTP 200 with `players[]`.
+  - `ISteamUser/ResolveVanityURL` answers it with HTTP 400, for a name that exists and for one that does not, as the rest of `ISteamUser` does.
+  - `GetPlayerLinkDetails` gives every account its name and a digest of its picture (section 9).
 - **GetSupportedAPIList:**
   - The key sees 54 interfaces and 169 methods; without auth, or with the token, it is 27 and 63 (**Measured 2026-11-04**).
   - None of them names Prime or lists a server's players.
@@ -103,6 +107,7 @@ From the note casual-map-finder-research:
 - It is a credential-checked method (section 8).
 - **What it does not give:**
   - No server address or port for any server (**Measured 2026-11-04**).
+    - **Measured 2026-11-07:** the fields `game_server_ip_address` and `game_server_port` come with players on a server, but they were zero for all 7 players in CS2, all on anonymous servers. One player in another game had an address.
   - No sign of Prime: none was found among the account fields or rich presence keys of the 32 players in CS2 out of 2751 asked (**Measured 2026-11-04**).
 - **Timing (Measured 2026-10-25):**
   - For 22 ids it answers in about 0.3 s.
@@ -145,9 +150,9 @@ From the note casual-map-finder-research:
 - **Token:** `GET /ISteamUserOAuth/GetUserSummaries/v1/?access_token=...&steamids=...`. The code reads `players[]` at the top level (`api-config.js:30-37`, `steam-api-utils.js:94-110`; `steam-api-utils.test.js:48` "player summaries come in two shapes").
 - **Chunks:** 100 ids per request, comma-separated, sent one after the other (`steam-api-client.js:441-500`).
 - **Failures:** a chunk that fails with an HTTP error is skipped and the next one still goes. A network error ends the call with an error (7.2).
-  - **1.0:** a network error or an unreadable answer ends the call too, but the summaries found before it are kept rather than lost with the error. Ids without a summary are left out, and the caller asks again later (`SteamClient::summaries`).
 - It is credential-checked (section 8).
 - **Fields read:** `steamid`, `personaname`, `avatar`, `avatarmedium`, `avatarfull`.
+- **1.0:** not called. `GetPlayerLinkDetails` already gives every account its name and the digest its pictures are named by (section 9), so neither credential needs an endpoint of its own and no picture costs a request.
 - **Callers:**
   - avatars of friends in a casual match (section 9);
   - the account bar's name and picture, once per account per run (`src/ui/account-view.js:249-281`; `__tests__/account-view.test.js:209` "the Steam profile is asked for once per account, and not without one").
@@ -162,7 +167,8 @@ From the note casual-map-finder-research:
   - Without a credential the app first asks for one (`app-input-manager.js:92-96`).
 - **Failures:** the call allows failure and also catches every error, so any failure reads as "not resolved".
   - **1.0:** the answer is a match or "no match", and a failure is its error, so the user can tell "no such profile" from "Steam could not be asked" (section 12; `SteamClient::resolve_vanity`).
-- It is not credential-checked. Whether Steam accepts a token here is not recorded.
+- It is not credential-checked.
+- **Measured 2026-11-07:** Steam answers a token here with HTTP 400 (1.4), so with a token 0.9.7 could only read "not resolved". **1.0** resolves names with a key only (`SteamClient::resolve_vanity`). With a token no name needs resolving: the token names the account (1.1).
 
 ### 3.6 Methods the app does not use, and why
 
@@ -193,7 +199,7 @@ From the note casual-map-finder-research:
 - **Size:** a GetPlayerLinkDetails or summaries request carries at most 100 ids (`_MAX_IDS_PER_REQUEST = 100`, `steam-api-client.js:58-65`; `chunk`, `:32-44`).
 - **Measured 2026-10-30, GetPlayerLinkDetails:**
   - 100 ids per GET is the most it takes.
-  - 101 to 200 ids return an empty response.
+  - 101 to 200 ids return an empty response. **Measured 2026-11-07:** for 101 and for 150 ids that is HTTP 200 with `{"response": {}}`, no `accounts` at all.
   - 250 or more return HTTP 400.
 - **Earlier (commit 5a283f9, 2025-09-07):**
   - Before that commit, the whole friends list went out in one request.
@@ -339,7 +345,7 @@ Two more rules:
 ## 8. Credential state after a rejection
 
 - **What:** a process-wide set of the credentials Steam turned down (`src/steam/credential-state.js:4-86`).
-- **What turns a credential down:** a 401 or 403 from GetPlayerLinkDetails or GetPlayerSummaries, the `CREDENTIAL_CHECKED_METHODS` (`steam-api-client.js:13-20`, `:382-390`).
+- **What turns a credential down:** a 401 or 403 from GetPlayerLinkDetails or GetPlayerSummaries, the `CREDENTIAL_CHECKED_METHODS` (`steam-api-client.js:13-20`, `:382-390`). **1.0:** GetPlayerLinkDetails only, since 1.0 calls no summaries method (section 9).
   - Why only these two: "Methods any valid token or key may call: a 401 or 403 on one means Steam turned the credential itself down, not that a profile is private" (`:13-16`).
   - The friends-list methods and ResolveVanityURL are left out, because there a 401 can mean a private list.
 - **What takes it back:** any 2xx answer to those two methods made with that credential (`credential-state.js:32-40`; `steam-api-batching.test.js:123` "a 401 marks the credential turned down, and an answer takes it back").
@@ -364,6 +370,13 @@ Two more rules:
 ## 9. Avatars
 
 - **Source:** player summaries (3.4).
+- **1.0: from the presence answer, with no summaries** (`core/src/steam/avatar.rs`):
+  - `GetPlayerLinkDetails` gives every account `public_data.sha_digest_avatar`, the SHA-1 of its picture in base64.
+  - The picture is `https://avatars.steamstatic.com/<digest in hex>.jpg`, with `_medium` or `_full` before `.jpg` for the 64-pixel and the largest one.
+  - A digest of zero bytes is Steam's default picture, `fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb`.
+  - **Measured 2026-11-07** over 100 accounts, with the token: the summaries named exactly these files for 96 of them, and the default picture for the other 4, whose digest was zero bytes. `persona_name` equalled the summaries' `personaname` for all 100.
+  - So names and pictures come with every presence answer: no request, no cache, and a new picture shows at the next round. The account bar takes them from the user's own presence. Which size each view shows is the UI's to decide (step 6).
+  - The rest of this section describes 0.9.7.
 - **Who gets one:** only friends and fake friends in a casual match. The code fetches avatars "only for supported players" (`steam-api-response-processor.js:134-147`).
 - **Cache:** avatars are kept by SteamID for the whole run, so summaries are asked only for players whose avatar is not known yet (`steam-api-client.js:91-96`, `:678-686`; `steam-api-utils.test.js:72` "filterMissingAvatars leaves out cached ones").
   - Before commit 5a283f9 (2025-09-07) avatars were fetched again every 3 s.
@@ -699,6 +712,7 @@ These figures are derived from the constants. Nobody has measured the total.
 - **Credential checks cover the wrong methods.**
   - They include GetPlayerSummaries, whose token endpoint has never been checked (see the open questions).
   - They leave out reads of other people's lists, so a wrong friends-list key is never marked, and every read pays one request per list.
+  - **1.0:** GetPlayerLinkDetails only (section 8). A list read with a wrong key comes back as `KEY_REJECTED`, apart from a closed list (3.3), so the map finder can stop reading lists with it (04).
 - **Some pollers ignore the credential state:** the join loop, the seed check and the launch wait (`join-manager.js:486-516`, `map-finder.js:317-349`, `cs2-manager.js:77-134`).
   - A running join with a turned-down credential spends up to 60 s of failing polls, up to about 300 requests, before "no-answer".
   - Commit d31a083 left the join loop with its own budget on purpose; the rewrite should decide this explicitly.
@@ -717,6 +731,7 @@ These figures are derived from the constants. Nobody has measured the total.
   - Rows and the bar choose sizes differently, and rows prefer the 32-pixel `avatar` over the 64-pixel `avatarmedium` (`steam-api-utils.js:117-124`, `account-view.js:272-273`, `friends-renderer.js:198-199`).
   - The avatar cache never expires or shrinks.
   - A player whose summary keeps failing is asked about again every 3 s.
+  - **1.0:** pictures come with presence (section 9), so there is no cache and no summary to fail.
 - **Logging volume does not match its own rule.**
   - Request lines were moved to debug because of the IPC cost (`api-logger.js:21-27`), yet every friends round logs five or six lines at info (`steam-api-response-processor.js:120-141`, `:428-454`, `:528-531`; `app-friends-manager.js:145-148`).
   - The CS2 check logs at info on every call, and logs the whole raw answer at debug (`steam-api-response-processor.js:287-306`, `:339-382`).
@@ -740,11 +755,12 @@ These figures are derived from the constants. Nobody has measured the total.
 - Does `ISteamUserOAuth/GetUserSummaries/v1` answer today's JWT token, and if not, with what status?
   - It is a credential-checked method, so a 401 or 403 there would pause all background polling for a token that works.
   - Nothing dated is recorded about it. The token cannot read `ISteamUser/GetPlayerSummaries`, which answers it with 400 (2026-11-04).
-- Does ResolveVanityURL accept a token?
-- What status does Steam give an expired token, as opposed to a made-up one, on GetPlayerLinkDetails? The code assumes 401 or 403. The only dated check is a made-up token on the friends list (401, 2026-11-03).
+  - **Answered 2026-11-07:** it does, with HTTP 200 (1.4). 1.0 calls no summaries method anyway (section 9).
+- Does ResolveVanityURL accept a token? **Answered 2026-11-07:** no, it answers HTTP 400 (3.5).
+- What status does Steam give an expired token, as opposed to a made-up one, on GetPlayerLinkDetails? The code assumes 401 or 403. The only dated check is a made-up token on the friends list (401, 2026-11-03). Still open: the token at hand on 2026-11-07 had not expired.
 - Does the token have a daily limit, or a 429 at some rate? Neither is recorded.
-- Is the "empty response" to 101 to 200 ids an HTTP 200 without accounts? If so, the code would read it as "no account" for every id.
-- Does GetPlayerLinkDetails' public data carry an avatar hash? Unverified: Steam's protobuf definitions name a `sha_digest_avatar` field there. If it is filled, avatars would need no summaries request at all.
+- Is the "empty response" to 101 to 200 ids an HTTP 200 without accounts? If so, the code would read it as "no account" for every id. **Answered 2026-11-07:** yes (section 4). 0.9.7 never sends more than 100 ids, and 1.0 reads such an answer as no answer.
+- Does GetPlayerLinkDetails' public data carry an avatar hash? Unverified: Steam's protobuf definitions name a `sha_digest_avatar` field there. If it is filled, avatars would need no summaries request at all. **Answered 2026-11-07:** it does, for every account, and 1.0 builds pictures from it (section 9).
 - Does `game:state` take values other than `game` and `lobby`, for instance while loading? None is recorded. The code takes any other value that is present as a running match.
 - What string does Steam give for deathmatch's `game:mode`? It was never seen.
 - Will Steam list anonymous servers' addresses again? On 2026-11-04 it gave 0 of 97. The app does not need them, by the user's decision of 2026-10-30.
