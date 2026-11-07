@@ -164,6 +164,21 @@ describe("the page", () => {
     ).toBe(false);
   });
 
+  // spec: 03 §3, 07 I2
+  it("re-renders the launch overlay in the new language, with the overlay up (PR #16 item 4)", () => {
+    shell.push(snapshot({ launch: { phase: "launching", forJoin: true } }));
+    expect(document.querySelector(".cs2-launch-title")?.textContent).toBe(
+      "Launching CS2..."
+    );
+    document.querySelector<HTMLElement>("#language-btn")?.click();
+    expect(document.querySelector(".cs2-launch-title")?.textContent).toBe(
+      "Запуск CS2..."
+    );
+    expect(document.querySelector("[data-action=launch]")?.textContent).toBe(
+      "Запуск..."
+    );
+  });
+
   // spec: 03 §3
   it("shows the launch overlay the core asks for, and its buttons answer it", () => {
     shell.push(snapshot({ launch: { phase: "offer", forJoin: true } }));
