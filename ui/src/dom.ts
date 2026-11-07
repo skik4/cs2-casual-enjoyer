@@ -50,3 +50,8 @@ export function byId<T extends HTMLElement = HTMLElement>(id: string): T {
 export function show(element: HTMLElement, visible: boolean): void {
   element.classList.toggle("hidden", !visible);
 }
+
+/** Sets a text only when it differs, so an element drawn again keeps its text node. */
+export function setText(element: Element | null, text: string): void {
+  if (element && element.textContent !== text) element.textContent = text;
+}

@@ -330,7 +330,8 @@ Rules (`gsi-manager.js:205-224, 261-268`):
   - it is a button in the Tab order. The other states are plain text, out of the Tab order, and ignore clicks and keys;
   - Enter acts on key down, without auto-repeat, and Space on key up, as on a real button. Neither key goes on to the page: Space would scroll it, and Enter would press the Launch button the offer moves the keyboard to;
   - a press checks the state again first, since CS2 may have posted since the last drawing;
-  - while the offer asks whether CS2 runs, the status reads as busy (`aria-busy`, a progress cursor).
+  - while the offer asks whether CS2 runs, the status reads as busy (`aria-busy`, a progress cursor);
+  - **1.0, by the owner's word of 2026-11-08:** it looks like clickable text, as the version at the footer's other end does: brighter and underlined under the pointer, with no shade or frame of a button. The first 1.0 build drew it as a button.
 - The dot's colour follows the state: green connected, grey waiting, yellow something the user can fix, red GSI off (`css/gsi-status.css:23-39`). The palette is Steam's ([07](07-ui-shell-security-and-updates.md)).
 
 Why:

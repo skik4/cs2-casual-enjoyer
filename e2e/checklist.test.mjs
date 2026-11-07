@@ -81,20 +81,32 @@ function token() {
   return `eyJhbGciOiJub25lIn0.${payload}.c2lnbmF0dXJl`;
 }
 
+/** Rich presence in the shape Steam sends it: one `"rp"` block of KeyValues text (06 §10.2). */
+const kv = (pairs) =>
+  `"rp"\n{\n${Object.entries(pairs)
+    .map(([key, value]) => `\t"${key}"\t\t"${value}"\n`)
+    .join("")}}\n`;
+
 const user = (inCs2) =>
   inCs2
     ? {
         persona_name: "Owner",
         game_id: "730",
-        rich_presence_kv: '"game:state" "lobby"',
+        rich_presence_kv: kv({ "game:state": "lobby" }),
       }
     : { persona_name: "Owner" };
 
 const friendInCasual = {
   persona_name: "Gabe",
   game_id: "730",
-  rich_presence_kv:
-    '"connect" "+gcconnect0A1B2C3D4E5F60718293A4B5" "game:state" "game" "game:mode" "casual" "game:map" "de_dust2" "game:score" "[ 3 : 1 ]"',
+  rich_presence_kv: kv({
+    status: "Casual Dust II [ 3 : 1 ]",
+    "game:state": "game",
+    "game:map": "de_dust2",
+    "game:score": "[ 3 : 1 ]",
+    connect: "+gcconnect0A1B2C3D4E5F60718293A4B5",
+    "game:mode": "casual",
+  }),
   game_server_steam_id: "90071992547409921",
 };
 

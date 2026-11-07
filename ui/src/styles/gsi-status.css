@@ -38,28 +38,20 @@
   background: var(--red-primary);
 }
 
-/* "Waiting for CS2" offers to launch the game. It lights up under the
-   pointer as the window bar's glyphs do, while the other states stay plain
-   text. */
+/* "Waiting for CS2" offers to launch the game: clickable text, as the
+   version at the footer's other end is, while the other states stay plain
+   text. The owner's call of 2026-11-08: text, not a button. */
 .gsi-status[role="button"] {
-  /* The shade hugs the dot and the label: part of the footer offset moves
-     into the margin, so the text stays where the other states have it */
-  margin-left: calc(var(--space-md) - var(--space-xs));
-  padding: var(--space-xxs) var(--space-xs);
-  border-radius: var(--border-radius-md);
   cursor: pointer;
-  transition:
-    background-color var(--anim-duration),
-    color var(--anim-duration);
+  transition: color var(--anim-duration);
 }
 
 .gsi-status[role="button"]:hover {
-  background-color: color-mix(
-    in srgb,
-    var(--white) var(--opacity-10),
-    transparent
-  );
-  color: var(--white);
+  color: var(--text-primary);
+}
+
+.gsi-status[role="button"]:hover .gsi-status-label {
+  text-decoration: underline;
 }
 
 /* Pressed, it first asks Steam whether CS2 runs already: the pointer shows

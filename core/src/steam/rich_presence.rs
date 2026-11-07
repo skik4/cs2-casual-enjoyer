@@ -8,26 +8,24 @@ pub struct RichPresence {
 }
 
 impl RichPresence {
-    /// Reads `rich_presence_kv`. Quoted strings pair up in order, so a value that happens
-    /// to equal a key's name is still a value; 0.9.7 had two parsers, and one of them
-    /// misread that (06 §12). Steam leaves the string out for a player not in a game: that
-    /// is empty rich presence.
+    /// Reads `rich_presence_kv`, Valve's `KeyValues` text: Steam sends the pairs inside one
+    /// block, `"rp" { "status" "..." "game:state" "game" ... }` (06 §10.2). A block's name
+    /// is no key. Keys and values alternate, so a value that happens to equal a key's name
+    /// is still a value; 0.9.7 had two parsers, and one of them misread that (06 §12). A
+    /// quote inside a string comes escaped, `\"`, and never ends it. Steam leaves the
+    /// string out for a player not in a game: that is empty rich presence.
     #[must_use]
     pub fn parse(kv: &str) -> Self {
-        let mut strings = Vec::new();
-        let mut rest = kv;
-        while let Some(start) = rest.find('"') {
-            let after = &rest[start + 1..];
-            let Some(end) = after.find('"') else { break };
-            strings.push(after[..end].to_owned());
-            rest = &after[end + 1..];
+        let mut pairs = Vec::new();
+        let mut key: Option<String> = None;
+        for token in tokens(kv) {
+            match (token, key.take()) {
+                (Token::Text(value), Some(name)) => pairs.push((name, value)),
+                (Token::Text(name), None) => key = Some(name),
+                // A brace opens the block named by the string before it, or closes one.
+                (Token::Open | Token::Close, _) => {}
+            }
         }
-        let pairs = strings
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|[key, value]| (key.clone(), value.clone()))
-            .collect();
         Self { pairs }
     }
 
@@ -52,7 +50,8 @@ impl RichPresence {
         self.get("game:state")
     }
 
-    /// casual, competitive (Premier too), scrimcomp2v2, rush, custom; deathmatch never seen.
+    /// casual, competitive (Premier too), scrimcomp2v2, rush, custom, deathmatch,
+    /// gungameprogressive (06 §10.3).
     #[must_use]
     pub fn game_mode(&self) -> Option<&str> {
         self.get("game:mode")
@@ -134,6 +133,52 @@ impl RichPresence {
     }
 }
 
+/// A token of `KeyValues` text.
+enum Token {
+    Text(String),
+    Open,
+    Close,
+}
+
+/// Splits `KeyValues` text into its strings and braces. Anything else outside quotes is
+/// skipped; a string that never closes ends the text.
+fn tokens(kv: &str) -> Vec<Token> {
+    let mut tokens = Vec::new();
+    let mut chars = kv.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '{' => tokens.push(Token::Open),
+            '}' => tokens.push(Token::Close),
+            '"' => match quoted(&mut chars) {
+                Some(text) => tokens.push(Token::Text(text)),
+                None => break,
+            },
+            _ => {}
+        }
+    }
+    tokens
+}
+
+/// The rest of a quoted string, up to its closing quote, which it takes. `\"` and `\\`
+/// stand for a quote and a backslash; any other backslash stands for itself.
+fn quoted(chars: &mut std::str::Chars<'_>) -> Option<String> {
+    let mut text = String::new();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' => return Some(text),
+            '\\' => match chars.next()? {
+                escaped @ ('"' | '\\') => text.push(escaped),
+                other => {
+                    text.push('\\');
+                    text.push(other);
+                }
+            },
+            _ => text.push(c),
+        }
+    }
+    None
+}
+
 const GC_CONNECT: &str = "+gcconnect";
 
 /// A connect string without its join token: what it joins, a server (`+gcconnect`), a lobby
@@ -198,12 +243,14 @@ fn is_hex(text: &str) -> bool {
 mod tests {
     use super::*;
 
+    /// The shape Steam sent for a pool player on 2026-11-08: one `"rp"` block, a key and
+    /// its value on each line with two tabs between them. The values are made up.
+    const STEAM_SHAPE: &str = "\"rp\"\n{\n\t\"status\"\t\t\"Casual Dust II [ 3 : 1 ]\"\n\t\"version\"\t\t\"14110\"\n\t\"game:xptrail\"\t\t\"4\"\n\t\"game:state\"\t\t\"game\"\n\t\"game:map\"\t\t\"de_dust2\"\n\t\"steam_display\"\t\t\"#display_GameKnownMapScore\"\n\t\"game:server\"\t\t\"kv\"\n\t\"game:score\"\t\t\"[ 3 : 1 ]\"\n\t\"connect\"\t\t\"+gcconnectG1A2B3C4D\"\n\t\"game:mode\"\t\t\"casual\"\n\t\"game_server_steam_id\"\t\t\"9001\"\n}\n";
+
     // spec: 06 §10.2, 06 §10.3
     #[test]
     fn reads_the_keys_the_app_uses() {
-        let rp = RichPresence::parse(
-            r##""status" "Casual Dust II [ 3 : 1 ]" "game:state" "game" "game:mode" "casual" "game:map" "de_dust2" "game:score" "[ 3 : 1 ]" "connect" "+gcconnectG1A2B3C4D" "game_server_steam_id" "9001" "game:server" "kv" "steam_display" "#display_GameKnownMapScore" "game:xptrail" "4""##,
-        );
+        let rp = RichPresence::parse(STEAM_SHAPE);
         assert_eq!(rp.status(), Some("Casual Dust II [ 3 : 1 ]"));
         assert_eq!(rp.game_state(), Some("game"));
         assert_eq!(rp.game_mode(), Some("casual"));
@@ -216,6 +263,44 @@ mod tests {
         assert_eq!(rp.addon(), None);
         assert_eq!(rp.xptrail(), Some("4"));
         assert_eq!(rp.qmmflags(), None);
+    }
+
+    // spec: 06 §10.2
+    #[test]
+    fn the_blocks_name_is_no_key_and_pairs_read_the_same_without_the_block() {
+        let rp = RichPresence::parse(STEAM_SHAPE);
+        assert_eq!(rp.get("rp"), None);
+        let flat = RichPresence::parse(
+            r##""status" "Casual Dust II [ 3 : 1 ]" "version" "14110" "game:xptrail" "4" "game:state" "game" "game:map" "de_dust2" "steam_display" "#display_GameKnownMapScore" "game:server" "kv" "game:score" "[ 3 : 1 ]" "connect" "+gcconnectG1A2B3C4D" "game:mode" "casual" "game_server_steam_id" "9001""##,
+        );
+        assert_eq!(rp, flat);
+        assert!(
+            rp.key()
+                .starts_with("connect=+gcconnectG\ngame:map=de_dust2\n")
+        );
+    }
+
+    // spec: 06 §10.2, 06 §10.4
+    #[test]
+    fn an_escaped_quote_stays_inside_its_value() {
+        let rp = RichPresence::parse(
+            r#""rp" { "status" "say \"hi\" \"connect\" \"+gcconnect0A1B2C3D\"" "game:mode" "casual" "game:map" "C:\maps\\" }"#,
+        );
+        assert_eq!(
+            rp.status(),
+            Some(r#"say "hi" "connect" "+gcconnect0A1B2C3D""#)
+        );
+        assert_eq!(rp.connect(), None);
+        assert_eq!(rp.game_mode(), Some("casual"));
+        assert_eq!(rp.game_map(), Some(r"C:\maps\"));
+    }
+
+    // spec: 06 §10.2
+    #[test]
+    fn a_string_that_never_closes_ends_the_text() {
+        let rp = RichPresence::parse(r#""rp" { "game:mode" "casual" "game:map" "de_du"#);
+        assert_eq!(rp.game_mode(), Some("casual"));
+        assert_eq!(rp.game_map(), None);
     }
 
     // spec: 06 §10.2

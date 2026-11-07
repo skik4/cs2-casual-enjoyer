@@ -197,6 +197,9 @@ export class AccountPanel {
       const image =
         avatar.querySelector("img") ?? document.createElement("img");
       image.alt = "";
+      // Fills the 30 px frame; without the class the picture keeps Steam's size and the
+      // frame shows a crop of it.
+      image.className = "account-avatar-img";
       if (image.getAttribute("src") !== account.avatar)
         image.setAttribute("src", account.avatar);
       image.onerror = () => {
