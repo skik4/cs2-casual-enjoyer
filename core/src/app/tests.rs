@@ -697,3 +697,71 @@ fn a_joins_question_while_the_footer_asks_keeps_the_overlay() {
     let launch = test.snapshot().launch.unwrap();
     assert_eq!((launch.phase, launch.for_join), (LaunchPhase::Offer, true));
 }
+
+fn update_commands(effects: &[Effect]) -> Vec<UpdateCommand> {
+    effects
+        .iter()
+        .filter_map(|effect| match effect {
+            Effect::Update(command) => Some(*command),
+            _ => None,
+        })
+        .collect()
+}
+
+// spec: 07 U10, 07 U7
+#[test]
+fn an_updates_yes_during_a_join_waits_for_the_join_and_says_so() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_open());
+    assert_eq!(
+        update_commands(&test.app.start_updates(test.now, true)),
+        vec![UpdateCommand::Check]
+    );
+    test.input(Input::UpdateChecked(Ok(Some("1.0.1".to_owned()))));
+    assert_eq!(test.snapshot().update.phase, "available");
+    test.input(Input::Join(JoinRequest::Friend(id(2))));
+    assert_eq!(
+        update_commands(&test.input(Input::InstallUpdate)),
+        vec![UpdateCommand::Download]
+    );
+    assert_eq!(
+        update_commands(&test.input(Input::UpdateDownloaded)),
+        vec![],
+        "no restart mid-join"
+    );
+    assert_eq!(test.snapshot().update.phase, "waiting");
+    assert_eq!(
+        update_commands(&test.input(Input::Cancel(JoinId::Friend(id(2))))),
+        vec![UpdateCommand::Install { restart: true }],
+        "the join over, the update goes in"
+    );
+    assert_eq!(test.snapshot().update.phase, "installing");
+}
+
+// spec: 07 U1, 07 U16
+#[test]
+fn a_development_run_looks_for_no_update_and_the_users_check_is_answered() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_open());
+    assert_eq!(
+        update_commands(&test.app.start_updates(test.now, false)),
+        vec![]
+    );
+    assert_eq!(test.snapshot().update.phase, "off");
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_open());
+    test.app.start_updates(test.now, true);
+    test.input(Input::UpdateChecked(Ok(None)));
+    assert_eq!(
+        test.snapshot().update.answer,
+        None,
+        "an automatic check says nothing"
+    );
+    assert_eq!(
+        update_commands(&test.input(Input::CheckForUpdate)),
+        vec![UpdateCommand::Check]
+    );
+    assert_eq!(test.snapshot().update.phase, "checking");
+    test.input(Input::UpdateChecked(Err(())));
+    assert_eq!(
+        test.snapshot().update.answer.map(|answer| answer.value),
+        Some("failed".to_owned())
+    );
+}

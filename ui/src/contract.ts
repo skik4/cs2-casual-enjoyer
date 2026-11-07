@@ -129,6 +129,23 @@ export interface MapsView {
 export type GsiIndicator =
   "active" | "otherAccount" | "restart" | "waiting" | "unavailable" | "error";
 
+export interface UpdateView {
+  phase:
+    | "off"
+    | "idle"
+    | "checking"
+    | "available"
+    | "failed"
+    | "downloading"
+    | "waiting"
+    | "ready"
+    | "installing";
+  version: string | null;
+  transferred: number | null;
+  total: number | null;
+  answer: Keyed | null;
+}
+
 export interface Snapshot {
   language: "en" | "ru" | null;
   tutorialDone: boolean;
@@ -143,6 +160,7 @@ export interface Snapshot {
   gsi: GsiIndicator;
   notification: Notification | null;
   maps: MapsView;
+  update: UpdateView;
 }
 
 export type JoinTarget =
@@ -176,7 +194,9 @@ export type PageInput =
   | { type: "clearPoolFriends" }
   | { type: "clearFof" }
   | { type: "setListKey"; key: string | null }
-  | { type: "focused"; focused: boolean };
+  | { type: "focused"; focused: boolean }
+  | { type: "checkForUpdate" }
+  | { type: "installUpdate" };
 
 /** The shell, as the page talks to it; tests give a fake one. */
 export interface Shell {

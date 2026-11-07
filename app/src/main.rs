@@ -5,6 +5,7 @@
 mod ipc;
 mod run_mode;
 mod runtime;
+mod updates;
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -33,7 +34,15 @@ fn own_page(url: &tauri::Url) -> bool {
 fn main() {
     let (events, inbox) = mpsc::unbounded_channel::<Event>();
     let quit_events = events.clone();
-    tauri::Builder::default()
+    let context = tauri::generate_context!();
+    // The updater runs only with its public key in the config (07 U1): until the owner has
+    // made the signing key, updates are off.
+    let updatable = updates::configured(context.config());
+    let mut builder = tauri::Builder::default();
+    if updatable {
+        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    }
+    builder
         // W10 (07; owner's decision of 2026-11-07): one instance. A second start brings the
         // running window forward and quits.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -82,12 +91,13 @@ fn main() {
                 inbox,
                 show,
                 hidden,
+                (updatable && !hidden).then(|| updates::Updates::new(app.handle().clone())),
             ));
 
             build_window(app, dirs.webview, hidden, events.clone())?;
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("Tauri could not start the app")
         .run(move |_app, event| {
             if let RunEvent::ExitRequested { .. } = event {

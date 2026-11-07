@@ -76,6 +76,13 @@ export function snapshot(overrides: Partial<Snapshot> = {}): Snapshot {
       mainIsKey: false,
       keySaved: false,
     },
+    update: {
+      phase: "idle",
+      version: null,
+      transferred: null,
+      total: null,
+      answer: null,
+    },
     ...overrides,
   };
 }

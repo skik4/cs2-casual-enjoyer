@@ -25,3 +25,4 @@ pub mod steam;
 pub mod steam_id;
 pub mod steam_log;
 pub mod time;
+pub mod update;

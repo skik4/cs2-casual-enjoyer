@@ -315,6 +315,7 @@ export const en = {
     failed: "Update {version} did not download",
     retry: "Retry",
     ready: "Update {version} downloaded",
+    waiting: "Update {version} downloaded: it installs once the join ends",
     checkTitle: "Check for updates",
     checking: "Checking for updates…",
     latest: "No updates available",

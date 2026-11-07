@@ -24,6 +24,8 @@ use casual_core::map_store::MapStore;
 use casual_core::steam_id::SteamId64;
 use casual_core::steam_log::SteamLog;
 use casual_core::time::UnixMs;
+
+use crate::updates::Updates;
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::{Instant, MissedTickBehavior};
 
@@ -68,6 +70,7 @@ struct Loop {
     show: Show,
     requests_day: i64,
     check_run: bool,
+    updates: Option<Updates>,
 }
 
 /// Runs the loop until the app quits. A check run (`check_run`) writes nothing outside its
@@ -78,6 +81,7 @@ pub async fn run(
     mut inbox: mpsc::UnboundedReceiver<Event>,
     show: Show,
     check_run: bool,
+    updates: Option<Updates>,
 ) {
     let start = now();
     let (settings, settings_store) = legacy_settings::load_or_bring_over(&data_dir);
@@ -114,8 +118,11 @@ pub async fn run(
         show,
         requests_day: day_of(start),
         check_run,
+        updates,
     };
     let effects = this.app.start(start);
+    this.carry_out(start, effects);
+    let effects = this.app.start_updates(start, this.updates.is_some());
     this.carry_out(start, effects);
 
     let (posts, mut post_inbox) = mpsc::unbounded_channel::<Post>();
@@ -340,6 +347,9 @@ impl Loop {
         self.note_requests(at);
         self.flush_journal();
         log::info!("the app quits");
+        // 07 U9: a version downloaded but not installed goes in now, silently.
+        let effects = self.app.quitting();
+        self.carry_out(at, effects);
     }
 
     fn carry_out(&mut self, at: UnixMs, effects: Vec<Effect>) {
@@ -360,6 +370,11 @@ impl Loop {
                     let store = MapStore::from_json(json);
                     if let Err(error) = self.map_store.save(&store) {
                         log::error!("map-finder.json could not be written: {error:?}");
+                    }
+                }
+                Effect::Update(command) => {
+                    if let Some(updates) = &self.updates {
+                        updates.carry_out(command, &self.events);
                     }
                 }
                 Effect::Open(_) if self.check_run => log::info!("a check run opens no link"),

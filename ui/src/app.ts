@@ -16,6 +16,7 @@ import { Lists } from "./views/lists";
 import { MapsTab } from "./views/maps";
 import { Notifications } from "./views/notifications";
 import { Tutorial } from "./views/tutorial";
+import { UpdateNotice } from "./views/update";
 
 type ViewName = "friends" | "maps" | "fakeFriends";
 
@@ -59,6 +60,7 @@ export class App {
   readonly lists: Lists;
   readonly maps: MapsTab;
   readonly tutorial: Tutorial;
+  private readonly updates: UpdateNotice;
   private readonly joinBar: JoinBar;
   private readonly gsi: GsiStatus;
   private readonly launch: LaunchOverlay;
@@ -73,6 +75,7 @@ export class App {
     this.joinBar = new JoinBar(shell);
     this.gsi = new GsiStatus(shell);
     this.launch = new LaunchOverlay(shell);
+    this.updates = new UpdateNotice(shell);
     this.tutorial = new Tutorial(
       shell,
       this.lists,
@@ -154,6 +157,7 @@ export class App {
     this.joinBar.update(snapshot);
     this.gsi.update(snapshot.gsi, snapshot.launchOfferBusy);
     this.launch.update(snapshot.launch);
+    this.updates.update(snapshot.update);
   }
 
   /** The language changed: everything on screen again in the new one (07 I2). */
@@ -167,6 +171,7 @@ export class App {
     this.launch.draw();
     if (this.snapshot) this.joinBar.update(this.snapshot);
     this.tutorial.redraw();
+    this.updates.draw();
   }
 
   showView(view: ViewName): void {

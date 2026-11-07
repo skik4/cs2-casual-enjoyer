@@ -20,7 +20,7 @@ pub use joining::{JoinRequest, LaunchButton, LaunchPhase};
 pub use maps_view::{MapRow, MapsView, PinnedRow, ReadView, ServerRow, Sources};
 
 pub use snapshot::{
-    AccountView, JoinView, Keyed, LaunchView, Notification, NotificationKind, Snapshot,
+    AccountView, JoinView, Keyed, LaunchView, Notification, NotificationKind, Snapshot, UpdateView,
     parse_join_id,
 };
 
@@ -45,6 +45,7 @@ use crate::steam::requests::SteamError;
 use crate::steam_id::SteamId64;
 use crate::steam_log::{LogLine, SteamLog};
 use crate::time::UnixMs;
+use crate::update::{UpdateCommand, Updater};
 
 /// A tab of the window (07 §2).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -178,6 +179,25 @@ pub enum Input {
     GsiSetup(Setup),
     /// Steam's coplay file changed (08, step 1).
     Coplay(Vec<Entry>),
+    /// A click on the version: look for an update (07 U16).
+    CheckForUpdate,
+    /// Yes to the update's question, Retry, or Install of a version downloaded (07 U7).
+    InstallUpdate,
+    /// The answer of a look for an update: a version, none newer, or no answer (07 U6).
+    UpdateChecked(Result<Option<String>, ()>),
+    /// The download's progress (07 U12).
+    UpdateProgress {
+        /// Bytes in.
+        transferred: u64,
+        /// Bytes in all, once known.
+        total: Option<u64>,
+    },
+    /// The download is in (07 U7).
+    UpdateDownloaded,
+    /// The download broke off (07 U13).
+    UpdateDownloadFailed,
+    /// The install did not start (07 U13).
+    UpdateInstallFailed,
 }
 
 /// What the shell carries out.
@@ -225,6 +245,8 @@ pub enum Effect {
     SaveSettings(Settings),
     /// Write the map finder's store.
     SaveMapStore(Map<String, Value>),
+    /// Look for an update, download it, or install it (07 §10).
+    Update(UpdateCommand),
     /// The snapshot changed: show it.
     Changed,
 }
@@ -261,6 +283,7 @@ pub struct App {
     cs2_check: Option<(u64, JoinRequest)>,
     next_number: u64,
     load: Option<(u64, Credentials)>,
+    updater: Updater,
 }
 
 /// What the map finder's context is made of, owned, so the finder can be borrowed beside it.
@@ -320,6 +343,7 @@ impl App {
             cs2_check: None,
             next_number: 0,
             load: None,
+            updater: Updater::new(false, now).0,
         }
     }
 
@@ -329,6 +353,25 @@ impl App {
         self.validated(now, &mut out);
         out.push(Effect::Changed);
         out
+    }
+
+    /// Starts looking for updates, in an installed build only (07 U1, U3).
+    pub fn start_updates(&mut self, now: UnixMs, installed: bool) -> Vec<Effect> {
+        let (updater, commands) = Updater::new(installed, now);
+        self.updater = updater;
+        let mut out: Vec<Effect> = commands.into_iter().map(Effect::Update).collect();
+        out.push(Effect::Changed);
+        out
+    }
+
+    /// The app quits: a version downloaded but not installed goes in, silently (07 U9).
+    #[must_use]
+    pub fn quitting(&self) -> Vec<Effect> {
+        self.updater
+            .quitting()
+            .into_iter()
+            .map(Effect::Update)
+            .collect()
     }
 
     /// One input, at `now`.
@@ -356,38 +399,14 @@ impl App {
             }
             Input::Tutorial(running) => self.tutorial(now, running, &mut out),
             Input::DismissNotification => self.notification = None,
-            Input::TogglePin(map) => {
-                let changed = self.keeper.toggle(&map);
-                self.pins_changed(now, changed, &mut out);
-            }
-            Input::UnpinAll => {
-                let changed = self.keeper.clear();
-                self.pins_changed(now, changed, &mut out);
-            }
-            Input::SetPrimeOnly(on) => {
-                self.finder.set_prime_only(on);
-                self.settings.maps_prime_only = on;
-                out.push(Effect::SaveSettings(self.settings.clone()));
-            }
-            Input::ReadLists(source) => {
-                let parts = self.map_parts(now);
-                let (_, commands) = self
-                    .finder
-                    .read_lists(source, &parts.context(now, self.account.friends()));
-                self.map_commands(commands, &mut out);
-            }
-            Input::ClearPool { keep_prime } => {
-                self.finder.clear_pool(now, keep_prime);
-            }
-            Input::ClearPoolFriends => self.finder.clear_pool_friends(now),
-            Input::ClearFof => self.finder.clear_fof(now),
-            Input::SetListKey(key) => {
-                self.settings.fof_api_key = key
-                    .map(|key| crate::credential::extract(&key))
-                    .filter(|key| matches!(Credential::from_input(key), Some(Credential::Key(_))))
-                    .map(Secret::new);
-                out.push(Effect::SaveSettings(self.settings.clone()));
-            }
+            maps @ (Input::TogglePin(_)
+            | Input::UnpinAll
+            | Input::SetPrimeOnly(_)
+            | Input::ReadLists(_)
+            | Input::ClearPool { .. }
+            | Input::ClearPoolFriends
+            | Input::ClearFof
+            | Input::SetListKey(_)) => self.maps_input(now, maps, &mut out),
             Input::Minimized(minimized) => self.minimized(now, minimized, &mut out),
             Input::Focused(focused) => self.focused = focused,
             Input::Presence { request, answer } => self.presence(now, request, &answer, &mut out),
@@ -419,10 +438,97 @@ impl App {
             Input::Gsi { post, lines } => self.gsi_post(now, post, lines, &mut out),
             Input::GsiSetup(setup) => self.gsi_setup = Some(setup),
             Input::Coplay(entries) => self.coplay(now, entries, &mut out),
+            update @ (Input::CheckForUpdate
+            | Input::InstallUpdate
+            | Input::UpdateChecked(_)
+            | Input::UpdateProgress { .. }
+            | Input::UpdateDownloaded
+            | Input::UpdateDownloadFailed
+            | Input::UpdateInstallFailed) => self.update_input(update, &mut out),
         }
         self.update_polling(now, &mut out);
+        self.update_waits(&mut out);
         out.push(Effect::Changed);
         out
+    }
+
+    /// The Maps tab's inputs (04 §8.4, §9, §10.3, §12).
+    fn maps_input(&mut self, now: UnixMs, input: Input, out: &mut Vec<Effect>) {
+        match input {
+            Input::TogglePin(map) => {
+                let changed = self.keeper.toggle(&map);
+                self.pins_changed(now, changed, out);
+            }
+            Input::UnpinAll => {
+                let changed = self.keeper.clear();
+                self.pins_changed(now, changed, out);
+            }
+            Input::SetPrimeOnly(on) => {
+                self.finder.set_prime_only(on);
+                self.settings.maps_prime_only = on;
+                out.push(Effect::SaveSettings(self.settings.clone()));
+            }
+            Input::ReadLists(source) => {
+                let parts = self.map_parts(now);
+                let (_, commands) = self
+                    .finder
+                    .read_lists(source, &parts.context(now, self.account.friends()));
+                self.map_commands(commands, out);
+            }
+            Input::ClearPool { keep_prime } => {
+                self.finder.clear_pool(now, keep_prime);
+            }
+            Input::ClearPoolFriends => self.finder.clear_pool_friends(now),
+            Input::ClearFof => self.finder.clear_fof(now),
+            Input::SetListKey(key) => {
+                self.settings.fof_api_key = key
+                    .map(|key| crate::credential::extract(&key))
+                    .filter(|key| matches!(Credential::from_input(key), Some(Credential::Key(_))))
+                    .map(Secret::new);
+                out.push(Effect::SaveSettings(self.settings.clone()));
+            }
+            _ => {}
+        }
+    }
+
+    /// The update's inputs (07 §10).
+    fn update_input(&mut self, input: Input, out: &mut Vec<Effect>) {
+        let running = self.joins.any_running();
+        let commands = match input {
+            Input::CheckForUpdate => self.updater.user_check(),
+            Input::InstallUpdate => self.updater.install(running),
+            Input::UpdateChecked(answer) => {
+                self.updater.checked(answer);
+                Vec::new()
+            }
+            Input::UpdateProgress { transferred, total } => {
+                self.updater.progress(transferred, total);
+                Vec::new()
+            }
+            Input::UpdateDownloaded => self.updater.downloaded(running),
+            Input::UpdateDownloadFailed => {
+                self.updater.download_failed();
+                Vec::new()
+            }
+            Input::UpdateInstallFailed => {
+                self.updater.install_failed();
+                Vec::new()
+            }
+            _ => Vec::new(),
+        };
+        out.extend(commands.into_iter().map(Effect::Update));
+    }
+
+    /// An update waiting for the joins installs once none runs (owner's decision of
+    /// 2026-11-08).
+    fn update_waits(&mut self, out: &mut Vec<Effect>) {
+        let running = self.joins.any_running();
+        out.extend(
+            self.updater
+                .joins_changed(running)
+                .into_iter()
+                .map(Effect::Update),
+        );
     }
 
     /// The moment the app wants to be woken.
@@ -438,6 +544,7 @@ impl App {
             self.finder.next_wake(),
             self.refresh.next_tick(),
             self.launch.next_wake(),
+            self.updater.next_wake(),
             self.gsi.stale_at().filter(|at| *at > now),
             expiry,
         ]
@@ -462,7 +569,9 @@ impl App {
             self.ask_friends(round.ids, &mut out);
         }
         self.launch_tick(now, &mut out);
+        out.extend(self.updater.wake(now).into_iter().map(Effect::Update));
         self.update_polling(now, &mut out);
+        self.update_waits(&mut out);
         out.push(Effect::Changed);
         out
     }

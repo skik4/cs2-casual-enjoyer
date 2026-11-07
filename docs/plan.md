@@ -62,6 +62,8 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - Tests: the updater's states on a fake updater; the footer flow.
    - Decision: what happens when the user says Yes during a join. **Decided by the owner on 2026-11-08:** the restart waits for the joins to end, and the notice says so.
    - The signing key: the owner makes it on 2026-11-08 or later with `npx tauri signer generate`, typing its password, and keeps it and a copy outside the repository; only its public half goes into `app/tauri.conf.json`.
+   - Built 2026-11-08: the updater as a state machine in the core (`core/src/update.rs`), with every rule of 07 §10 tested, the Yes during a join included; the shell's half through `tauri-plugin-updater` 2.14.0 (`app/src/updates.rs`), registered only when `plugins.updater.pubkey` in `app/tauri.conf.json` is set, so until the key exists updates are off, as in a development run (U1); the footer's notice and the version's click, in both languages.
+   - Left: the public key in the config; the release's `latest.json` and its signature (step 9); and, on the spare Windows user, whether the quiet install starts the app again after a Yes, and does not after a quit (U8, U9): Tauri's installer is not 0.9's.
 8. **Migration** (`docs/migration.md`).
    - 0.9's credentials decrypted (the key from `Local State` through DPAPI, then AES-256-GCM); `map-finder.json` imported; the same `gsi.json` and cfg, so CS2 keeps posting; the journal continued; 0.9 removed.
    - Tests on synthetic values encrypted with a test key, never the owner's. Then the whole path on a spare Windows user: a 0.9.7 install, its update offer, the switch, 1.0's first start with the data, CS2 still posting.

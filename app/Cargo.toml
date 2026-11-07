@@ -19,6 +19,8 @@ serde_json = { workspace = true }
 tauri = { workspace = true }
 # 2.5.5 came out on 2026-10-28, less than two weeks ago (the crate age rule).
 tauri-plugin-single-instance = "=2.5.4"
+# 2.14.1 came out on 2026-10-28, less than two weeks ago (the crate age rule).
+tauri-plugin-updater = "=2.14.0"
 tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
 
 [features]

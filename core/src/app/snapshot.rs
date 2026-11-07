@@ -51,6 +51,26 @@ pub struct Snapshot {
     pub notification: Option<Notification>,
     /// The Maps tab (04 §10).
     pub maps: super::MapsView,
+    /// The footer's update notice (07 §10).
+    pub update: UpdateView,
+}
+
+/// The footer's update notice (07 §10).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateView {
+    /// `off`, `idle`, `checking`, `available`, `failed`, `downloading`, `waiting`, `ready`
+    /// or `installing`; an automatic check reads `idle`, since the user sees nothing of it
+    /// (07 U13, U16).
+    pub phase: &'static str,
+    /// The version on offer.
+    pub version: Option<String>,
+    /// Bytes in, while downloading.
+    pub transferred: Option<u64>,
+    /// Bytes in all, once known.
+    pub total: Option<u64>,
+    /// The answer to the user's own check, `latest` or `failed`, with a serial (07 U16).
+    pub answer: Option<Keyed>,
 }
 
 /// The account panel or bar (02 §16).
@@ -269,6 +289,49 @@ impl App {
             )),
             notification: self.notification.clone(),
             maps: self.maps_view(now, &location),
+            update: self.update_view(),
+        }
+    }
+
+    fn update_view(&self) -> UpdateView {
+        use crate::update::{Phase, UserAnswer};
+        let (phase, version, transferred, total) = match self.updater.phase() {
+            Phase::Off => ("off", None, None, None),
+            Phase::Idle | Phase::Checking { by_user: false } => ("idle", None, None, None),
+            Phase::Checking { by_user: true } => ("checking", None, None, None),
+            Phase::Available { version, failed } => (
+                if *failed { "failed" } else { "available" },
+                Some(version.clone()),
+                None,
+                None,
+            ),
+            Phase::Downloading {
+                version,
+                transferred,
+                total,
+            } => (
+                "downloading",
+                Some(version.clone()),
+                Some(*transferred),
+                *total,
+            ),
+            Phase::WaitingForJoins { version } => ("waiting", Some(version.clone()), None, None),
+            Phase::Ready { version } => ("ready", Some(version.clone()), None, None),
+            Phase::Installing { version } => ("installing", Some(version.clone()), None, None),
+        };
+        UpdateView {
+            phase,
+            version,
+            transferred,
+            total,
+            answer: self.updater.answer().map(|(serial, answer)| Keyed {
+                serial,
+                value: match answer {
+                    UserAnswer::Latest => "latest",
+                    UserAnswer::Failed => "failed",
+                }
+                .to_owned(),
+            }),
         }
     }
 

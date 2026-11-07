@@ -74,6 +74,10 @@ pub enum PageInput {
     SetListKey { key: Option<String> },
     /// The window's focus (04 §6.2).
     Focused { focused: bool },
+    /// A click on the version: look for an update (07 U16).
+    CheckForUpdate,
+    /// Yes to the update, Retry, or Install of a version downloaded (07 U7).
+    InstallUpdate,
 }
 
 /// A Join's target.
@@ -166,6 +170,8 @@ pub fn to_input(page: PageInput) -> Option<Input> {
         PageInput::ClearFof => Input::ClearFof,
         PageInput::SetListKey { key } => Input::SetListKey(key),
         PageInput::Focused { focused } => Input::Focused(focused),
+        PageInput::CheckForUpdate => Input::CheckForUpdate,
+        PageInput::InstallUpdate => Input::InstallUpdate,
     })
 }
 
