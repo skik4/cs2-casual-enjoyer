@@ -28,6 +28,7 @@ Users of 0.9.x should land on 1.0 by themselves, with their settings, their key,
    - **Built 2026-11-08** (`adapters/src/legacy_settings.rs`): on the first start, when 1.0's own `settings-v1.json` is missing, 0.9's `settings.json` is read once and written in 1.0's file; 0.9's file stays as it was. `Local State` keeps safeStorage's key sealed by DPAPI with no entropy, behind the prefix `DPAPI`; each value is `v10`, a 12-byte nonce, then AES-256-GCM ciphertext and tag, opened through Windows' own cryptography with no new library. A token comes over too, since it may still be good for hours. The tutorial counts as done, as 0.9 showed it on its own first start. `virtual_friend_ids` stays behind until the owner decides.
    - Checked read-only on the owner's data on 2026-11-08, printing shapes only: the token opened, was not expired and named the saved account; 58 friends, "Prime only" and the language came over.
    - **Changed by the owner later on 2026-11-08:** 1.0 has no fake friends, so `fake_friend_ids` stays behind too ([02](spec/02-account-and-friends.md), 15).
+   - **Renamed by the owner the same evening:** 1.0's file is `settings.json` too, in 1.0's own folder. 0.9's file of that name is brought over when 0.9's folder is (step 1), and never moved or read as 1.0's ([07](spec/07-ui-shell-security-and-updates.md), P13).
 3. Keep `gsi.json`'s token and port, and write the cfg only if its content differs. With the same token and port the content is the same, so a running CS2 keeps posting.
 4. Import `map-finder.json` version 1.
 5. Start a new journal, or keep appending to the old one: the record format should stay readable by the same analysis.
@@ -99,6 +100,7 @@ Decided by the owner on 2026-11-08: **1.0's installer removes 0.9**, through 0.9
 - 1.0 removes 0.9 by itself, silently, through 0.9's own uninstaller, keeping the data folder and the GSI cfg, and only once 0.9's data has come over. Whether 1.0's installer or its first start does it is settled after the test on a spare Windows user. **Settled by the owner on 2026-11-08, before that test:** the installer does it ("Removing 0.9", above).
 
 - 1.0 writes a settings file of its own and reads 0.9's `settings.json` only to bring it over, so that going back to 0.9 still works: 0.9 could not read 1.0's encrypted values and would lose the token and the key.
+  - **Changed on 2026-11-08:** the two files sit in different folders, so 1.0's is named `settings.json` as well (step 2).
 
 ## Still open
 

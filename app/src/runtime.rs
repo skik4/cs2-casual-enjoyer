@@ -12,12 +12,12 @@ use casual_adapters::game_log::{GameLogFile, LOOK_INTERVAL};
 use casual_adapters::gsi_endpoint::{GsiEndpoint, Post};
 use casual_adapters::journal_file::{JournalFile, MAX_LINES_PER_APPEND};
 use casual_adapters::map_store_file::{MapLoaded, MapStoreFile};
-use casual_adapters::settings_store::SettingsStore;
+use casual_adapters::settings_store::{self, SettingsStore};
 use casual_adapters::steam::AppTransport;
 use casual_adapters::steam::client::{CredentialChange, SteamClient};
 use casual_adapters::steam::transport::HttpTransport;
 use casual_adapters::win::process_runs;
-use casual_adapters::{gsi_setup, legacy_settings, locate, opener};
+use casual_adapters::{gsi_setup, locate, opener};
 use casual_core::app::{App, Effect, Input, Snapshot};
 use casual_core::gsi_state::GsiPost;
 use casual_core::join::Record;
@@ -85,7 +85,7 @@ pub async fn run(
     updates: Option<Updates>,
 ) {
     let start = now();
-    let (settings, settings_store) = legacy_settings::load_or_bring_over(&data_dir);
+    let (settings, settings_store) = settings_store::load_at_start(&data_dir);
     let (store, map_store) = load_map_store(&data_dir);
     // An end-to-end run plays Steam from a file and leaves the real Steam folder alone.
     let steam_dir = if e2e_scenario().is_some() {

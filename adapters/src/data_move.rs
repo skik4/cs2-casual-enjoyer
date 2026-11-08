@@ -2,8 +2,8 @@
 //! (owner's decision of 2026-11-08; 07 P13; docs/migration.md). It runs at the start of
 //! every normal run, before anything opens a file in the data folder:
 //!
-//! - the files 1.0 uses move over: the settings, `gsi.json`, the pool, the journal and the
-//!   app's log. A file 1.0 already has in its own folder stays as it is;
+//! - the files 1.0 uses move over: `gsi.json`, the pool, the journal and the app's log. A
+//!   file 1.0 already has in its own folder stays as it is;
 //! - the GSI token and port move with `gsi.json`, so the cfg in CS2's folder keeps its text
 //!   and a running CS2 keeps posting;
 //! - when 1.0 has no settings yet, 0.9's are brought over, credentials opened
@@ -22,9 +22,10 @@ use crate::legacy_settings;
 use crate::settings_store::{self, Problem, SettingsStore};
 use crate::{app_log, gsi_store, journal_file, map_store_file};
 
-/// The files 1.0 uses, as 0.9's folder may hold them.
-const FILES: [&str; 7] = [
-    settings_store::FILE_NAME,
+/// The files 1.0 uses, as 0.9's folder may hold them. Not the settings: 0.9's
+/// `settings.json` has the name of 1.0's but another format, so it is brought over below,
+/// never moved.
+const FILES: [&str; 6] = [
     gsi_store::FILE_NAME,
     map_store_file::FILE_NAME,
     journal_file::FILE_NAME,
@@ -170,6 +171,8 @@ pub fn log(outcome: &Outcome) {
 mod tests {
     use base64::Engine as _;
     use base64::engine::general_purpose::STANDARD as BASE64;
+    use casual_core::credential::Secret;
+    use casual_core::settings::{Language, Settings};
     use serde_json::json;
 
     use super::*;
@@ -178,15 +181,24 @@ mod tests {
     use crate::test_dir::TestDir;
 
     const API_KEY: &str = "ABCDEF0123456789ABCDEF0123456789";
+    const FAKE: &str = "76561198000000004";
+    const VIRTUAL: &str = "76561198000000005";
 
-    /// A data folder as 0.9 leaves it, with what 1.0 adds when it ran there: its settings,
-    /// the GSI store, the pool, the journal and the app's log, and Electron's own files.
-    fn old_folder(with_v1_settings: bool) -> TestDir {
+    /// A data folder as 0.9 leaves it, with the app's log 1.0 added when it ran there: 0.9's
+    /// settings, a key in the clear and both lists of ids followed by hand among them; the
+    /// GSI store, the pool and the journal; and Electron's own files.
+    fn old_folder() -> TestDir {
         let dir = TestDir::new();
         let path = dir.path();
         std::fs::write(
             path.join(legacy_settings::FILE_NAME),
-            json!({ "fof_api_key": API_KEY, "language": "ru" }).to_string(),
+            json!({
+                "fof_api_key": API_KEY,
+                "language": "ru",
+                "fake_friend_ids": [FAKE],
+                "virtual_friend_ids": [VIRTUAL],
+            })
+            .to_string(),
         )
         .unwrap();
         let mut wrapped = b"DPAPI".to_vec();
@@ -196,13 +208,6 @@ mod tests {
             json!({ "os_crypt": { "encrypted_key": BASE64.encode(wrapped) } }).to_string(),
         )
         .unwrap();
-        if with_v1_settings {
-            let mut store = SettingsStore::new(path);
-            store.load().unwrap();
-            store
-                .save(&casual_core::settings::Settings::default())
-                .unwrap();
-        }
         for (name, text) in [
             (gsi_store::FILE_NAME, r#"{"token":"t","port":3000}"#),
             (map_store_file::FILE_NAME, r#"{"version":1}"#),
@@ -219,20 +224,19 @@ mod tests {
     // spec: 07 P13
     #[test]
     fn the_files_1_0_uses_move_over_and_the_old_folder_goes() {
-        let old = old_folder(true);
+        let old = old_folder();
         let new = TestDir::new();
         let outcome = bring_over(old.path(), new.path());
         assert_eq!(
             outcome,
             Outcome::Done {
                 moved: vec![
-                    settings_store::FILE_NAME,
                     gsi_store::FILE_NAME,
                     map_store_file::FILE_NAME,
                     journal_file::FILE_NAME,
                     app_log::FILE_NAME,
                 ],
-                settings: false,
+                settings: true,
             }
         );
         assert!(!old.path().exists());
@@ -241,14 +245,14 @@ mod tests {
             r#"{"token":"t","port":3000}"#,
             "the GSI token and port as they were"
         );
-        assert!(!new.path().join(legacy_settings::FILE_NAME).exists());
+        assert!(!new.path().join(legacy_settings::LOCAL_STATE).exists());
         assert!(!new.path().join("Cache").exists());
     }
 
-    // spec: 07 P13, 07 S11
+    // spec: 07 P13, 07 S11, 02 §15
     #[test]
-    fn with_no_settings_of_1_0_yet_0_9s_come_over_before_the_old_folder_goes() {
-        let old = old_folder(false);
+    fn with_no_settings_of_1_0_yet_0_9s_come_over_in_1_0s_format_before_the_old_folder_goes() {
+        let old = old_folder();
         let new = TestDir::new();
         let outcome = bring_over(old.path(), new.path());
         assert!(
@@ -259,19 +263,57 @@ mod tests {
             panic!("1.0's settings were written");
         };
         assert_eq!(
-            settings
-                .fof_api_key
-                .as_ref()
-                .map(casual_core::credential::Secret::expose),
+            settings.fof_api_key.as_ref().map(Secret::expose),
             Some(API_KEY)
         );
+        assert!(settings.tutorial_done, "brought over, not moved as it was");
+        let text = std::fs::read_to_string(new.path().join(settings_store::FILE_NAME)).unwrap();
+        for absent in [
+            API_KEY,
+            "fake_friend_ids",
+            "virtual_friend_ids",
+            FAKE,
+            VIRTUAL,
+        ] {
+            assert!(!text.contains(absent), "{absent} is in 1.0's file: {text}");
+        }
+        assert!(!old.path().exists());
+    }
+
+    // spec: 07 P13
+    #[test]
+    fn settings_1_0_already_has_stay_and_0_9s_go_with_the_folder_unread() {
+        let old = old_folder();
+        let new = TestDir::new();
+        let own = Settings {
+            language: Some(Language::En),
+            ..Settings::default()
+        };
+        let mut store = SettingsStore::new(new.path());
+        store.load().unwrap();
+        store.save(&own).unwrap();
+        let outcome = bring_over(old.path(), new.path());
+        assert!(
+            matches!(
+                outcome,
+                Outcome::Done {
+                    settings: false,
+                    ..
+                }
+            ),
+            "{outcome:?}"
+        );
+        let Loaded::Read { settings, .. } = SettingsStore::new(new.path()).load().unwrap() else {
+            panic!("1.0's settings are still there");
+        };
+        assert_eq!(settings, own);
         assert!(!old.path().exists());
     }
 
     // spec: 07 P13
     #[test]
     fn a_file_1_0_already_has_stays_and_the_old_one_goes_with_the_folder() {
-        let old = old_folder(true);
+        let old = old_folder();
         let new = TestDir::new();
         std::fs::write(new.path().join(gsi_store::FILE_NAME), "newer").unwrap();
         let outcome = bring_over(old.path(), new.path());
@@ -285,7 +327,7 @@ mod tests {
     // spec: 07 P13, 07 S7
     #[test]
     fn a_credential_that_cannot_be_opened_keeps_the_old_folder_for_the_next_start() {
-        let old = old_folder(false);
+        let old = old_folder();
         std::fs::write(
             old.path().join(legacy_settings::FILE_NAME),
             json!({ "auth": { "encrypted": "bm90IHNlYWxlZA==" } }).to_string(),

@@ -1,6 +1,6 @@
-//! 0.9's settings, read once on 1.0's first start to bring them over to 1.0's own file
-//! (docs/migration.md; plan, step 8). 0.9's file is only read, so going back to 0.9 keeps
-//! working.
+//! 0.9's settings, read once, when `data_move` brings 0.9's folder over and 1.0 has no
+//! settings yet (docs/migration.md; plan, step 8). 0.9's file is only read here; it goes
+//! with 0.9's folder.
 //!
 //! 0.9 sealed its credentials with Electron's safeStorage: on Windows a value is `v10`, a
 //! 12-byte nonce, then AES-256-GCM ciphertext and tag, under a key that `Local State` keeps
@@ -19,10 +19,11 @@ use casual_core::steam_id::SteamId64;
 use serde_json::{Map, Value};
 
 use crate::dpapi;
-use crate::settings_store::{Loaded, Problem, SettingsStore};
+use crate::settings_store::Problem;
 use crate::win::aes_gcm::{self, NONCE_LEN};
 
-/// 0.9's settings file, in the same data folder.
+/// 0.9's settings file, in 0.9's folder. 1.0's file has the same name, in 1.0's folder and
+/// in 1.0's format (`settings_store`); the two never meet in one folder.
 pub const FILE_NAME: &str = "settings.json";
 
 /// Electron's file that holds safeStorage's key.
@@ -94,49 +95,6 @@ pub fn import(data_dir: &Path) -> io::Result<Option<Imported>> {
         tutorial_done: true,
     };
     Ok(Some(Imported { settings, problems }))
-}
-
-/// The settings at 1.0's start (docs/migration.md, "What 1.0 must do", step 2): 1.0's own
-/// file; on the first start, when there is none, 0.9's settings brought over once and
-/// written in 1.0's file; else none. What could not be read or opened goes to the log, by
-/// name only.
-#[must_use]
-pub fn load_or_bring_over(data_dir: &Path) -> (Settings, SettingsStore) {
-    let mut store = SettingsStore::new(data_dir);
-    let settings = match store.load() {
-        Ok(Loaded::Read { settings, problems }) => {
-            for problem in problems {
-                log::warn!("settings: {problem:?}");
-            }
-            settings
-        }
-        Ok(Loaded::Missing) => match import(data_dir) {
-            Ok(Some(imported)) => {
-                for problem in &imported.problems {
-                    log::warn!("0.9's settings: {problem:?}");
-                }
-                match store.save(&imported.settings) {
-                    Ok(_) => log::info!("0.9's settings came over"),
-                    Err(error) => log::error!("0.9's settings could not be written: {error:?}"),
-                }
-                imported.settings
-            }
-            Ok(None) => Settings::default(),
-            Err(error) => {
-                log::warn!("0.9's settings could not be read: {}", error.kind());
-                Settings::default()
-            }
-        },
-        Ok(Loaded::Broken { .. }) => {
-            log::warn!("settings: the file held no settings and was kept aside");
-            Settings::default()
-        }
-        Err(error) => {
-            log::warn!("settings could not be read: {}", error.kind());
-            Settings::default()
-        }
-    };
-    (settings, store)
 }
 
 /// The valid account ids of a list, each once, in order.
@@ -271,37 +229,6 @@ mod tests {
                 Problem::NotOpened("auth"),
                 Problem::NotOpened("fof_api_key")
             ]
-        );
-    }
-
-    // spec: 07 S1, 02 §7, 02 §15
-    #[test]
-    fn the_first_start_brings_0_9s_settings_over_once_and_later_starts_read_1_0s_file() {
-        let dir = folder(&json!({
-            "steam_id": id(1).to_string(),
-            "auth": sealed(&KEY, "header.payload.signature"),
-            "friends_ids": [id(2).to_string()],
-            "fake_friend_ids": [id(4).to_string()],
-            "virtual_friend_ids": [id(5).to_string()],
-        }));
-        let (first, _) = load_or_bring_over(dir.path());
-        assert_eq!(first.steam_id, Some(id(1)));
-        let written =
-            std::fs::read_to_string(dir.path().join(crate::settings_store::FILE_NAME)).unwrap();
-        let (fake, virtual_) = (id(4).to_string(), id(5).to_string());
-        for absent in ["fake_friend_ids", "virtual_friend_ids", &fake, &virtual_] {
-            assert!(!written.contains(absent), "{absent} came over: {written}");
-        }
-        std::fs::write(
-            dir.path().join(FILE_NAME),
-            json!({ "steam_id": id(9).to_string() }).to_string(),
-        )
-        .unwrap();
-        let (second, _) = load_or_bring_over(dir.path());
-        assert_eq!(second.steam_id, Some(id(1)), "0.9's file is not read again");
-        assert_eq!(
-            second.auth.as_ref().map(Secret::expose),
-            Some("header.payload.signature")
         );
     }
 

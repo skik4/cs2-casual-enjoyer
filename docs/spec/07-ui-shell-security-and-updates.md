@@ -640,7 +640,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   }
   ```
 
-  - **1.0:** `settings-v1.json` has no `fake_friend_ids`. 0.9's list is not brought over, and one an earlier 1.0 build wrote is dropped at the next save ([02](02-account-and-friends.md), 15).
+  - **1.0:** 1.0's `settings.json` has no `fake_friend_ids`. 0.9's list is not brought over, and one an earlier 1.0 build wrote is dropped at the next save ([02](02-account-and-friends.md), 15).
 
 **Edge cases**
 
@@ -1106,11 +1106,11 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - Every 1.x release carries `latest.yml`, so a 0.9 that skipped releases still moves to the newest 1.x.
 - P13. **1.0, decided by the owner on 2026-11-08:** everything 1.0 keeps is in one folder, `%LOCALAPPDATA%\Casual Enjoyer`, Tauri's default install folder (`adapters/src/data_dir.rs`):
   - the program, `casual-enjoyer.exe` and `uninstall.exe`;
-  - `data\`: the settings, `gsi.json`, the pool, the journal and the app's log;
+  - `data\`: the settings (`settings.json`), `gsi.json`, the pool, the journal and the app's log;
   - `webview\`: the WebView2 data of the window's page, a cache. Tauri would put it in a folder named after the identifier.
   - The data's folder is fixed. A user who installs the program elsewhere keeps the data in `%LOCALAPPDATA%\Casual Enjoyer` all the same.
   - Every start that finds 0.9's folder, `%APPDATA%\cs2-casual-enjoyer`, brings it over before anything opens a file in the data folder (`adapters/src/data_move.rs`):
-    - the files 1.0 uses move over, and a file 1.0 already has stays as it is;
+    - the files 1.0 uses move over, and a file 1.0 already has stays as it is. 0.9's `settings.json` never moves: it has the name of 1.0's file but not its format;
     - the GSI token and port move with `gsi.json`, so the cfg in CS2's folder keeps its text and a running CS2 keeps posting;
     - when 1.0 has no settings yet, 0.9's are brought over, credentials opened (S11);
     - then the old folder goes, with what 0.9 alone used: its settings and Electron's files. Going back to 0.9 then starts from nothing, which the owner accepted.
@@ -1161,7 +1161,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - A read failure turns into data loss. Any failure to read settings.json other than "no file" reads as "no settings": broken JSON, a file locked by an antivirus or a backup tool. That shows the first-start tutorial, and the next patch writes a file holding only that patch.
   - The rewrite should keep the unreadable file, never write over it on a failed read, and write atomically (a temporary file, then a rename).
   - Reads are also not queued behind writes.
-  - **1.0** (`adapters/src/settings_store.rs`): its own file, `settings-v1.json`, with a `version` field. Every write is atomic. A file that is no JSON object is moved aside as `settings-v1.json.broken-<ms>` and never written over. A file that cannot be read blocks every write until a load works. Fields 1.0 does not know are kept. Credentials are sealed with DPAPI as `{"dpapi": "<base64>"}`; one that cannot be sealed is left out of the file rather than kept in the clear, unlike S6. One owner writes the file, so changes no longer race.
+  - **1.0** (`adapters/src/settings_store.rs`): its own file, `settings.json` in its own data folder (P13), with a `version` field. It was `settings-v1.json` until the owner dropped the suffix on 2026-11-08. 0.9's file of the same name, in 0.9's folder and format, is brought over and never read as 1.0's. Every write is atomic. A file that is no JSON object is moved aside as `settings.json.broken-<ms>` and never written over. A file that cannot be read blocks every write until a load works. Fields 1.0 does not know are kept. Credentials are sealed with DPAPI as `{"dpapi": "<base64>"}`; one that cannot be sealed is left out of the file rather than kept in the clear, unlike S6. One owner writes the file, so changes no longer race.
 - No schema, anywhere:
   - The core accepts any patch keys and values.
   - The `AppSettings` type in `src/shared/types.js:137-142` lists 3 of the 7 fields.

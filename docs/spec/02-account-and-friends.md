@@ -348,7 +348,7 @@ Label and button (`src/ui/join-status.js:80-129`). A running or just-finished jo
 
 - no tab, no add box, no remove button, and none of the texts listed below;
 - no ids polled beside the friends, in the friends rounds or in the Maps tab's;
-- nothing kept: 0.9's `fake_friend_ids`, and its older `virtual_friend_ids`, are not brought over, and a `fake_friend_ids` an earlier 1.0 build wrote into `settings-v1.json` is dropped at the next save (`adapters/src/settings_store.rs`, `RETIRED`).
+- nothing kept: 0.9's `fake_friend_ids`, and its older `virtual_friend_ids`, are not brought over, and a `fake_friend_ids` an earlier 1.0 build wrote into its settings file is dropped at the next save (`adapters/src/settings_store.rs`, `RETIRED`).
 
 Following and joining a SteamID that is not a Steam friend, the purpose below, goes with them. The rest of this section, and every rule elsewhere in this document that names fake friends, describes 0.9.7.
 

@@ -1,7 +1,9 @@
-//! 1.0's settings file, `settings-v1.json` in the data folder (07 §7).
+//! 1.0's settings file, `settings.json` in the data folder (07 §7).
 //!
-//! 1.0 keeps a file of its own and reads 0.9's `settings.json` only to bring it over, so
-//! going back to 0.9 keeps working (`docs/migration.md`, decided 2026-11-07).
+//! 0.9's file has the same name, in 0.9's own folder, and another format: 1.0 never reads
+//! it as its own, and brings it over only through `data_move` and `legacy_settings`
+//! (`docs/migration.md`). The name was `settings-v1.json` until the owner dropped the
+//! suffix on 2026-11-08.
 //!
 //! - Credentials are sealed with DPAPI, `{"dpapi": "<base64>"}`; one that cannot be sealed
 //!   is left out rather than written in the clear (07 S4, S6).
@@ -25,7 +27,7 @@ use crate::dpapi;
 use crate::json_file::{JsonFile, JsonLoad, Layout, SaveError};
 
 /// The file's name in the data folder.
-pub const FILE_NAME: &str = "settings-v1.json";
+pub const FILE_NAME: &str = "settings.json";
 
 /// The file's format.
 const VERSION: u64 = 1;
@@ -170,6 +172,32 @@ impl SettingsStore {
     }
 }
 
+/// The settings at the start: 1.0's file, else none (07 S3). What could not be read or
+/// opened goes to the log, by name only. 0.9's settings come over before this, when
+/// `data_move` brings 0.9's folder over.
+#[must_use]
+pub fn load_at_start(data_dir: &Path) -> (Settings, SettingsStore) {
+    let mut store = SettingsStore::new(data_dir);
+    let settings = match store.load() {
+        Ok(Loaded::Read { settings, problems }) => {
+            for problem in problems {
+                log::warn!("settings: {problem:?}");
+            }
+            settings
+        }
+        Ok(Loaded::Missing) => Settings::default(),
+        Ok(Loaded::Broken { .. }) => {
+            log::warn!("settings: the file held no settings and was kept aside");
+            Settings::default()
+        }
+        Err(error) => {
+            log::warn!("settings could not be read: {}", error.kind());
+            Settings::default()
+        }
+    };
+    (settings, store)
+}
+
 /// The valid account ids of a stored list, each once, in order. Anything else is dropped
 /// (07 S11).
 fn ids_from_json(value: Option<&Value>) -> Vec<SteamId64> {
@@ -287,6 +315,22 @@ mod tests {
         );
         assert!(text.contains(r#""version": 1"#), "{text}");
         assert_eq!(read(&dir), (settings, vec![]));
+    }
+
+    // spec: 07 S3, 07 §12
+    #[test]
+    fn a_start_reads_the_file_or_starts_empty_and_can_save_either_way() {
+        let dir = TestDir::new();
+        let (settings, store) = load_at_start(dir.path());
+        assert_eq!(settings, Settings::default(), "no file yet");
+        store.save(&full()).unwrap();
+        assert!(dir.path().join("settings.json").exists());
+        assert_eq!(load_at_start(dir.path()).0, full());
+        fs::write(dir.path().join(FILE_NAME), "{ broken").unwrap();
+        let (settings, store) = load_at_start(dir.path());
+        assert_eq!(settings, Settings::default(), "a broken file");
+        store.save(&full()).unwrap();
+        assert_eq!(load_at_start(dir.path()).0, full());
     }
 
     // spec: 07 S3

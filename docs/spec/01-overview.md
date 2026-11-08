@@ -126,3 +126,4 @@ The owner's decisions that shaped the app. Areas documents hold the details.
   - 1.0's installer keeps Tauri's own pages. The uninstaller's "Delete app data" also deletes the data folder ([07](07-ui-shell-security-and-updates.md), 11, P1 and P5).
   - Everything in one folder, `%LOCALAPPDATA%\Casual Enjoyer`: the program, `data` and `webview`. 0.9's folder is brought over on the first start and then removed; going back to 0.9 starts from nothing (07, 11, P13).
   - Fake friends are removed from 1.0: no tab, nothing polled or kept for them, nothing brought over from 0.9 ([02](02-account-and-friends.md), 15).
+  - 1.0's settings file is `settings.json`, without `-v1`. 0.9's file of that name is brought over, never taken as 1.0's ([07](07-ui-shell-security-and-updates.md), 11, P13).

@@ -61,7 +61,7 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - Decided by the owner later on 2026-11-08: 1.0 has no fake friends ([02](spec/02-account-and-friends.md), 15). Removed the same day:
      - the tab, the add box, the remove button, their texts and styles, and the bridge's commands;
      - the ids polled beside the friends, in the friends rounds and the Maps tab's alike;
-     - the settings field: 0.9's list is not brought over, and `settings-v1.json` loses the field at its next save.
+     - the settings field: 0.9's list is not brought over, and 1.0's settings file loses the field at its next save.
 7. **Updates** (07 §10).
    - Tauri's updater with its signed manifest, and the footer flow of 0.9.7. The update signing key is not code signing: it is made once, kept by the owner outside the repository, and must not be lost, or installed copies refuse further updates.
    - Tests: the updater's states on a fake updater; the footer flow.
@@ -110,6 +110,7 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
      - the app's log says 0.9's folder came over and is gone, `settings-v1.json`, `gsi.json`, `map-finder.json`, `join-journal.log` and `app.log` moved;
      - the GSI cfg kept its text, untouched since 2026-10-25;
      - the webview's data is in `webview`. The old folder named after the identifier went to the Recycle Bin by hand, since the owner's copy had used it.
+   - Decided by the owner the same evening: 1.0's settings file is `settings.json`, without `-v1`. 0.9's file of that name is brought over with 0.9's folder and never moved or read as 1.0's, and a start reads 1.0's file alone (07 P13). No copy of 1.0 was out yet, so the one file under the old name, the owner's, is renamed by hand at the next install rather than by app code.
 
 ## In-game checks along the way
 
