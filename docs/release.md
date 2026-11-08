@@ -21,7 +21,7 @@ npm run tauri build
 ```
 
 - The password is typed hidden, and lives only in that window.
-- `tauri build` builds the page and the program, then the setup, and signs the setup. It refuses a key that does not match the public key in `app/tauri.conf.json`.
+- `tauri build` builds the page and the program, then the setup, and signs the setup. For a key that does not match the public key in `app/tauri.conf.json`, the CLI has a message that allows for changing keys, so it may not stop. Step 2 refuses such a setup either way.
 - The first build downloads NSIS and Tauri's NSIS plugin from GitHub.
 - Out come `target/release/bundle/nsis/Casual Enjoyer_<version>_x64-setup.exe` and its `.sig`.
 
