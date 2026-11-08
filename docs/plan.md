@@ -111,6 +111,7 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
      - the GSI cfg kept its text, untouched since 2026-10-25;
      - the webview's data is in `webview`. The old folder named after the identifier went to the Recycle Bin by hand, since the owner's copy had used it.
    - Decided by the owner the same evening: 1.0's settings file is `settings.json`, without `-v1`. 0.9's file of that name is brought over with 0.9's folder and never moved or read as 1.0's, and a start reads 1.0's file alone (07 P13). No copy of 1.0 was out yet, so the one file under the old name, the owner's, is renamed by hand at the next install rather than by app code.
+     - Done that evening: the owner closed the app, renamed the file and installed a build of `247abc6`. Its first start read `settings.json`: the app's log names no settings problem, and the journal shows the coplay file read for the saved account and 42 requests on the saved token in the 20 s it ran. The empty `fake_friend_ids` leaves the file at its next save.
 
 ## In-game checks along the way
 
