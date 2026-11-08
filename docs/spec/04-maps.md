@@ -606,6 +606,8 @@ Evidence (checked 2026-11-04):
   - "Prime Status is required to earn XP" («Для получения опыта необходим прайм-статус»). So a trail of 1 or more needs Prime. A trail of 0 says only that the player is not in XP Overload, Prime or not.
   - That `game:xptrail` in rich presence is this level is still read from the names alone.
   - CS2's own scripts ask the game whether a friend or party member is Prime-eligible (`PartyListAPI.GetFriendPrimeEligible`), so the game knows it. Steam gives it to no outside program (above).
+  - The same texts say that ranked Competitive and Wingman matches are for Prime players only, and unranked ones take both. They also name a switch, "Prime Enabled" or "Prime Disabled", and a search "with Prime and non-Prime players". Whether casual offers that switch is not checked.
+- A census of 2026-11-08 looked for a rich presence key that marks a ranked match, and found none ([06](06-steam-web-api.md), the census under the keys). `game:qmmflags` was only ever `1`, in Premier. So Premier stays the only mode that is a sign of Prime. The owner's knowledge agrees: Premier needs Prime.
 - Parties do not show in casual: 0 of 70 players on official casual servers had a party key, against 75 of 99 in competitive (2026-11-04, 21:56 Moscow time). A Prime player's non-Prime party cannot be ruled out in casual.
 
 Tests: `rich-presence.test.js:46` "an XP trail of 1 or more is a sign of Prime", `:55` "Premier, competitive with qmmflags 1, is a sign of Prime", `:63` "no trail, plain competitive or junk is no sign".
