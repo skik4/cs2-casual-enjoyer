@@ -32,8 +32,8 @@ Every rule in [spec](spec/) gets a test before or with its code. A behaviour wit
    - The owner allowed on 2026-11-08 installing `tauri-driver` and `msedgedriver` for the current user, for these tests. They run only with CS2 closed, as every check run of the app.
 6. **Packaging checks**:
    - the installer builds, its hooks included (`app/windows/installer-hooks.nsh`). Until the first build, they compile in a scratch harness with makensis, Tauri's own plugin call aside, and Rust tests pin their key and flags (`app/src/installer.rs`);
-   - the whole path from 0.9.7 to 1.0 on a spare Windows user ([migration](migration.md));
-   - the update manifest matches the files;
+   - the whole path from 0.9.7 to 1.0 on a spare Windows user, with a local feed ([release](release.md), 3);
+   - the update manifest matches the files: `scripts/release-files.mjs` checks the release folder, the setup's signature included, with its own tests in `npm run check`;
    - nothing unexpected is packed;
    - for Electron, the fuses and asar integrity hold, as `check-build.cjs` and `compare-packed.cjs` checked them for 0.x.
 7. **In-game checks** by the owner, then reading the journal and the logs (list below).

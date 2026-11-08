@@ -13,6 +13,7 @@ const steps = [
     "cargo test --workspace --locked --features casual-enjoyer/e2e",
   ],
   ["Spec references in tests", "node scripts/rules.mjs --tags"],
+  ["Script tests", 'node --test "scripts/*.test.mjs"'],
   ["Formatting", "npx prettier --check ."],
   ["TypeScript and JavaScript lints", "npx eslint ."],
   ["TypeScript types", "npx tsc -p ui"],

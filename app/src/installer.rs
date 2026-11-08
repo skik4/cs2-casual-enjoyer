@@ -1,7 +1,8 @@
-//! Checks of the installer's hooks, `app/windows/installer-hooks.nsh`, which Tauri's NSIS
-//! template inserts into 1.0's installer (07 P10, P11). No NSIS runs here: these tests pin
-//! what the script says, and the whole path from 0.9.7 is tried on a spare Windows user
-//! (docs/migration.md).
+//! Checks of the installer: the bundle's settings in `app/tauri.conf.json`, and the hooks in
+//! `app/windows/installer-hooks.nsh` that Tauri's NSIS template inserts into 1.0's
+//! installer and uninstaller (07 §11). No NSIS runs here: these tests pin what the config
+//! and the script say, and the whole path from 0.9.7 is tried on a spare Windows user
+//! (docs/release.md).
 
 use std::fmt::Write as _;
 
@@ -242,6 +243,49 @@ fn after_the_old_updater_installs_1_0_it_starts_only_if_the_user_said_yes() {
             "${IfNot} ${Errors}",
             r#"nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" """#,
             "${EndIf}",
+            "${EndIf}",
+        ]
+    );
+}
+
+// spec: 07 P1, 07 P2, 07 P7, 07 P8
+#[test]
+fn the_bundle_is_one_installer_for_this_user_in_english_or_russian_with_the_program_alone() {
+    let config: Value = serde_json::from_str(CONFIG).unwrap();
+    assert_eq!(config["productName"], "Casual Enjoyer");
+    assert_eq!(config["identifier"], "io.github.skik4.cs2casualenjoyer");
+    let bundle = &config["bundle"];
+    assert_eq!(bundle["active"], true);
+    assert_eq!(bundle["targets"], serde_json::json!(["nsis"]));
+    let nsis = &bundle["windows"]["nsis"];
+    assert_eq!(nsis["installMode"], "currentUser");
+    // NSIS picks the system's language among these, with no picker shown
+    assert_eq!(nsis["languages"], serde_json::json!(["English", "Russian"]));
+    assert_eq!(nsis["displayLanguageSelector"], false);
+    // Tauri's own pages (the owner, 2026-11-08): no template of our own, no Start menu
+    // folder page
+    assert!(nsis.get("template").is_none());
+    assert!(nsis.get("startMenuFolder").is_none());
+    // The program alone, with no resources or programs beside it
+    assert!(bundle.get("resources").is_none());
+    assert!(bundle.get("externalBin").is_none());
+    assert!(bundle.get("fileAssociations").is_none());
+}
+
+// spec: 07 P5
+#[test]
+fn the_uninstallers_delete_app_data_box_also_takes_the_data_folder_and_an_update_never_does() {
+    let folder = format!(
+        r#"RmDir /r "$APPDATA\{}""#,
+        casual_adapters::data_dir::FOLDER_NAME
+    );
+    assert_eq!(
+        macro_body("NSIS_HOOK_POSTUNINSTALL"),
+        [
+            "${If} $DeleteAppDataCheckboxState = 1",
+            "${AndIf} $UpdateMode <> 1",
+            "SetShellVarContext current",
+            folder.as_str(),
             "${EndIf}",
         ]
     );

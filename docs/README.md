@@ -28,6 +28,7 @@ This folder holds everything a new session needs to rewrite CS2 Casual Enjoyer f
 5. [test-plan.md](test-plan.md): test levels, must-have cases, the UI checklist, open in-game checks.
 6. [migration.md](migration.md): bringing 0.9 users over with their data.
 7. [plan.md](plan.md): the steps of the work, each with its tests.
+8. [release.md](release.md): building, checking and publishing a release, with the test of the switch on a spare Windows user.
 
 The 0.x code stays the reference. The `path:line` references point at commit `4f1b311`; later 0.x commits changed only documents. Use:
 

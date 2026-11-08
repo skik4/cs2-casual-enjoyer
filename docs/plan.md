@@ -66,6 +66,7 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - Built 2026-11-08: the updater as a state machine in the core (`core/src/update.rs`), with every rule of 07 §10 tested, the Yes during a join included; the shell's half through `tauri-plugin-updater` 2.14.0 (`app/src/updates.rs`), registered only when `plugins.updater.pubkey` in `app/tauri.conf.json` is set, so until the key exists updates are off, as in a development run (U1); the footer's notice and the version's click, in both languages.
    - The owner made the signing key on 2026-11-08 and keeps it, with its password, outside the repository; its public half is in `app/tauri.conf.json`, checked by a test to be a minisign public key, and `bundle.createUpdaterArtifacts` is on, so an installer build signs its files.
    - Left: the release's `latest.json` with its signature (step 9); and, on the spare Windows user, whether the quiet install starts the app again after a Yes, and does not after a quit (U8, U9): Tauri's installer is not 0.9's.
+   - Read in the plugin's code on 2026-11-08, in step 9: Tauri's updater adds `/R`, the restart, unless told not to, so an install at a quit would have started the app again. It is now told not to (U9). The first real meeting is the update to 1.0.1.
 8. **Migration** (`docs/migration.md`).
    - 0.9's credentials decrypted (the key from `Local State` through DPAPI, then AES-256-GCM); `map-finder.json` imported; the same `gsi.json` and cfg, so CS2 keeps posting; the journal continued; 0.9 removed.
    - Tests on synthetic values encrypted with a test key, never the owner's. Then the whole path on a spare Windows user: a 0.9.7 install, its update offer, the switch, 1.0's first start with the data, CS2 still posting.
@@ -82,6 +83,22 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - Release files: the installer, a `latest.yml` for 0.9's updater, Tauri's manifest and signature.
    - Checks: the installer builds, the manifests match the files, nothing unexpected is packed.
    - Before the release: the in-game checks with the owner and the whole path from 0.9.7. Then, at the owner's word, `v1` becomes `master`.
+   - Decided by the owner on 2026-11-08:
+     - Tauri's own installer pages, with the desktop shortcut chosen on the finish page and the Start menu shortcut always made (07 P1);
+     - the uninstaller's "Delete app data" also deletes `%APPDATA%\cs2-casual-enjoyer` (07 P5).
+   - Built the same day, without building an installer:
+     - the bundle's settings: one NSIS setup, for the current user, in English or Russian by the system's language (07 P1, P2);
+     - the uninstall hook for the data folder (07 P5);
+     - `requireSignedVersion` for the updater (07 U2);
+     - the restart left out after an install at a quit (07 U9);
+     - `scripts/release-files.mjs`, which writes the three release files and checks them, signature included, as Tauri's updater will (07 P12);
+     - `scripts/serve-feed.mjs`, a local feed for the spare user;
+     - the procedure, [release.md](release.md).
+   - Tested:
+     - the config and the hooks by Rust tests;
+     - the release files and the feed by script tests, now part of `npm run check`;
+     - the signature check against a real signature of the Tauri CLI, made with a throwaway key.
+   - Left, each on the owner's word: the first build with the signing key; the spare Windows user; the release.
 
 ## In-game checks along the way
 

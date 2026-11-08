@@ -81,6 +81,7 @@ const sources = [
     files(join(root, dir, "src"), [".rs"])
   ),
   ...files(join(root, "ui", "src"), [".ts"]),
+  ...files(join(root, "scripts"), [".test.mjs"]),
 ];
 for (const file of sources) {
   const lines = readFileSync(file, "utf8").split(/\r?\n/);

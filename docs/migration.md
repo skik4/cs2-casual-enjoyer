@@ -41,7 +41,7 @@ electron-updater in 0.9.x only knows the releases of `skik4/cs2-casual-enjoyer` 
 - Expect the new app to be installed beside the old one, since the product registry keys differ. 1.0 should then remove 0.9 through its uninstall entry, keeping the data folder.
   - **Built on 2026-11-08:** 1.0's installer does it, before its own files and shortcuts go in (07 P10, below).
 - If running Tauri's installer from electron-updater does not work, a last 0.9.x release can bring users over instead: a bridging updater, or at least a footer notice with a link.
-- Test the whole path on a spare Windows user before publishing:
+- Test the whole path on a spare Windows user before publishing, with 0.9.7's updater pointed at a local feed ([release](release.md), 3):
   - a 0.9.7 install;
   - its update offer;
   - the switch:

@@ -18,3 +18,7 @@ The rewrite of CS2 Casual Enjoyer on Tauri 2: a Rust core and a page in TypeScri
 `npm run check` runs formatting, lints, types and every test. Each commit passes it first.
 
 A check that runs the app sets `CASUAL_ENJOYER_DATA_DIR` to a folder of its own and `CASUAL_ENJOYER_HIDDEN=1`, so it never touches real data or shows a window.
+
+## Releases
+
+How a release is built, checked and published: [docs/release.md](docs/release.md).

@@ -111,11 +111,12 @@ impl Updates {
                     send(&events, Input::UpdateInstallFailed);
                     return;
                 };
-                // On Windows the installer runs and this process ends; whether the app
-                // starts again after an install at a quit is checked on the spare user
-                // (docs/plan.md, step 9).
+                // On Windows the installer runs and this process ends. Tauri's updater
+                // passes the installer `/R`, which starts the app again, unless told not
+                // to: after the user's Yes it does (07 U8), after an install at a quit it
+                // must not (U9).
                 log::info!("installing the update, restart: {restart}");
-                if let Err(error) = update.install(bytes) {
+                if let Err(error) = update.restart_after_install(restart).install(bytes) {
                     log::error!("the update did not install: {error}");
                     send(&events, Input::UpdateInstallFailed);
                 } else if restart {
@@ -164,6 +165,9 @@ mod tests {
             ])
         );
         assert_eq!(updater["windows"]["installMode"], "quiet");
+        // The version a release is signed for must be the one it is offered as, so an
+        // older signed setup cannot come back under a newer number (U2, 1.0)
+        assert_eq!(updater["requireSignedVersion"], true);
         assert_eq!(config["bundle"]["createUpdaterArtifacts"], true);
     }
 }

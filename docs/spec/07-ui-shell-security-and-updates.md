@@ -870,6 +870,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - U1. Only an installed build updates. A development run reports "off", checks nothing, and shows the version as a plain label.
 - U2. The source is the GitHub releases of `<owner>/cs2-casual-enjoyer`, published ones only (no drafts, no pre-releases).
   - The build carries this setting: provider github, release type "release", cache folder `cs2-casual-enjoyer-updater`.
+  - **1.0:** Tauri's updater reads `latest.json` from the latest release (P12). It installs a setup only when the setup's signature is by the key in the config. The version signed must also be the version offered (`requireSignedVersion`), so an older signed setup cannot come back under a newer number.
 - U3. Checks run at start and then every 4 hours (`UPDATE_CHECK_INTERVAL_MS`), and at once on a click on the version.
 - U4. No check runs while a version is on offer, downloading, or ready. A check asked for then answers "available" without asking GitHub.
 - U5. A check asked for while one is running gets that check's answer, with no second request.
@@ -882,7 +883,12 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - Yes downloads the version and restarts into it as soon as it is in, with no second question.
   - Retry, after a download broke off, downloads again without asking.
 - U8. The restart into a new version installs silently and starts the app again. An update never shows the installer's pages, and the shortcuts stay as they are.
+  - **1.0** (read in `tauri-plugin-updater` 2.14.0 and Tauri's NSIS template on 2026-11-08):
+    - Tauri's updater runs the setup as `/S /UPDATE`, ends the app, and adds `/R` unless told not to.
+    - `/R` starts the app after the install.
+    - `/UPDATE` skips the pages and leaves the shortcuts alone.
 - U9. A version downloaded but not installed goes in at the next normal quit, silently, and the app does not restart (W7).
+  - **1.0:** an install at a quit tells Tauri's updater not to restart (`restart_after_install(false)`), so `/R` is not passed. Until 2026-11-08 it did not, and the app would have started again.
 - U10. The app never restarts on its own, so no join is cut short by surprise. Only the user's Yes restarts it.
 - U11. The core keeps a status: `{state, version?, percent?, transferred?, total?, failed?}`.
   - `state` is one of off, idle, checking, available (with `failed` after a broken download), downloading, ready.
@@ -1015,31 +1021,58 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   4. installing;
   5. finish, with "run".
   - Installing for oneself needs no administrator rights.
+  - **1.0, decided by the owner on 2026-11-08:** Tauri's own pages:
+    1. welcome;
+    2. a choice to reinstall or uninstall, only when 1.0 is installed already;
+    3. the folder, `%LOCALAPPDATA%\Casual Enjoyer` by default;
+    4. installing;
+    5. finish, with "Create desktop shortcut" (checked) and "Run".
+    - The Start menu shortcut is always made.
+    - There is no install-mode page: 1.0 installs for the current user only, without administrator rights (decided 2026-11-07).
 - P2. The installer's language follows the system's, Russian or English, with no language picker. The shortcuts page is Russian for language id 1049 and English otherwise.
+  - **1.0:** NSIS takes the system's language when it is English or Russian, and English otherwise. No picker is shown (`displayLanguageSelector` off).
 - P3. The shortcuts page applies to a fresh install only.
   - An unchecked shortcut is removed after the install has made both.
   - If the Start menu shortcut goes, the finish page starts the program directly.
   - Updates never show the pages and keep the shortcuts as they are.
+  - **1.0:** the desktop shortcut is chosen on the finish page. An update (`/UPDATE`) shows no page and makes no shortcut (U8).
 - P4. Names:
   - installer `Casual-Enjoyer-Setup-<version>.exe`;
   - program `Casual-Enjoyer.exe`;
   - shortcuts "Casual Enjoyer";
   - uninstall entry "Casual-Enjoyer", under HKCU for a per-user install (_Measured_ 2026-11-06);
   - app id `cs2casualenjoyer`.
+  - **1.0:**
+    - the setup is built by Tauri as `Casual Enjoyer_<version>_x64-setup.exe` and published as `Casual-Enjoyer-Setup-<version>.exe` (P12);
+    - the program is `casual-enjoyer.exe`, after the crate's name;
+    - the folder is `%LOCALAPPDATA%\Casual Enjoyer`;
+    - the shortcuts are "Casual Enjoyer";
+    - the uninstall entry is "Casual Enjoyer", at `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Casual Enjoyer`;
+    - the identifier is `io.github.skik4.cs2casualenjoyer`.
 - P5. Uninstalling keeps the app's data folder (`%APPDATA%\cs2-casual-enjoyer`), with the settings, the key file and the journal.
   - In electron-builder 26 the assisted uninstaller removes that folder only when run with `--delete-app-data`. `deleteAppDataOnUninstall: false` is a one-click-only option, so it changes nothing here.
+  - **1.0, decided by the owner on 2026-11-08:** the folder stays unless the user ticks "Delete app data" on the uninstaller's first page. The box is unticked by default.
+    - Ticked, the folder goes: the settings with the sealed token and key, the journal, the pool, and what 0.9 left there. Tauri's own folders named after the identifier go too, with the WebView's data.
+    - An update never deletes anything.
+    - The GSI cfg in CS2's folder stays either way.
+    - The installer's hooks add the data folder to the box (`NSIS_HOOK_POSTUNINSTALL`). Left alone, Tauri's box deleted only the folders named after the identifier.
 - P6. The installer and the program are unsigned.
   - SmartScreen warns on the first install. README: "More info", then "Run anyway".
   - With no publisher configured, the updater skips its signature check, so an update is verified only against the sha512 in latest.yml.
   - Code signing was declined: this comes from this task's brief, and the notes I read give no date for it.
+  - **1.0:** still unsigned. Updates carry a signature by the update key instead (U2), which is no code signing.
 - P7. Contents: `src/`, `index.html`, `css/` and `assets/`, packed in one archive whose integrity is checked (C10), with maximum compression.
   - The only runtime dependency is the update library.
   - With Electron 45 the installer is about 116 MB.
+  - **1.0:** the setup holds the program alone, the page built into it, and Tauri's uninstaller. There are no resources and no programs beside it.
+    - WebView2 comes with Windows. Where it is missing, the setup fetches Microsoft's bootstrapper, Tauri's default.
 - P8. There is no portable build, because the update library cannot update a portable exe. Users of the old portable versions need the installer once.
+  - **1.0:** the same. Tauri's updater updates an installed copy only.
 - P9. Build notes:
   - the include file lives in `installer/` because `build/` is git-ignored;
   - all of it sits under `!ifndef BUILD_UNINSTALLER`, because makensis runs with warnings as errors and unused variables would fail the uninstaller;
   - the file is UTF-8, which works because the build passes `-INPUTCHARSET UTF8`.
+  - **1.0:** the hooks file is `app/windows/installer-hooks.nsh`, in plain ASCII. Tauri downloads NSIS and its own NSIS plugin on the first build.
 - P10. **1.0, decided by the owner on 2026-11-08:** installing 1.0 over 0.9 removes 0.9 first, through 0.9's own uninstaller, before 1.0's files and shortcuts go in. The installer's hooks do it (`NSIS_HOOK_PREINSTALL`).
   - 0.9 is found by its per-user uninstall entry in HKCU. electron-builder names the entry, and a key of its own beside it, after a version 5 UUID of the app id `cs2casualenjoyer`: `8d588333-c735-583e-b5c9-6890b2ab610e`. The name is the same on every machine and in every 0.9.x installed with NSIS.
   - An install of 0.9 for all users has its entry in HKLM. Removing it needs administrator rights, so it stays.
@@ -1055,6 +1088,13 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - P11. **1.0:** 0.9's updater runs 1.0's installer as `--updated /S --force-run` after the user's Yes, and as `--updated /S` when it installs at 0.9's quit.
   - Tauri's installer starts the app after a silent install only for `/R`.
   - So the hooks start 1.0 for `--force-run`, as 0.9 started again after each Yes (U8), and not after a quit (U9).
+- P12. **1.0:** a release carries three files. `scripts/release-files.mjs` makes them from the setup Tauri built and signed:
+  - the setup, `Casual-Enjoyer-Setup-<version>.exe`;
+  - `latest.json` for Tauri's updater: the version, the date, and for `windows-x86_64` the setup's address under the tag `v<version>` with its signature;
+  - `latest.yml` for 0.9's updater, laid out as 0.9.7's: the version, the setup's name, its sha512 in base64, its size and the date.
+  - Before writing them, the script checks the setup as Tauri's updater will (U2): signed by the key in the config, for this version.
+  - After writing them, it checks the folder as it will be uploaded: these three files only, and both manifests matching the setup.
+  - Every 1.x release carries `latest.yml`, so a 0.9 that skipped releases still moves to the newest 1.x.
 
 **Stored**
 
@@ -1076,6 +1116,9 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - The installer must need nothing beyond itself. Players are asked for nothing but the token or key (no-extra-setup, recorded by 2026-10-30), and the app writes its GSI config by itself.
 - Difference from the notes: auto-update first calls the installer "one-click per-user". The code has been assisted since 0.9.1, and the code wins.
 - _Owner decision_ 2026-11-08: 1.0's installer removes 0.9, not 1.0's first start (P10). Run at the first start, 0.9's uninstaller would delete 1.0's shortcuts, and 1.0 itself would close whenever 0.9 was open too.
+- _Owner decisions_ 2026-11-08, for 1.0:
+  - Tauri's own pages (P1). Pages like 0.9's would need a copy of Tauri's template, to be carried over by hand with every Tauri update.
+  - "Delete app data" also deletes the data folder (P5). Whoever ticks it asks for that, and the token and the key should not stay on disk against that wish.
 - What 0.9's uninstaller does was read in electron-builder 26.0.12's templates, the version 0.9.7 was built with: `uninstaller.nsh`, `include/allowOnlyOneInstallerInstance.nsh` (`_CHECK_APP_RUNNING`), `common.nsh` (`setLinkVars`) and `include/installUtil.nsh` (`uninstallOldVersion`). What 0.9's updater passes was read in electron-updater's `NsisUpdater.doInstall`. When Tauri's installer runs the hooks, and that it starts the app for `/R` only, was read in Tauri CLI 2.12.4's template.
 
 **Code**
@@ -1083,7 +1126,11 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - `package.json:29-75` (nsis `:43-58`, fuses `:61-67`, publish `:69-74`).
 - `installer/installer.nsh:1-73`.
 - `README.md:7-11`.
-- 1.0: `app/windows/installer-hooks.nsh` (P10, P11), named in `app/tauri.conf.json` under `bundle.windows.nsis.installerHooks`; its tests are in `app/src/installer.rs`.
+- 1.0:
+  - the bundle's settings in `app/tauri.conf.json`, under `bundle`;
+  - the hooks in `app/windows/installer-hooks.nsh` (P5, P10, P11), named there under `bundle.windows.nsis.installerHooks`, with their tests in `app/src/installer.rs`;
+  - the release files in `scripts/release-files.mjs` (P12), with their tests in `scripts/release-files.test.mjs`;
+  - the procedure in `docs/release.md`.
 
 ## 12. Smells and open questions
 

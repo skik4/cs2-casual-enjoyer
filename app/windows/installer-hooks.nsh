@@ -1,7 +1,7 @@
 ; Installer hooks of Casual Enjoyer 1.0. Tauri's NSIS template includes this file
 ; (app/tauri.conf.json, bundle > windows > nsis > installerHooks) and inserts the macros
-; below into its installer. The rules are 07 P10 and P11; docs/migration.md has the facts
-; behind them. Plain ASCII on purpose.
+; below into its installer and uninstaller. The rules are 07 P5, P10 and P11;
+; docs/migration.md has the facts behind the removal of 0.9. Plain ASCII on purpose.
 
 ; 0.9.x was installed by electron-builder, which names the uninstall entry, and a key of
 ; its own beside it, after a UUID derived from the app id "cs2casualenjoyer" (version 5,
@@ -130,5 +130,19 @@
     ${IfNot} ${Errors}
       nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" ""
     ${EndIf}
+  ${EndIf}
+!macroend
+
+; 07 P5, decided by the owner on 2026-11-08. Tauri's uninstaller offers "Delete app data",
+; unticked, and with it deletes only the folders named after the identifier: the app's
+; data is not there but in %APPDATA%\cs2-casual-enjoyer, 0.9's folder (data_dir.rs). So
+; the box takes that folder too: the settings with the sealed token and key, the journal,
+; the pool, and what 0.9 left there. Unticked, or in an update, everything stays. The GSI
+; cfg in CS2's folder stays either way, as 0.9's uninstaller left it.
+!macro NSIS_HOOK_POSTUNINSTALL
+  ${If} $DeleteAppDataCheckboxState = 1
+  ${AndIf} $UpdateMode <> 1
+    SetShellVarContext current
+    RmDir /r "$APPDATA\cs2-casual-enjoyer"
   ${EndIf}
 !macroend

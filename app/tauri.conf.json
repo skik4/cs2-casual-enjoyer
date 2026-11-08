@@ -27,11 +27,15 @@
     }
   },
   "bundle": {
-    "active": false,
+    "active": true,
+    "targets": ["nsis"],
     "icon": ["icons/icon.ico"],
     "createUpdaterArtifacts": true,
     "windows": {
       "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English", "Russian"],
+        "displayLanguageSelector": false,
         "installerHooks": "./windows/installer-hooks.nsh"
       }
     }
@@ -42,6 +46,7 @@
       "endpoints": [
         "https://github.com/skik4/cs2-casual-enjoyer/releases/latest/download/latest.json"
       ],
+      "requireSignedVersion": true,
       "windows": {
         "installMode": "quiet"
       }
