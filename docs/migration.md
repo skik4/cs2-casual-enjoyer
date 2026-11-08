@@ -36,20 +36,50 @@ electron-updater in 0.9.x only knows the releases of `skik4/cs2-casual-enjoyer` 
 
 - The 1.0 release carries a `latest.yml` the old updater understands, next to Tauri's own update files. Its `.exe` is the new installer.
 - What has to be checked is what happens when electron-updater runs a Tauri NSIS installer. It passes its own silent-install arguments and restarts the app.
+  - **Read in the code on 2026-11-08** (electron-updater, `NsisUpdater.doInstall`): after the user's Yes, 0.9 runs the setup as `--updated /S --force-run`. When it installs at 0.9's quit, it runs it as `--updated /S`.
+  - Tauri's installer takes `/S` and ignores the other two flags. After a silent install it starts the app only for `/R`, so 1.0's installer hooks start 1.0 for `--force-run` ([07](spec/07-ui-shell-security-and-updates.md), P11).
 - Expect the new app to be installed beside the old one, since the product registry keys differ. 1.0 should then remove 0.9 through its uninstall entry, keeping the data folder.
+  - **Built on 2026-11-08:** 1.0's installer does it, before its own files and shortcuts go in (07 P10, below).
 - If running Tauri's installer from electron-updater does not work, a last 0.9.x release can bring users over instead: a bridging updater, or at least a footer notice with a link.
 - Test the whole path on a spare Windows user before publishing:
   - a 0.9.7 install;
   - its update offer;
-  - the switch;
+  - the switch:
+    - 1.0 starts after the Yes;
+    - after an install at 0.9's quit, 1.0 does not start;
+  - after the switch:
+    - 0.9's folder, its uninstall entry and electron-builder's key beside it are gone;
+    - "Casual Enjoyer" on the desktop and in the Start menu starts 1.0;
+    - the data folder and the GSI cfg are still there;
   - the first start of 1.0 with the imported data;
   - CS2 still posting without a restart.
+  - Also worth a try: installing 1.0 by hand while 0.9 is open. 0.9 should close and go, and 1.0 should start from the finish page.
+
+## Removing 0.9
+
+Decided by the owner on 2026-11-08: **1.0's installer removes 0.9**, through 0.9's own uninstaller, before 1.0's files and shortcuts go in.
+
+- **Why not 1.0's first start.** electron-builder's uninstaller, read in the templates 0.9.7 was built with, does two things that hurt once 1.0 is installed:
+  - It deletes the shortcuts "Casual Enjoyer" on the desktop and in the Start menu. 1.0's installer puts its own at the same paths.
+  - When a program named exactly `Casual-Enjoyer.exe` runs for the user, it closes every program of that name, and `taskkill` ignores case. 1.0's program is `casual-enjoyer.exe`, Tauri's default from the crate's name.
+- **What the hooks do** is specified in [07](spec/07-ui-shell-security-and-updates.md), P10, and written in `app/windows/installer-hooks.nsh`. In short:
+  - The hooks find 0.9 by its uninstall entry in HKCU. Its name is the same on every machine: a UUID that electron-builder derives from the app id.
+  - They run a copy of 0.9's uninstaller as `/S /currentuser --updated _?=<folder>` and wait for it to end.
+  - They keep 1.0 shortcuts that an earlier install left beside a remaining 0.9.
+- **The data.** The data folder and the GSI cfg stay. 0.9 is gone before 1.0 brings the data over, which changes the decision of 2026-11-07, "only once 0.9's data has come over": the data is still in place when 1.0 first starts. Going back to 0.9 means installing 0.9.7 again, and it finds its data where it was.
+- **Checked:**
+  - On the owner's 0.9.7, read-only on 2026-11-08: the entry's name matches the derived UUID.
+  - The hooks compile with makensis, inside the headers and macros of Tauri's template (NSIS 3.0.4.1 from electron-builder's cache, in a scratch harness).
+  - The harness runs the quoted-path parsing on sample entries.
+  - Rust tests pin the key, the flags and the start after a Yes (`app/src/installer.rs`).
+  - The rest waits for the spare Windows user. Nothing was installed or removed on the owner's machine.
+- **Not covered:** an install of 0.9 for all users (an entry in HKLM). Removing it needs administrator rights, so it stays beside 1.0.
 
 ## Decided by the owner, 2026-11-07
 
 - The same repository, rebuilt from scratch with a fresh history; 0.x is kept in the branch `legacy/electron` and its tags.
 - 1.0 is "Casual Enjoyer", app identifier `io.github.skik4.cs2casualenjoyer`, installed per user in Tauri's default folder, never in 0.9's, with its data in `%APPDATA%\cs2-casual-enjoyer` ([README](README.md)).
-- 1.0 removes 0.9 by itself, silently, through 0.9's own uninstaller, keeping the data folder and the GSI cfg, and only once 0.9's data has come over. Whether 1.0's installer or its first start does it is settled after the test on a spare Windows user.
+- 1.0 removes 0.9 by itself, silently, through 0.9's own uninstaller, keeping the data folder and the GSI cfg, and only once 0.9's data has come over. Whether 1.0's installer or its first start does it is settled after the test on a spare Windows user. **Settled by the owner on 2026-11-08, before that test:** the installer does it ("Removing 0.9", above).
 
 - 1.0 writes a settings file of its own and reads 0.9's `settings.json` only to bring it over, so that going back to 0.9 still works: 0.9 could not read 1.0's encrypted values and would lose the token and the key.
 

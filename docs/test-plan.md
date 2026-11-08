@@ -31,7 +31,8 @@ Every rule in [spec](spec/) gets a test before or with its code. A behaviour wit
 5. **End-to-end tests**: the built app, driven through WebDriver or Playwright, with a fake Steam and no network. The checklist below lives here.
    - The owner allowed on 2026-11-08 installing `tauri-driver` and `msedgedriver` for the current user, for these tests. They run only with CS2 closed, as every check run of the app.
 6. **Packaging checks**:
-   - the installer builds;
+   - the installer builds, its hooks included (`app/windows/installer-hooks.nsh`). Until the first build, they compile in a scratch harness with makensis, and Rust tests pin their key and flags (`app/src/installer.rs`);
+   - the whole path from 0.9.7 to 1.0 on a spare Windows user ([migration](migration.md));
    - the update manifest matches the files;
    - nothing unexpected is packed;
    - for Electron, the fuses and asar integrity hold, as `check-build.cjs` and `compare-packed.cjs` checked them for 0.x.

@@ -1,0 +1,248 @@
+//! Checks of the installer's hooks, `app/windows/installer-hooks.nsh`, which Tauri's NSIS
+//! template inserts into 1.0's installer (07 P10, P11). No NSIS runs here: these tests pin
+//! what the script says, and the whole path from 0.9.7 is tried on a spare Windows user
+//! (docs/migration.md).
+
+use std::fmt::Write as _;
+
+use serde_json::Value;
+
+const HOOKS: &str = include_str!("../windows/installer-hooks.nsh");
+const CONFIG: &str = include_str!("../tauri.conf.json");
+
+/// electron-builder's namespace for the UUIDs it names installs by
+/// (`app-builder-lib`, `NsisTarget`, `ELECTRON_BUILDER_NS_UUID`).
+const ELECTRON_BUILDER_NAMESPACE: [u8; 16] = [
+    0x50, 0xe0, 0x65, 0xbc, 0x31, 0x34, 0x11, 0xe6, 0x9b, 0xab, 0x38, 0xc9, 0x86, 0x2b, 0xda, 0xf3,
+];
+
+/// The lines NSIS reads, without comments and blank lines.
+fn code(text: &'static str) -> impl Iterator<Item = &'static str> {
+    text.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with(';'))
+}
+
+/// The lines of one macro of the hooks.
+fn macro_body(name: &str) -> Vec<&'static str> {
+    let start = format!("!macro {name}");
+    code(HOOKS)
+        .skip_while(|line| *line != start)
+        .skip(1)
+        .take_while(|line| *line != "!macroend")
+        .collect()
+}
+
+/// The value of one `!define` of the hooks.
+fn define(name: &str) -> &'static str {
+    let start = format!("!define {name} \"");
+    code(HOOKS)
+        .find_map(|line| line.strip_prefix(start.as_str())?.strip_suffix('"'))
+        .unwrap_or_else(|| panic!("no !define {name}"))
+}
+
+/// SHA-1 (FIPS 180-4), for the name-based UUID below only.
+#[allow(
+    clippy::many_single_char_names,
+    reason = "a to e and f, k are the names FIPS 180-4 gives them"
+)]
+fn sha1(data: &[u8]) -> [u8; 20] {
+    let mut state: [u32; 5] = [
+        0x6745_2301,
+        0xefcd_ab89,
+        0x98ba_dcfe,
+        0x1032_5476,
+        0xc3d2_e1f0,
+    ];
+    let mut message = data.to_vec();
+    message.push(0x80);
+    while message.len() % 64 != 56 {
+        message.push(0);
+    }
+    let bits = u64::try_from(data.len()).unwrap() * 8;
+    message.extend_from_slice(&bits.to_be_bytes());
+    // The padding makes the length a multiple of 64, so no bytes are left over
+    for block in message.as_chunks::<64>().0 {
+        let mut words = [0_u32; 80];
+        for (word, bytes) in words.iter_mut().zip(block.as_chunks::<4>().0) {
+            *word = u32::from_be_bytes(*bytes);
+        }
+        for i in 16..80 {
+            words[i] = (words[i - 3] ^ words[i - 8] ^ words[i - 14] ^ words[i - 16]).rotate_left(1);
+        }
+        let [mut a, mut b, mut c, mut d, mut e] = state;
+        for (i, word) in words.iter().enumerate() {
+            let (f, k) = match i {
+                0..20 => ((b & c) | (!b & d), 0x5a82_7999),
+                20..40 => (b ^ c ^ d, 0x6ed9_eba1),
+                40..60 => ((b & c) | (b & d) | (c & d), 0x8f1b_bcdc),
+                _ => (b ^ c ^ d, 0xca62_c1d6),
+            };
+            let next = a
+                .rotate_left(5)
+                .wrapping_add(f)
+                .wrapping_add(e)
+                .wrapping_add(k)
+                .wrapping_add(*word);
+            e = d;
+            d = c;
+            c = b.rotate_left(30);
+            b = a;
+            a = next;
+        }
+        for (value, add) in state.iter_mut().zip([a, b, c, d, e]) {
+            *value = value.wrapping_add(add);
+        }
+    }
+    let mut digest = [0_u8; 20];
+    for (bytes, value) in digest.as_chunks_mut::<4>().0.iter_mut().zip(state) {
+        *bytes = value.to_be_bytes();
+    }
+    digest
+}
+
+/// A name-based UUID of version 5 (RFC 9562, 5.5), as electron-builder makes it.
+fn uuid_v5(namespace: [u8; 16], name: &str) -> String {
+    let mut input = namespace.to_vec();
+    input.extend_from_slice(name.as_bytes());
+    let mut bytes = [0_u8; 16];
+    bytes.copy_from_slice(&sha1(&input)[..16]);
+    bytes[6] = (bytes[6] & 0x0f) | 0x50;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    let mut hex = String::new();
+    for byte in bytes {
+        write!(hex, "{byte:02x}").unwrap();
+    }
+    format!(
+        "{}-{}-{}-{}-{}",
+        &hex[..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..]
+    )
+}
+
+#[test]
+fn sha1_gives_the_digests_of_fips_180s_examples() {
+    let hex = |digest: [u8; 20]| {
+        digest.iter().fold(String::new(), |mut text, byte| {
+            write!(text, "{byte:02x}").unwrap();
+            text
+        })
+    };
+    assert_eq!(
+        hex(sha1(b"abc")),
+        "a9993e364706816aba3e25717850c26c9cd0d89d"
+    );
+    assert_eq!(
+        hex(sha1(
+            b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
+        )),
+        "84983e441c3bd26ebaae4aa1f95129e5e54670f1"
+    );
+}
+
+// spec: 07 P10, 07 P11
+#[test]
+fn the_installer_takes_these_hooks() {
+    let config: Value = serde_json::from_str(CONFIG).unwrap();
+    assert_eq!(
+        config["bundle"]["windows"]["nsis"]["installerHooks"],
+        "./windows/installer-hooks.nsh"
+    );
+    assert!(
+        HOOKS.is_ascii(),
+        "plain ASCII, whatever charset makensis is told"
+    );
+}
+
+// spec: 07 P10
+#[test]
+fn the_hooks_find_0_9_by_the_name_electron_builder_gives_its_install() {
+    // The same name is on the uninstall entry of the owner's 0.9.7 install (read
+    // 2026-11-08), and every 0.9.x had the app id `cs2casualenjoyer`.
+    assert_eq!(
+        define("CE_LEGACY_ID"),
+        uuid_v5(ELECTRON_BUILDER_NAMESPACE, "cs2casualenjoyer")
+    );
+    assert_eq!(
+        define("CE_LEGACY_UNINSTALL_KEY"),
+        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\${CE_LEGACY_ID}"
+    );
+    assert_eq!(define("CE_LEGACY_INSTALL_KEY"), r"Software\${CE_LEGACY_ID}");
+    assert_eq!(define("CE_LEGACY_EXE"), "Casual-Enjoyer.exe");
+}
+
+// spec: 07 P10, 07 P5
+#[test]
+fn the_old_app_goes_through_its_own_uninstaller_silently_for_this_user_and_its_data_stays() {
+    let body = macro_body("NSIS_HOOK_PREINSTALL");
+    let run = body
+        .iter()
+        .find(|line| line.starts_with("ExecWait "))
+        .expect("the uninstaller runs and is waited for");
+    // A copy out of 0.9's folder, so that the folder goes whole; silent; the install of
+    // this user; `--updated` keeps the data folder whatever the build; and `_?=` last, so
+    // that the run waited for is the one doing the work.
+    assert_eq!(
+        *run,
+        r#"ExecWait '"$PLUGINSDIR\legacy-uninstall.exe" /S /currentuser --updated$R3 _?=$R2' $R4"#
+    );
+    assert!(
+        body.contains(&r#"CopyFiles /SILENT /FILESONLY "$R1" "$PLUGINSDIR\legacy-uninstall.exe""#)
+    );
+    // Nothing asks for the data folder to go, and only this user's entry is read: an
+    // install for all users needs administrator rights to remove.
+    assert!(!code(HOOKS).any(|line| line.contains("--delete-app-data")));
+    let reads: Vec<_> = code(HOOKS)
+        .filter(|line| line.starts_with("ReadRegStr "))
+        .collect();
+    assert_eq!(reads.len(), 2);
+    assert!(
+        reads
+            .iter()
+            .all(|line| line.split_whitespace().nth(2) == Some("HKCU"))
+    );
+}
+
+// spec: 07 P10
+#[test]
+fn shortcuts_of_an_earlier_1_0_install_stay_and_those_still_starting_0_9_go() {
+    let body = macro_body("NSIS_HOOK_PREINSTALL");
+    for place in ["$DESKTOP", "$SMPROGRAMS"] {
+        let link = format!(r"{place}\${{PRODUCTNAME}}.lnk");
+        assert!(
+            body.contains(
+                &format!(
+                    r#"!insertmacro IsShortcutTarget "{link}" "$INSTDIR\${{MAINBINARYNAME}}.exe""#
+                )
+                .as_str()
+            )
+        );
+        assert!(
+            body.contains(
+                &format!(r#"!insertmacro CE_DeleteShortcutTo "{link}" "$R2\${{CE_LEGACY_EXE}}""#)
+                    .as_str()
+            )
+        );
+    }
+    assert!(body.contains(&r#"StrCpy $R3 " --keep-shortcuts""#));
+}
+
+// spec: 07 P11, 07 U8, 07 U9
+#[test]
+fn after_the_old_updater_installs_1_0_it_starts_only_if_the_user_said_yes() {
+    assert_eq!(
+        macro_body("NSIS_HOOK_POSTINSTALL"),
+        [
+            "${If} ${Silent}",
+            "ClearErrors",
+            r#"${GetOptions} $CMDLINE "--force-run" $R0"#,
+            "${IfNot} ${Errors}",
+            r#"nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" """#,
+            "${EndIf}",
+            "${EndIf}",
+        ]
+    );
+}

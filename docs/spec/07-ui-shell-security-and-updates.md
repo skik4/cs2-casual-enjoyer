@@ -1040,24 +1040,50 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - the include file lives in `installer/` because `build/` is git-ignored;
   - all of it sits under `!ifndef BUILD_UNINSTALLER`, because makensis runs with warnings as errors and unused variables would fail the uninstaller;
   - the file is UTF-8, which works because the build passes `-INPUTCHARSET UTF8`.
+- P10. **1.0, decided by the owner on 2026-11-08:** installing 1.0 over 0.9 removes 0.9 first, through 0.9's own uninstaller, before 1.0's files and shortcuts go in. The installer's hooks do it (`NSIS_HOOK_PREINSTALL`).
+  - 0.9 is found by its per-user uninstall entry in HKCU. electron-builder names the entry, and a key of its own beside it, after a version 5 UUID of the app id `cs2casualenjoyer`: `8d588333-c735-583e-b5c9-6890b2ab610e`. The name is the same on every machine and in every 0.9.x installed with NSIS.
+  - An install of 0.9 for all users has its entry in HKLM. Removing it needs administrator rights, so it stays.
+  - The uninstaller runs from a copy outside 0.9's folder, so that the folder goes whole. It runs as `/S /currentuser --updated _?=<0.9's folder>`, and the installer waits for it to end.
+    - `--updated` keeps the data folder whatever the build would do by default (P5), and 0.9's files go all at once or not at all.
+    - The GSI cfg in CS2's folder stays: 0.9's uninstaller never touches it.
+  - Why before 1.0's shortcuts and before 1.0 runs: 0.9's uninstaller does two things that would hurt 1.0 later.
+    - When a program named exactly `Casual-Enjoyer.exe` runs for the user, it closes every program of that name. `taskkill` compares names without case, so 1.0's `casual-enjoyer.exe` would close too.
+    - It deletes the shortcuts "Casual Enjoyer" on the desktop and in the Start menu, which are the paths of 1.0's own.
+  - An earlier install of 1.0 may have left 0.9 in place. Its 1.0 shortcuts then stay (`--keep-shortcuts`), and the installer deletes the shortcuts there that still start 0.9.
+  - A failed run leaves 0.9 as it was. The next install of 1.0, an update included, tries again.
+  - 0.9 is gone before 1.0 first starts. Its data stays in place for 1.0 to bring over. Going back means installing 0.9.7 again, and it finds its data where it was.
+- P11. **1.0:** 0.9's updater runs 1.0's installer as `--updated /S --force-run` after the user's Yes, and as `--updated /S` when it installs at 0.9's quit.
+  - Tauri's installer starts the app after a silent install only for `/R`.
+  - So the hooks start 1.0 for `--force-run`, as 0.9 started again after each Yes (U8), and not after a quit (U9).
 
 **Stored**
 
 - The program folder, the shortcuts and the uninstall entry.
 - The default per-user folder is `%LOCALAPPDATA%\Programs\cs2-casual-enjoyer`. This is where 0.9.0's one-click install went (_Measured_ 2026-11-06).
   - A read-only look later that day found the user's install elsewhere, and its uninstall entry had no InstallLocation. Unsettled.
+  - **Settled** (_Measured_ 2026-11-08, read-only, on the owner's 0.9.7): an assisted install takes the product name, `%LOCALAPPDATA%\Programs\Casual-Enjoyer`. electron-builder keeps the folder in a key of its own, beside the entry.
+- 0.9.7's uninstall entry (_Measured_ 2026-11-08, read-only, on the owner's install):
+  - the key is `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\8d588333-c735-583e-b5c9-6890b2ab610e`;
+  - `DisplayName` is "Casual-Enjoyer 0.9.7";
+  - `UninstallString` is `"<folder>\Uninstall Casual-Enjoyer.exe" /currentuser`, and `QuietUninstallString` adds `/S`;
+  - there is no `InstallLocation`.
+- electron-builder's own key, `HKCU\Software\8d588333-c735-583e-b5c9-6890b2ab610e`, holds `InstallLocation`, `ShortcutName` "Casual Enjoyer" and `KeepShortcuts` "true".
+- 0.9's shortcuts are `Casual Enjoyer.lnk` on the desktop and in the Start menu's Programs, each starting `<folder>\Casual-Enjoyer.exe`.
 
 **Why**
 
 - _User decision_ 2026-11-06: installer pages for windows and shortcut choices (0.9.1).
 - The installer must need nothing beyond itself. Players are asked for nothing but the token or key (no-extra-setup, recorded by 2026-10-30), and the app writes its GSI config by itself.
 - Difference from the notes: auto-update first calls the installer "one-click per-user". The code has been assisted since 0.9.1, and the code wins.
+- _Owner decision_ 2026-11-08: 1.0's installer removes 0.9, not 1.0's first start (P10). Run at the first start, 0.9's uninstaller would delete 1.0's shortcuts, and 1.0 itself would close whenever 0.9 was open too.
+- What 0.9's uninstaller does was read in electron-builder 26.0.12's templates, the version 0.9.7 was built with: `uninstaller.nsh`, `include/allowOnlyOneInstallerInstance.nsh` (`_CHECK_APP_RUNNING`), `common.nsh` (`setLinkVars`) and `include/installUtil.nsh` (`uninstallOldVersion`). What 0.9's updater passes was read in electron-updater's `NsisUpdater.doInstall`. When Tauri's installer runs the hooks, and that it starts the app for `/R` only, was read in Tauri CLI 2.12.4's template.
 
 **Code**
 
 - `package.json:29-75` (nsis `:43-58`, fuses `:61-67`, publish `:69-74`).
 - `installer/installer.nsh:1-73`.
 - `README.md:7-11`.
+- 1.0: `app/windows/installer-hooks.nsh` (P10, P11), named in `app/tauri.conf.json` under `bundle.windows.nsis.installerHooks`; its tests are in `app/src/installer.rs`.
 
 ## 12. Smells and open questions
 
@@ -1126,6 +1152,10 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - The user can say Yes during a join, and the app restarts mid-join with no warning. Decide whether to warn, or to wait for the join. **Decision (owner, 2026-11-08), 1.0:** a Yes while a join runs waits for the joins to end, and the notice says the update installs once they have; the restart then comes by itself.
 - "MB" here are MiB: the 0.9.7 installer of 116,098,843 bytes would read "of 111 MB".
 - Bridge to 1.0 (v1-rewrite-plan): the last 0.9 release must move users to 1.0's updater. 0.9 reads only `latest.yml` and an NSIS setup exe from the GitHub releases, and installs silently with a forced restart. How a Tauri 1.0 is delivered through that path, and how its own updater (Tauri's signed manifest) takes over, is open.
+  - **Found 2026-11-08** in the code: 0.9's updater runs the setup named in `latest.yml` as `--updated /S`, adding `--force-run` after a Yes.
+  - A Tauri setup knows neither `--` flag, so 1.0's installer hooks remove 0.9 (P10) and start 1.0 after a Yes (P11).
+  - From then on, Tauri's updater with its signed manifest updates 1.0.
+  - Not yet tried: whether 0.9's updater takes a Tauri setup through its `latest.yml` and sha512. That is the test on a spare Windows user, before the release.
 
 **Installer**
 
@@ -1135,7 +1165,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - "Casual Enjoyer": the shortcuts and the title.
   - The app id is `cs2casualenjoyer`. 1.0 must still find 0.9's data in `%APPDATA%\cs2-casual-enjoyer`.
 - `deleteAppDataOnUninstall: false` has no effect on this assisted installer (P5).
-- The uninstaller leaves the GSI config in CS2's folder. Covered by the GSI spec; is that intended?
+- The uninstaller leaves the GSI config in CS2's folder. Covered by the GSI spec; is that intended? **1.0** needs it: when 1.0's installer removes 0.9 (P10), a running CS2 keeps posting to the same endpoint, now 1.0's.
 - Unsigned: the decision is recorded in this task's brief, without a date.
   - SmartScreen judges an unsigned file by that file's own reputation, so each new installer may warn again on a fresh install. This is general behaviour, not measured here.
   - Updates download without a browser, so they should not meet SmartScreen (_Inferred_).

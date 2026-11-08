@@ -71,6 +71,12 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - Tests on synthetic values encrypted with a test key, never the owner's. Then the whole path on a spare Windows user: a 0.9.7 install, its update offer, the switch, 1.0's first start with the data, CS2 still posting.
    - Decisions: how 0.9 is removed; whether `virtual_friend_ids` comes over.
    - Built 2026-11-08: 0.9's settings come over on the first start, credentials opened, tested on synthetic values and checked read-only on the owner's data. `gsi.json`, `map-finder.json` and the journal are 0.9's own files in the same folder, read as they are. Left: removing 0.9, and the whole path on a spare Windows user.
+   - Decided by the owner on 2026-11-08: 1.0's installer removes 0.9, before its own files and shortcuts go in. 0.9's uninstaller deletes the shortcuts at the paths 1.0's take, and closes programs named like 1.0's, so the first start was the worse place.
+   - Built the same day: the installer's hooks (`app/windows/installer-hooks.nsh`, 07 P10 and P11).
+     - They remove 0.9 through a copy of its own uninstaller, with the data folder and the GSI cfg kept.
+     - They start 1.0 after a Yes in 0.9's update offer.
+     - Rust tests pin the key and the flags. The hooks compile with makensis in a scratch harness.
+   - Left: the whole path on a spare Windows user, with the installer of step 9.
 9. **Packaging and release** (07 §11).
    - A per-user NSIS installer with the decided name, identifier and folders; shortcuts; uninstalling keeps the data.
    - Release files: the installer, a `latest.yml` for 0.9's updater, Tauri's manifest and signature.

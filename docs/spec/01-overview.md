@@ -119,3 +119,5 @@ The owner's decisions that shaped the app. Areas documents hold the details.
   - The owner makes the update signing key and keeps it outside the repository, with a copy.
   - After 1.0's first evening in game: a pinned-maps join keeps looking for a slot after the user leaves a match by hand ([04](04-maps.md), 12.3).
   - The players whose coplay entries change while CS2 shows the user's casual match become seeds, each checked once, in place of the tie by time and the day of candidates of 2026-11-07 ([08](08-coplay-candidates.md)).
+  - Right before each connect, CS2's process is checked by its PID. One that has ended stops the connect, about 2 s before Steam's own records note the end ([03](03-joining.md), 4.6).
+  - 1.0's installer removes 0.9, before its own shortcuts go in, rather than 1.0's first start ([07](07-ui-shell-security-and-updates.md), 11, P10; [migration](../migration.md)).
