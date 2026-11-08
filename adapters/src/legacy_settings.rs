@@ -39,12 +39,12 @@ pub struct Imported {
 
 /// Reads 0.9's settings; none when there are none, or the file holds no settings.
 ///
-/// - `steam_id`, `friends_ids`, `fake_friend_ids`, `maps_prime_only` and `language` come
-///   over as they are, junk entries left out.
+/// - `steam_id`, `friends_ids`, `maps_prime_only` and `language` come over as they are,
+///   junk entries left out.
 /// - `auth` and `fof_api_key` are opened the way 0.9 sealed them; a plain string is an older,
 ///   unsealed value. One that cannot be opened is left out, named in the problems.
-/// - `virtual_friend_ids` stays behind: no code has read it since 0.9.0, and whether it
-///   comes over is the owner's to decide (docs/migration.md, "Still open").
+/// - `fake_friend_ids` and the older `virtual_friend_ids` stay behind: 1.0 has no fake
+///   friends (owner's decisions of 2026-11-08, docs/migration.md).
 /// - The tutorial counts as done: 0.9 showed it on its own first start (07 T2).
 ///
 /// # Errors
@@ -85,7 +85,6 @@ pub fn import(data_dir: &Path) -> io::Result<Option<Imported>> {
             .and_then(SteamId64::parse),
         auth,
         friends_ids: ids(&fields, "friends_ids"),
-        fake_friend_ids: ids(&fields, "fake_friend_ids"),
         fof_api_key,
         maps_prime_only: fields.get("maps_prime_only") == Some(&Value::Bool(true)),
         language: fields
@@ -246,11 +245,6 @@ mod tests {
             "an older, unsealed value"
         );
         assert_eq!(settings.friends_ids, vec![id(2), id(3)]);
-        assert_eq!(
-            settings.fake_friend_ids,
-            vec![id(4)],
-            "virtual_friend_ids stays behind"
-        );
         assert!(settings.maps_prime_only && settings.tutorial_done);
         assert_eq!(settings.language, Some(Language::Ru));
         assert!(
@@ -280,17 +274,24 @@ mod tests {
         );
     }
 
-    // spec: 07 S1, 02 §7
+    // spec: 07 S1, 02 §7, 02 §15
     #[test]
     fn the_first_start_brings_0_9s_settings_over_once_and_later_starts_read_1_0s_file() {
         let dir = folder(&json!({
             "steam_id": id(1).to_string(),
             "auth": sealed(&KEY, "header.payload.signature"),
             "friends_ids": [id(2).to_string()],
+            "fake_friend_ids": [id(4).to_string()],
+            "virtual_friend_ids": [id(5).to_string()],
         }));
         let (first, _) = load_or_bring_over(dir.path());
         assert_eq!(first.steam_id, Some(id(1)));
-        assert!(dir.path().join(crate::settings_store::FILE_NAME).exists());
+        let written =
+            std::fs::read_to_string(dir.path().join(crate::settings_store::FILE_NAME)).unwrap();
+        let (fake, virtual_) = (id(4).to_string(), id(5).to_string());
+        for absent in ["fake_friend_ids", "virtual_friend_ids", &fake, &virtual_] {
+            assert!(!written.contains(absent), "{absent} came over: {written}");
+        }
         std::fs::write(
             dir.path().join(FILE_NAME),
             json!({ "steam_id": id(9).to_string() }).to_string(),

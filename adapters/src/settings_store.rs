@@ -5,7 +5,9 @@
 //!
 //! - Credentials are sealed with DPAPI, `{"dpapi": "<base64>"}`; one that cannot be sealed
 //!   is left out rather than written in the clear (07 S4, S6).
-//! - Fields this version does not know are kept as they were.
+//! - Fields this version does not know are kept as they were, but for the ones 1.0 has
+//!   given up (`RETIRED`): those are dropped as they are read, so the next save leaves
+//!   them out.
 //! - Reading and writing go through [`JsonFile`]: atomic writes, a broken file moved aside,
 //!   and no write after a failed read (07 §12).
 
@@ -27,6 +29,10 @@ pub const FILE_NAME: &str = "settings-v1.json";
 
 /// The file's format.
 const VERSION: u64 = 1;
+
+/// Fields earlier builds of 1.0 wrote that this one has given up: `fake_friend_ids`, the
+/// fake friends, removed by the owner on 2026-11-08 (02 §15).
+const RETIRED: [&str; 1] = ["fake_friend_ids"];
 
 /// What a load found.
 #[derive(Debug, PartialEq, Eq)]
@@ -115,10 +121,6 @@ impl SettingsStore {
         }
         insert_sealed(&mut fields, "auth", settings.auth.as_ref(), &mut problems);
         fields.insert("friends_ids".into(), ids_to_json(&settings.friends_ids));
-        fields.insert(
-            "fake_friend_ids".into(),
-            ids_to_json(&settings.fake_friend_ids),
-        );
         insert_sealed(
             &mut fields,
             "fof_api_key",
@@ -138,7 +140,8 @@ impl SettingsStore {
         Ok(problems)
     }
 
-    /// The settings in `fields`, and what was left out. Unknown fields are kept.
+    /// The settings in `fields`, and what was left out. Unknown fields are kept; retired
+    /// ones go.
     fn read_fields(&mut self, mut fields: Map<String, Value>) -> (Settings, Vec<Problem>) {
         let mut problems = Vec::new();
         let settings = Settings {
@@ -149,7 +152,6 @@ impl SettingsStore {
                 .and_then(SteamId64::parse),
             auth: open_sealed(fields.remove("auth"), "auth", &mut problems),
             friends_ids: ids_from_json(fields.remove("friends_ids").as_ref()),
-            fake_friend_ids: ids_from_json(fields.remove("fake_friend_ids").as_ref()),
             fof_api_key: open_sealed(fields.remove("fof_api_key"), "fof_api_key", &mut problems),
             maps_prime_only: fields.remove("maps_prime_only") == Some(Value::Bool(true)),
             language: fields
@@ -160,13 +162,16 @@ impl SettingsStore {
             tutorial_done: fields.remove("tutorial_done") == Some(Value::Bool(true)),
         };
         fields.remove("version");
+        for retired in RETIRED {
+            fields.remove(retired);
+        }
         self.other = fields;
         (settings, problems)
     }
 }
 
 /// The valid account ids of a stored list, each once, in order. Anything else is dropped
-/// (02 FF-3).
+/// (07 S11).
 fn ids_from_json(value: Option<&Value>) -> Vec<SteamId64> {
     let mut ids: Vec<SteamId64> = Vec::new();
     for id in value
@@ -248,7 +253,6 @@ mod tests {
             steam_id: Some(id(1)),
             auth: Some(Secret::new("header.payload.signature")),
             friends_ids: vec![id(2), id(3)],
-            fake_friend_ids: vec![id(4)],
             fof_api_key: Some(Secret::new(KEY)),
             maps_prime_only: true,
             language: Some(Language::Ru),
@@ -370,7 +374,7 @@ mod tests {
         assert!(!fs::read_to_string(&path).unwrap().contains(KEY));
     }
 
-    // spec: 02 FF-3
+    // spec: 07 S11
     #[test]
     fn ids_that_are_not_steamid64s_are_dropped_and_each_is_kept_once() {
         let dir = TestDir::new();
@@ -380,7 +384,6 @@ mod tests {
                 "version": 1,
                 "steam_id": "not an id",
                 "friends_ids": [id(2).to_string(), "123", 76_561_198_000_000_003_u64, id(2).to_string()],
-                "fake_friend_ids": "not a list",
             })
             .to_string(),
         )
@@ -389,7 +392,33 @@ mod tests {
         let (settings, _) = read(&dir);
         assert_eq!(settings.steam_id, None);
         assert_eq!(settings.friends_ids, vec![id(2)]);
-        assert_eq!(settings.fake_friend_ids, vec![]);
+    }
+
+    // spec: 02 §15
+    #[test]
+    fn the_fake_friends_an_earlier_build_wrote_are_left_out_of_the_next_save() {
+        let dir = TestDir::new();
+        let path = dir.path().join(FILE_NAME);
+        fs::write(
+            &path,
+            json!({
+                "version": 1,
+                "friends_ids": [id(2).to_string()],
+                "fake_friend_ids": [id(4).to_string()],
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let mut store = SettingsStore::new(dir.path());
+        let Loaded::Read { settings, .. } = store.load().unwrap() else {
+            panic!("settings");
+        };
+        assert_eq!(settings.friends_ids, vec![id(2)]);
+        store.save(&settings).unwrap();
+        let saved: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert!(saved.get("fake_friend_ids").is_none(), "{saved}");
+        assert_eq!(saved["friends_ids"], json!([id(2).to_string()]));
     }
 
     #[test]

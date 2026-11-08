@@ -15,9 +15,7 @@ import { t } from "../i18n";
 export function joinName(join: JoinView, snapshot: Snapshot): string {
   if (join.name) return join.name;
   if (join.kind === "friend") {
-    const row = [...snapshot.friends, ...snapshot.fakeFriends].find(
-      (r) => r.steamId === join.target
-    );
+    const row = snapshot.friends.find((r) => r.steamId === join.target);
     if (row) return row.name;
   }
   if (join.kind === "pinned" && snapshot.maps.pinned)

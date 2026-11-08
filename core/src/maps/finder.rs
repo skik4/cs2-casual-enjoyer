@@ -98,10 +98,9 @@ pub struct MapContext<'a> {
     pub can_ask: bool,
     /// A key that reads friends lists is at hand (04 §9.1).
     pub has_key: bool,
-    /// The friends, then the fake friends: first in every round.
+    /// The friends: first in every round, and whose lists a read of friends of friends
+    /// takes.
     pub friends: &'a [SteamId64],
-    /// The real friends only, whose lists a read of friends of friends takes.
-    pub real_friends: &'a [SteamId64],
     /// Where the user is (05 §9).
     pub location: &'a Location,
 }
@@ -317,7 +316,7 @@ impl MapFinder {
         out
     }
 
-    /// The ids of a round, in order (04 §5.1): friends and fake friends; seeds, from GSI and
+    /// The ids of a round, in order (04 §5.1): friends; seeds, from GSI and
     /// from Steam's coplay file alike; the pool, most recently seen first; then, in the room
     /// left, a slice of friends of pool players and friends of friends that starts where the
     /// last one ended. At most [`MAX_IDS_PER_ROUND`], each once, never the user.

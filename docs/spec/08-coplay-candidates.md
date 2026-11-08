@@ -43,7 +43,7 @@ A pool source decided on 2026-11-07, built in 1.0 only. It takes players of the 
 2. **Take the entries that change during a casual match.** An entry the last read did not have is a change: a player new to the file, or one Steam stamped anew.
    - The changes become seeds only when CS2's own fresh state, from the user's account, shows a casual match at the read. In the menu, in another mode, or with CS2 silent, a change takes nobody. That leaves out the batch Steam writes as the user leaves a server; its players were in the match's earlier writes.
    - A run's first read is only the baseline: its entries are from before, and none is a change.
-   - Other games' entries, the user, friends and fake friends are left out. Friends are polled in every round anyway.
+   - Other games' entries, the user and friends are left out. Friends are polled in every round anyway.
    - No entry is tied to a match by its time, so no tolerance has to be guessed or measured.
 3. **Seeds, checked once.** They follow the seed rules of [04](04-maps.md), 4.3: a player already a seed, in the pool, or answered about this run is not taken again, and at most 3000 wait. New seeds are asked about at once, from any tab, 100 ids a request. Steam showing one on an official casual server puts them in the pool; any other answer drops them for the run; a player Steam did not answer about stays a seed and rides in the next round, before the pool.
 4. **Journal** each read as `coplay`: how many entries, how many of CS2, how many changed (`new`), and how many players became seeds (`seeds`). The `seeds` record of their check says how many joined the pool.

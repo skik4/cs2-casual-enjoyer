@@ -127,21 +127,11 @@ export const en = {
 
   friends: {
     temporarilyNotSupported: "Temporarily not in supported mode",
-    addFakeFriend: "Add Fake Friend",
-    fakeFriendSteamIdPlaceholder: "Enter friend's Steam ID (17 digits)",
-    addButton: "Add",
-    invalidSteamId: "Please enter a valid 17-digit Steam ID",
-    alreadyInList: "This Steam ID is already in your friends list",
-    fakeFriendAdded: "Fake Friend added successfully",
-    removeFakeFriend: "Remove from Fake Friends",
-    confirmRemove: "Remove?",
   },
 
   views: {
     friends: "Friends",
-    fakeFriends: "Fake Friends",
     maps: "Maps",
-    fakeFriendsEmpty: "No Fake Friends yet. Add a Steam ID above.",
     friendsEmpty:
       "None of your friends is in casual right now. Try the Maps tab.",
   },

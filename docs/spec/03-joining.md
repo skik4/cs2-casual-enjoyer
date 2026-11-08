@@ -25,6 +25,7 @@ How to read it:
 | Server                 | `srv-<game server Steam ID>`          | Join on a server row of an expanded map                   |
 | Pinned maps            | `maps-pinned`                         | Join on the "Any pinned map" row, or the keeper by itself |
 
+- **1.0:** there are no fake friends ([02](02-account-and-friends.md), 15). A friend's join starts from a row of Friends, and the rules below that name fake friends or their tab describe 0.9.7.
 - Map, server and pinned join ids must never look like a SteamID64 (`src/game/join-manager.js:38-49`, `src/shared/constants.js:107-119`; map: "build ids that never look like a SteamID64"). Other parts tell a friend attempt from the rest by that alone (`src/core/app-friends-manager.js:212-213`).
 - **Connect string**: the `connect` value of a player's rich presence. Only a validated one is ever used (section 12).
 - **Join token**: a connect string that is `+gcconnect` followed by hex digits only (`isJoinToken`, `src/steam/rich-presence.js:104-114`). In CS2 today it is three groups of 8 hex digits: a token, the player's own account id, a second token (client.dll format `+gcconnect%08X%08X%08X`). In all 181 sightings the middle group was the player's account id, and in all 67 changes both other groups changed together (measured 2026-11-06). Lobby connects (`+gcconnectG…`) and local-server connects (`+gcconnectL…`) carry no token.

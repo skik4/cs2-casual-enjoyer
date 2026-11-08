@@ -85,7 +85,7 @@ Details and reasons are in each area document.
   - a paste replaces the field;
   - credentials are saved encrypted;
   - the startup refresh and the auto-refresh, with none while the window is minimized and one at once on restore;
-  - fake friends added and removed (two clicks);
+  - no fake friends: no tab, and a field an earlier build wrote leaves the settings at the next save;
   - private and empty friends lists;
   - names from Steam are escaped.
 - **Shell, security and updates** ([07](spec/07-ui-shell-security-and-updates.md)):

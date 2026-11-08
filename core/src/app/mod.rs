@@ -55,8 +55,6 @@ pub enum View {
     Friends,
     /// Maps.
     Maps,
-    /// Fake friends.
-    FakeFriends,
 }
 
 /// What a presence answer was asked for.
@@ -97,10 +95,6 @@ pub enum Input {
     Launch(LaunchButton),
     /// The footer's "Waiting for CS2" offer (05 §6).
     OfferLaunch,
-    /// Add a fake friend (02 FF-1).
-    AddFakeFriend(String),
-    /// Remove a fake friend, after the second click (02 FF-8).
-    RemoveFakeFriend(SteamId64),
     /// The tab shown (04 §6.1).
     SetView(View),
     /// The language picked (07 I3).
@@ -292,7 +286,6 @@ pub struct App {
     focused: bool,
     tutorial: bool,
     notification: Option<Notification>,
-    fake_friend_error: Option<(u64, &'static str)>,
     steam_id_fill: Option<(u64, SteamId64)>,
     cs2_check: Option<(u64, JoinRequest)>,
     next_number: u64,
@@ -305,19 +298,17 @@ struct MapParts {
     user: Option<SteamId64>,
     can_ask: bool,
     has_key: bool,
-    friends: Vec<SteamId64>,
     location: Location,
 }
 
 impl MapParts {
-    fn context<'a>(&'a self, now: UnixMs, real_friends: &'a [SteamId64]) -> MapContext<'a> {
+    fn context<'a>(&'a self, now: UnixMs, friends: &'a [SteamId64]) -> MapContext<'a> {
         MapContext {
             now,
             user: self.user,
             can_ask: self.can_ask,
             has_key: self.has_key,
-            friends: &self.friends,
-            real_friends,
+            friends,
             location: &self.location,
         }
     }
@@ -351,7 +342,6 @@ impl App {
             focused: true,
             tutorial: false,
             notification: None,
-            fake_friend_error: None,
             steam_id_fill: None,
             cs2_check: None,
             next_number: 0,
@@ -403,8 +393,6 @@ impl App {
             Input::Cancel(join) => self.cancel(now, &join, &mut out),
             Input::Launch(button) => self.launch_button(now, button, &mut out),
             Input::OfferLaunch => self.offer_launch(now, &mut out),
-            Input::AddFakeFriend(text) => self.add_fake_friend(now, &text, &mut out),
-            Input::RemoveFakeFriend(id) => self.remove_fake_friend(now, id, &mut out),
             Input::SetView(view) => self.view = view,
             Input::SetLanguage(language) => {
                 self.settings.language = Some(language);
@@ -776,7 +764,7 @@ impl App {
         }
     }
 
-    // --- Friends and fake friends (02 §10 to §15) ---
+    // --- Friends (02 §10 to §14) ---
 
     fn conditions(&self) -> Conditions {
         Conditions {
@@ -784,20 +772,9 @@ impl App {
             minimized: self.minimized,
             credential_turned_down: self.account.turned_down(),
             list_in_use: self.account.list_in_use(),
-            friends: self.polled_ids(),
+            friends: self.account.friends().to_vec(),
             user: self.account.steam_id(),
         }
-    }
-
-    /// The friends, then the fake friends, each once (02 FF-4).
-    fn polled_ids(&self) -> Vec<SteamId64> {
-        let mut ids: Vec<SteamId64> = self.account.friends().to_vec();
-        for id in &self.settings.fake_friend_ids {
-            if !ids.contains(id) {
-                ids.push(*id);
-            }
-        }
-        ids
     }
 
     /// Starts the friends refresh (02 AR-1): one round at once, then the beat.
@@ -828,42 +805,6 @@ impl App {
             }
         }
         self.update_polling(now, out);
-    }
-
-    fn add_fake_friend(&mut self, now: UnixMs, text: &str, out: &mut Vec<Effect>) {
-        if self.tutorial {
-            return;
-        }
-        let Some(id) = SteamId64::parse(text.trim()) else {
-            self.fake_friend_error = Some((self.number(), "friends.invalidSteamId"));
-            return;
-        };
-        let own = self.account.steam_id().or(self.account.saved_steam_id());
-        if own == Some(id) || self.settings.fake_friend_ids.contains(&id) {
-            self.fake_friend_error = Some((self.number(), "friends.alreadyInList"));
-            return;
-        }
-        self.fake_friend_error = None;
-        self.settings.fake_friend_ids.push(id);
-        out.push(Effect::SaveSettings(self.settings.clone()));
-        let serial = self.number();
-        self.notification = Some(Notification::info(serial, "friends.fakeFriendAdded"));
-        self.start_refresh(now, out);
-    }
-
-    fn remove_fake_friend(&mut self, now: UnixMs, id: SteamId64, out: &mut Vec<Effect>) {
-        if self.tutorial || !self.settings.fake_friend_ids.contains(&id) {
-            return;
-        }
-        self.settings
-            .fake_friend_ids
-            .retain(|tracked| *tracked != id);
-        out.push(Effect::SaveSettings(self.settings.clone()));
-        let commands = self
-            .joins
-            .cancel(now, &JoinId::Friend(id), EndReason::Cancelled);
-        self.join_commands(commands, out);
-        self.roster.forget(id);
     }
 
     fn tutorial(&mut self, now: UnixMs, running: bool, out: &mut Vec<Effect>) {
@@ -978,7 +919,8 @@ impl App {
         let changed = coplay::changed(&entries, self.coplay_known.as_deref());
         let casual = self.user_state(now).as_ref().and_then(UserState::mode) == Some("casual");
         let (seeds, commands) = if casual && !changed.is_empty() {
-            let players = coplay::players(&changed, self.account.steam_id(), &self.polled_ids());
+            let players =
+                coplay::players(&changed, self.account.steam_id(), self.account.friends());
             let parts = self.map_parts(now);
             self.finder
                 .add_seeds(&parts.context(now, self.account.friends()), &players)
@@ -1011,7 +953,6 @@ impl App {
             user: self.account.steam_id(),
             can_ask: self.account.can_poll(),
             has_key: self.list_key().is_some(),
-            friends: self.polled_ids(),
             location: self.location(now),
         }
     }

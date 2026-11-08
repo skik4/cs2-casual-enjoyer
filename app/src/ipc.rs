@@ -44,10 +44,6 @@ pub enum PageInput {
     CloseLaunch,
     /// The footer's "Waiting for CS2" (05 §6).
     OfferLaunch,
-    /// Add a fake friend (02 FF-1).
-    AddFakeFriend { text: String },
-    /// Remove a fake friend (02 FF-8).
-    RemoveFakeFriend { id: String },
     /// The tab shown.
     SetView { view: ViewName },
     /// The language picked (07 I3).
@@ -89,7 +85,7 @@ pub enum PageInput {
     deny_unknown_fields
 )]
 pub enum Target {
-    /// A friend's or fake friend's row.
+    /// A friend's row.
     Friend { id: String },
     /// A map row.
     Map { map: String },
@@ -111,8 +107,6 @@ pub enum ViewName {
     Friends,
     /// Maps.
     Maps,
-    /// Fake friends.
-    FakeFriends,
 }
 
 /// A source of lists.
@@ -148,12 +142,9 @@ pub fn to_input(page: PageInput) -> Option<Input> {
         PageInput::Launch => Input::Launch(LaunchButton::Launch),
         PageInput::CloseLaunch => Input::Launch(LaunchButton::Close),
         PageInput::OfferLaunch => Input::OfferLaunch,
-        PageInput::AddFakeFriend { text } => Input::AddFakeFriend(text),
-        PageInput::RemoveFakeFriend { id } => Input::RemoveFakeFriend(SteamId64::parse(&id)?),
         PageInput::SetView { view } => Input::SetView(match view {
             ViewName::Friends => View::Friends,
             ViewName::Maps => View::Maps,
-            ViewName::FakeFriends => View::FakeFriends,
         }),
         PageInput::SetLanguage { language } => Input::SetLanguage(Language::parse(&language)?),
         PageInput::Tutorial { running } => Input::Tutorial(running),
@@ -290,8 +281,8 @@ mod tests {
             Some(Input::ClearPool { keep_prime: true })
         ));
         assert!(matches!(
-            read(json!({ "type": "setView", "view": "fakeFriends" })),
-            Some(Input::SetView(View::FakeFriends))
+            read(json!({ "type": "setView", "view": "maps" })),
+            Some(Input::SetView(View::Maps))
         ));
     }
 
@@ -303,9 +294,12 @@ mod tests {
             json!({ "type": "join", "target": { "kind": "map", "map": "de_dust2 +exec x" } }),
             json!({ "type": "cancel", "id": "nothing" }),
             json!({ "type": "setLanguage", "language": "de" }),
-            json!({ "type": "removeFakeFriend", "id": "x" }),
-            json!({ "type": "addFakeFriend", "text": "x", "extra": 1 }),
+            json!({ "type": "tokenInput", "text": "x", "extra": 1 }),
             json!({ "type": "noSuchThing" }),
+            // 02 §15: the fake friends are gone, and so are their commands and their tab.
+            json!({ "type": "addFakeFriend", "text": ID }),
+            json!({ "type": "removeFakeFriend", "id": ID }),
+            json!({ "type": "setView", "view": "fakeFriends" }),
         ] {
             assert!(read(value.clone()).is_none(), "{value}");
         }

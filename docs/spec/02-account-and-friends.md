@@ -1,6 +1,6 @@
 # 02 Account and friends
 
-Behaviour specification for CS2 Casual Enjoyer 1.0.0: the Steam account the app runs on (SteamID, web token or API key), how it is checked, kept and refreshed, the friends list with its rows and states, manually added Steam IDs ("fake friends"), the account panel and bar, and the notifications these raise.
+Behaviour specification for CS2 Casual Enjoyer 1.0.0: the Steam account the app runs on (SteamID, web token or API key), how it is checked, kept and refreshed, the friends list with its rows and states, manually added Steam IDs ("fake friends", 0.9.7 only: 1.0 has none, section 15), the account panel and bar, and the notifications these raise.
 
 Written 2026-11-07 from the 0.9.7 tree (master at `4f1b311`), its Jest tests, `CHANGELOG.md`, the commit messages cited and the project's memory notes of measured facts and user decisions (`casual-map-finder-research.md`, `steam-token-automation.md`, `no-extra-setup.md`, `steam-ui-style.md`, `v1-rewrite-plan.md`, `one-answer-per-fact.md`). Where a note and the code differ, the code is described and the difference is said.
 
@@ -33,7 +33,7 @@ Each of these looks like a workaround but answers a measured problem or a decisi
 - **Account in use**: the SteamID and the credential as the account fields hold them right now (trimmed, the token taken out of pasted JSON).
 - **Saved account**: `steam_id` and `auth` in the settings file.
 - **Friends list**: `friends_ids`, the confirmed Steam friends at the last successful load.
-- **Fake friends**: SteamID64s the user tracks by hand, `fake_friend_ids`.
+- **Fake friends**: SteamID64s the user tracks by hand, `fake_friend_ids`. 0.9.7 only; 1.0 has none (section 15).
 - **In casual**: rich presence `game:mode` is `casual` and `game:state` is neither empty nor `lobby` (`src/steam/rich-presence.js:144-149`).
 - **Free slot / joinable**: in casual and rich presence `connect` matches `GC_CONNECT`, a single `+gcconnect` value with nothing riding along (`src/steam/rich-presence.js:124-128`, `156-160`).
 - **Round**: one auto-refresh cycle of Steam requests and a redraw.
@@ -196,6 +196,7 @@ Texts: `account.tokenRejected` ("Steam turned the token down, get a new one"), `
 - The same file holds other features' fields: `language`, `fof_api_key`, `maps_prime_only`.
 - Not stored: friends' statuses, names and avatars, the account's profile, the turned-down marks, join states. Both lists are drawn from Steam's answers in every run.
 - 1.0 is to import settings, key, friends and pool from 0.9 (`v1-rewrite-plan.md`, 2026-11-07): take `steam_id`, `auth`, `friends_ids` and `fake_friend_ids` as they are.
+  - **1.0 (owner, 2026-11-08):** `fake_friend_ids` stays behind, since 1.0 has no fake friends (section 15).
 
 ## 8. Loading the friends list
 
@@ -261,7 +262,7 @@ States: stopped (no timer) and running (a 3 s timer), plus a flag for a round st
 - **AR-3** A round comes every 3 s, and once at once when the window returns from a minimize (AR-7).
 - **AR-4 Checks before a round**, in order (`src/core/app-friends-manager.js:417-453`): the tutorial runs, skip; the window is minimized, skip; the previous round is still out, skip; the credential in the field is turned down (section 6), skip; the friends list is in use (LD-4) and there are ids, ask; otherwise nothing.
 - **AR-5 What a round asks** (`src/core/app-friends-manager.js:108-158`): the presence of every friend and fake friend and the user's own presence, in one batch (10 ms window, chunks of 100 ids; `src/steam/steam-api-client.js:174-357`); then names and avatars for players in casual whose avatar this run has not fetched yet, as avatars are kept for the run (`src/steam/steam-api-response-processor.js:414-459`). A failed avatar fetch keeps the statuses. Then both tabs are drawn (sections 12 to 15).
-  - **1.0:** the round asks for the friends, the fake friends and the user in one call, with no 10 ms window, and names and pictures come with that answer ([06 §5.2, §9](06-steam-web-api.md)). The user comes first, so a batch Steam stops early (06 §7.3) still says where the user is.
+  - **1.0:** the round asks for the friends and the user in one call, with no 10 ms window, and names and pictures come with that answer ([06 §5.2, §9](06-steam-web-api.md)). The user comes first, so a batch Steam stops early (06 §7.3) still says where the user is.
   - The credential is the field's at the moment of the round (`src/core/app-friends-manager.js:455-463`). Why: a token pasted later must replace the old one, which expires after a day. Test: `app-friends-refresh.test.js` "asks with the credential entered at the time of each round".
 - **AR-6** A failed round is logged and shows no notification (`src/core/app-friends-manager.js:446-448`). Ids Steam did not answer are left out of the answer, and the round draws as if those players were not in CS2 (see Smells).
 - **AR-7 Paused while minimized.** No round goes out while the window is minimized. The moment it is restored, one round goes out at once if the auto-refresh runs, then every 3 s as before; a restore while it is stopped asks nothing. A window that is only covered, by CS2 for one, or only unfocused keeps refreshing: it may be watched on a second screen. Tests: `app-friends-refresh.test.js` "no round goes out, and the list catches up the moment the window is back", "a restore while the auto-refresh is stopped asks nothing".
@@ -271,7 +272,7 @@ States: stopped (no timer) and running (a 3 s timer), plus a flag for a round st
 - **AR-8 No pile-up.** A round still out makes the next ticks skip until it ends (test: "a slow round is not overlapped by the next ones"). A stuck request ends after 10 s and counts as failed (`src/steam/http-client.js:10-17`).
 - **AR-9 Tutorial.** Rounds skip and starts are refused while it runs; the refresh stops when it starts and restarts 500 ms after it ends, if a friends list exists. Tests: `startup-auto-refresh.test.js` "the refresh stops with the tutorial and resumes after its wait", "nothing resumes without saved friends".
 
-Request budget, derived from the rules rather than measured: a round costs ceil((friends + fake friends + 1) / 100) presence requests, plus name and avatar requests for players newly seen in casual. A day of uptime has 28,800 rounds, so from 301 ids (four requests a round) the friends refresh alone passes the key's 100,000 calls a day. The Maps tab adds its own. The 3 s interval has no recorded reason; on 2026-10-30 the user postponed cutting API usage, and on 2026-11-07 decided the pause while minimized. **1.0:** names and pictures cost no request ([06 §9](06-steam-web-api.md)).
+Request budget, derived from the rules rather than measured: a round costs ceil((friends + fake friends + 1) / 100) presence requests, plus name and avatar requests for players newly seen in casual. A day of uptime has 28,800 rounds, so from 301 ids (four requests a round) the friends refresh alone passes the key's 100,000 calls a day. The Maps tab adds its own. The 3 s interval has no recorded reason; on 2026-10-30 the user postponed cutting API usage, and on 2026-11-07 decided the pause while minimized. **1.0:** names and pictures cost no request ([06 §9](06-steam-web-api.md)), and with no fake friends (section 15) a round costs ceil((friends + 1) / 100).
 
 ## 11. The user's own location
 
@@ -286,7 +287,7 @@ Feeds "вы вместе" (RW-7).
 
 The user sees the "Friends" tab with a count, a nickname filter beside the tabs, the rows, or an empty message.
 
-- **FL-1 Who is listed:** friends in casual, plus friends whose join attempt runs (FL-3), without fake friends, which have a tab of their own (FF-6). While the tutorial runs, its made-up friend leads the list (`src/ui/friends-renderer.js:64-78`).
+- **FL-1 Who is listed:** friends in casual, plus friends whose join attempt runs (FL-3), without fake friends, which have a tab of their own (FF-6). While the tutorial runs, its made-up friend leads the list (`src/ui/friends-renderer.js:64-78`). **1.0:** every friend in casual is listed here, as there are no fake friends (section 15).
   - Not listed: friends in CS2 in another mode, in the menu or in a lobby, and friends outside CS2.
   - History: 0.4.0 listed deathmatch too; casual only since commit `8d028f6` (2026-10-25: "Casual only from here on - deathmatch is no longer supported"). No CHANGELOG entry records the drop; the code wins.
 - **FL-2 Order:** by name, ignoring case and accents (`src/ui/friends-renderer.js:24-27`).
@@ -342,6 +343,14 @@ Label and button (`src/ui/join-status.js:80-129`). A running or just-finished jo
 - What a started join does belongs to the join spec.
 
 ## 15. Fake friends
+
+**Removed in 1.0** (owner's decision of 2026-11-08). 1.0 has no fake friends:
+
+- no tab, no add box, no remove button, and none of the texts listed below;
+- no ids polled beside the friends, in the friends rounds or in the Maps tab's;
+- nothing kept: 0.9's `fake_friend_ids`, and its older `virtual_friend_ids`, are not brought over, and a `fake_friend_ids` an earlier 1.0 build wrote into `settings-v1.json` is dropped at the next save (`adapters/src/settings_store.rs`, `RETIRED`).
+
+Following and joining a SteamID that is not a Steam friend, the purpose below, goes with them. The rest of this section, and every rule elsewhere in this document that names fake friends, describes 0.9.7.
 
 Purpose: follow and join a SteamID that is not on the user's Steam friends list, a stranger seen on an official casual server for one. **Measured** 2026-10-25: the user added two strangers on official Dust II casual by SteamID, and Join got them into that match; the game coordinator lets a non-friend join through `+gcconnect` (`casual-map-finder-research.md`).
 
@@ -404,7 +413,7 @@ Behaviour that looks accidental:
 
 1. **Background rounds use the field's credential, valid or not.** While the user types or edits, each round sends the partial or empty text to Steam; the failure empties the list, and a 401/403 marks that partial value turned down (`src/core/app-friends-manager.js:430`, `440-444`, `455-463`). AR-5 meant a freshly pasted token. 1.0 should poll with the last credential that passed the format check, or that Steam answered.
 2. **"Steam did not answer" reads as "nobody in casual".** The presence call leaves unanswered ids out, and the friends code builds the list from what is left (`src/steam/steam-api-client.js:668-676`). A failed round empties the Friends tab, shows `views.friendsEmpty`, turns fake friends into placeholders and forgets the user's server. The join loop and the Maps tab tell "could not ask" from "no account"; the friends list does not.
-3. **Fake friends lose their name and avatar outside CS2.** Only CS2 players are kept from Steam's answer (`src/steam/steam-api-response-processor.js:125-128`), so a fake friend outside CS2 shows its SteamID and a silhouette, though the answer carried the persona name. Avatars are fetched only for players in casual, and when nobody in the answer is in casual the run's avatar cache is not applied at all (`src/steam/steam-api-response-processor.js:419-420`, `456-458`), so a row in CS2 but out of casual may have an empty picture. This contradicts the module's own promise ("their name, avatar and status come from Steam like everyone else", `src/ui/fake-friends-manager.js:13-18`). **1.0:** every account of a presence answer carries its name and its picture ([06 §9](06-steam-web-api.md)), so a fake friend keeps both outside CS2 and out of casual; the rows are drawn in step 6.
+3. **Fake friends lose their name and avatar outside CS2.** Only CS2 players are kept from Steam's answer (`src/steam/steam-api-response-processor.js:125-128`), so a fake friend outside CS2 shows its SteamID and a silhouette, though the answer carried the persona name. Avatars are fetched only for players in casual, and when nobody in the answer is in casual the run's avatar cache is not applied at all (`src/steam/steam-api-response-processor.js:419-420`, `456-458`), so a row in CS2 but out of casual may have an empty picture. This contradicts the module's own promise ("their name, avatar and status come from Steam like everyone else", `src/ui/fake-friends-manager.js:13-18`). **1.0:** every account of a presence answer carries its name and its picture ([06 §9](06-steam-web-api.md)), and there are no fake friends (section 15).
 4. **An expired saved token blocks a key.** With no token in the field, VA-2 takes the saved token's expiry (`src/core/app-input-manager.js:228-238`). A user who types a valid key after the saved token expired gets Load disabled, the key drawn yellow as an expired token, and the bar and step 3 describing the old token. Only a fresh token gets them out.
 5. **A token for another account closes the panel on the old friends.** `hasFriends` and ST-2 do not compare the token's SteamID with the saved account, so the panel closes (unless editing) and rounds poll the previous account's friends with the new token until the user reloads. SV-3 deliberately does not save that token.
 6. **The once-only start is marked late.** ST-2 marks the start when its 500 ms timer fires, not when it is set (`src/core/app-friends-manager.js:85-90`); validations within those 500 ms set more timers and each starts the refresh (two immediate fetches; the timer stays single, as each start replaces it).
@@ -445,6 +454,6 @@ Open questions:
 32. **Request rate.** Keep 3 s for 1.0? No reason is recorded, and with a key a large list passes Steam's daily limit from the friends refresh alone (section 10).
 33. **Finished matches.** Friend rows never mark a match as over, though map rows block finished matches since 2026-11-03 (`CASUAL_ROUNDS_TO_WIN`). Should a friend at gameover be joinable?
 34. **The tutorial and the Fake Friends tab.** Only the Friends tab guards Join clicks during the tutorial; on steps other than the four of JC-3 a click on the made-up friend's Join falls through to a real join. Whether the tutorial's overlay blocks such clicks was not checked.
-35. **Old manual IDs.** The note on the 2026-11-07 cleanup of the user's own data names a `virtual_friend_ids` list; no code reads it since `8d028f6`. Should the 1.0 import merge it into the fake friends? Not checked: this document's rules forbid opening the user's data. **Decision (owner, 2026-11-08):** it does not come over; nobody has seen those ids since 0.9.0, and they would come back as forgotten rows.
+35. **Old manual IDs.** The note on the 2026-11-07 cleanup of the user's own data names a `virtual_friend_ids` list; no code reads it since `8d028f6`. Should the 1.0 import merge it into the fake friends? Not checked: this document's rules forbid opening the user's data. **Decision (owner, 2026-11-08):** it does not come over; nobody has seen those ids since 0.9.0, and they would come back as forgotten rows. Later the same day the owner removed fake friends from 1.0 altogether (section 15).
 36. **The token's names and avatars.** With a token they come from `ISteamUserOAuth/GetUserSummaries`, an old interface; `GetPlayerSummaries` answered the token with HTTP 400 (2026-11-04). Its future was not checked. **1.0:** `GetUserSummaries` still answered the token on 2026-11-07, and 1.0 calls no summaries method: names and pictures come with presence ([06 §9](06-steam-web-api.md)).
 37. **First run detection.** A first run is "no settings file". A language switch on a first run writes a file holding only `language`, so the next start skips the tutorial; a broken file reads as none and starts it again (`src/core/app.js:305-314`). The tutorial spec should settle this.

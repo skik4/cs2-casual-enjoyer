@@ -110,6 +110,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
    3. The join bar. It shows the running join attempt from any tab, with Cancel, and is hidden when no attempt runs.
    4. The tabs, in this order: **Friends, Maps, Fake Friends**. Each tab has a count badge.
       - The active tab's tool sits at the right of the tabs: the nickname filter for Friends, the search status for Maps. Fake Friends has no tool.
+      - **1.0:** two tabs, Friends and Maps. There is no Fake Friends tab ([02](02-account-and-friends.md), 15).
    5. The view of the active tab. The CS2 launch overlay covers the page whenever it asks a question.
 3. The footer, fixed at the bottom and 36 px tall:
    - the GSI indicator at the left;
@@ -123,7 +124,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - at most 800 px, centred;
   - 1000 px once the window is at least 1200 px wide;
   - 1200 px, with wider padding, at 1600 px.
-- L4. The tab order is Friends, Maps, Fake Friends.
+- L4. The tab order is Friends, Maps, Fake Friends. **1.0:** Friends, Maps; the fake friends are gone (owner, 2026-11-08).
   - Friends is open at every start; the choice of tab is not stored.
   - Exactly one view is visible.
   - Switching notifies listeners with the new view and the previous one. The Maps view polls only while it is shown.
@@ -638,6 +639,8 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
     "language": "ru"
   }
   ```
+
+  - **1.0:** `settings-v1.json` has no `fake_friend_ids`. 0.9's list is not brought over, and one an earlier 1.0 build wrote is dropped at the next save ([02](02-account-and-friends.md), 15).
 
 **Edge cases**
 

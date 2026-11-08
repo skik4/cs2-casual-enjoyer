@@ -72,7 +72,6 @@ struct Test {
     can_ask: bool,
     has_key: bool,
     friends: Vec<SteamId64>,
-    real_friends: Vec<SteamId64>,
     location: Location,
     asked: Vec<Vec<SteamId64>>,
     read: Vec<SteamId64>,
@@ -86,7 +85,6 @@ fn context<'a>(
     can_ask: bool,
     has_key: bool,
     friends: &'a [SteamId64],
-    real: &'a [SteamId64],
     location: &'a Location,
 ) -> MapContext<'a> {
     MapContext {
@@ -95,7 +93,6 @@ fn context<'a>(
         can_ask,
         has_key,
         friends,
-        real_friends: real,
         location,
     }
 }
@@ -107,7 +104,6 @@ macro_rules! ctx {
             $test.can_ask,
             $test.has_key,
             &$test.friends,
-            &$test.real_friends,
             &$test.location,
         )
     };
@@ -124,7 +120,6 @@ impl Test {
             can_ask: true,
             has_key: true,
             friends: Vec::new(),
-            real_friends: Vec::new(),
             location: Location::default(),
             asked: Vec::new(),
             read: Vec::new(),
@@ -726,7 +721,7 @@ fn pool_players_lists_are_read_on_the_click_250_ms_apart_once_a_day() {
 #[test]
 fn friends_of_friends_leave_out_the_user_and_their_friends_and_no_readable_list_is_an_error() {
     let mut test = Test::new();
-    test.real_friends = vec![id(10), id(11)];
+    test.friends = vec![id(10), id(11)];
     test.lists
         .insert(id(10), Ok(vec![id(USER), id(11), id(70)]));
     test.lists
@@ -735,7 +730,7 @@ fn friends_of_friends_leave_out_the_user_and_their_friends_and_no_readable_list_
     test.run_until(1_000);
     assert_eq!(test.finder.store.fof.ids, vec![id(70)]);
     let mut test = Test::new();
-    test.real_friends = vec![id(10)];
+    test.friends = vec![id(10)];
     test.finder.store.fof.ids = vec![id(99)];
     test.lists
         .insert(id(10), Err(SteamError::PrivateFriendsList));
@@ -756,7 +751,7 @@ fn friends_of_friends_leave_out_the_user_and_their_friends_and_no_readable_list_
 #[test]
 fn clearing_friends_of_friends_stops_a_read_under_way_which_then_adds_nothing() {
     let mut test = Test::new();
-    test.real_friends = vec![id(10), id(11)];
+    test.friends = vec![id(10), id(11)];
     test.lists.insert(id(10), Ok(vec![id(70)]));
     test.lists.insert(id(11), Ok(vec![id(71)]));
     test.read_lists(Source::FriendsOfFriends);

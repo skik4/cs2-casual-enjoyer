@@ -61,7 +61,7 @@ pub const GSI_TRAIL_MS: i64 = 60_000;
 /// An attempt's id (03 §1). Map, server and pinned ids never look like an account id.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum JoinId {
-    /// A friend or a fake friend.
+    /// A friend.
     Friend(SteamId64),
     /// A map row: `map-<code>`.
     Map(String),

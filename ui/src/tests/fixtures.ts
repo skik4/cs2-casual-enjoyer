@@ -45,8 +45,6 @@ export function snapshot(overrides: Partial<Snapshot> = {}): Snapshot {
     },
     friends: [],
     friendsLoaded: true,
-    fakeFriends: [],
-    fakeFriendError: null,
     joins: [],
     launch: null,
     launchOfferBusy: false,

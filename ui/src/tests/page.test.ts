@@ -164,6 +164,20 @@ describe("the page", () => {
     ).toBe(false);
   });
 
+  // spec: 07 L4, 02 §15
+  it("has two tabs, Friends and Maps, and no fake friends anywhere", () => {
+    const tabs = [...document.querySelectorAll<HTMLElement>(".view-tab")].map(
+      (tab) => tab.dataset.view
+    );
+    expect(tabs).toEqual(["friends", "maps"]);
+    expect(document.querySelectorAll(".app-view")).toHaveLength(2);
+    shell.push(snapshot({ friends: [friend()] }));
+    expect(
+      document.querySelectorAll("#friends .friend button[data-action]")
+    ).toHaveLength(1);
+    expect(document.body.innerHTML).not.toMatch(/fake/i);
+  });
+
   // spec: 03 §3, 07 I2
   it("re-renders the launch overlay in the new language, with the overlay up (PR #16 item 4)", () => {
     shell.push(snapshot({ launch: { phase: "launching", forJoin: true } }));

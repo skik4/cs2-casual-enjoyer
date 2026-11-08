@@ -1,6 +1,6 @@
-//! The Friends and Fake Friends tabs' rows (02 §12 to §15): who is listed, and the slot
-//! facts each row draws its label and button from. The page orders the rows by name and
-//! filters them (02 FL-2, FL-4), and maps the facts to labels and buttons (02 RW table).
+//! The Friends tab's rows (02 §12 to §14): who is listed, and the slot facts each row draws
+//! its label and button from. The page orders the rows by name and filters them (02 FL-2,
+//! FL-4), and maps the facts to labels and buttons (02 RW table).
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -27,7 +27,7 @@ pub struct FriendRow {
     pub name: String,
     /// The full-size picture; none for the drawn silhouette (02 RW-1).
     pub avatar: Option<String>,
-    /// Steam showed nothing of the player: the row stands in for them (02 FL-3, FF-5).
+    /// Steam showed nothing of the player: the row stands in for them (02 FL-3).
     pub placeholder: bool,
     /// In casual (02, Terms).
     pub casual: bool,
@@ -73,7 +73,7 @@ impl JoinStatus {
     }
 }
 
-/// What the rounds said of the friends and fake friends.
+/// What the rounds said of the friends.
 #[derive(Debug, Clone, Default)]
 pub struct Roster {
     /// The last round's answers: an id Steam did not answer is absent (02 AR-6).
@@ -98,12 +98,6 @@ impl Roster {
         }
     }
 
-    /// A fake friend removed: their row goes at once, before the next round (02 FF-8).
-    pub fn forget(&mut self, id: SteamId64) {
-        self.answer.remove(&id);
-        self.last_listed.remove(&id);
-    }
-
     /// Whether a round has answered, so an empty list may say so (02 FL-6).
     #[must_use]
     pub const fn answered(&self) -> bool {
@@ -111,18 +105,16 @@ impl Roster {
     }
 
     /// The Friends tab's rows (02 FL-1, FL-3): friends in casual, and friends whose join
-    /// runs; never a fake friend.
+    /// runs.
     #[must_use]
     pub fn friend_rows(
         &self,
         friends: &[SteamId64],
-        fake: &[SteamId64],
         joins: &Joins,
         location: &Location,
     ) -> Vec<FriendRow> {
         friends
             .iter()
-            .filter(|id| !fake.contains(id))
             .filter_map(|id| {
                 let join = JoinId::Friend(*id);
                 let account = self.answer.get(id).and_then(Option::as_ref);
@@ -147,25 +139,6 @@ impl Roster {
                 kept.free = false;
                 kept.here = false;
                 Some(kept)
-            })
-            .collect()
-    }
-
-    /// The Fake Friends tab's rows (02 FF-5, FF-6): every fake friend, a placeholder when
-    /// Steam shows nothing of them.
-    #[must_use]
-    pub fn fake_rows(
-        &self,
-        fake: &[SteamId64],
-        joins: &Joins,
-        location: &Location,
-    ) -> Vec<FriendRow> {
-        fake.iter()
-            .map(|id| match self.answer.get(id).and_then(Option::as_ref) {
-                Some(account) if Presence::of(account).in_cs2 => {
-                    row(*id, Some(account), location, joins)
-                }
-                _ => placeholder(*id, None, joins),
             })
             .collect()
     }
@@ -207,8 +180,8 @@ fn row(id: SteamId64, account: Option<&Account>, location: &Location, joins: &Jo
     }
 }
 
-/// A row for a player Steam showed nothing of (02 FL-3, FF-5): named after the attempt, or
-/// by the id; the silhouette; not in CS2.
+/// A row for a player Steam showed nothing of (02 FL-3): named after the attempt, or by the
+/// id; the silhouette; not in CS2.
 fn placeholder(id: SteamId64, name: Option<String>, joins: &Joins) -> FriendRow {
     FriendRow {
         steam_id: id.to_string(),

@@ -208,12 +208,10 @@ fn log_closed() -> SteamLog {
 // spec: 02 ST-2, 02 AR-1, 02 AR-5
 #[test]
 fn a_working_saved_account_starts_the_refresh_at_once_with_the_user_first() {
-    let mut saved = settings(Some(1), Some(KEY), &[2, 3]);
-    saved.fake_friend_ids = vec![id(4), id(2)];
-    let (_, effects) = Test::new(saved, SteamLog::unusable());
+    let (_, effects) = Test::new(settings(Some(1), Some(KEY), &[2, 3]), SteamLog::unusable());
     assert_eq!(
         asks(&effects),
-        vec![(PresenceRequest::Friends, vec![id(1), id(2), id(3), id(4)])]
+        vec![(PresenceRequest::Friends, vec![id(1), id(2), id(3)])]
     );
 }
 
@@ -262,36 +260,21 @@ fn rounds_come_every_3_s_but_not_while_minimized_and_one_at_once_on_restore() {
     assert_eq!(friend_rounds(&test.input(Input::Minimized(false))), 1);
 }
 
-// spec: 02 FL-1, 02 FL-3, 02 RW-3, 02 FF-5, 02 FF-6
+// spec: 02 FL-1, 02 FL-3, 02 RW-3
 #[test]
-fn friends_in_casual_are_listed_and_fake_friends_always_in_their_own_tab() {
-    let mut saved = settings(Some(1), Some(KEY), &[2, 3, 4]);
-    saved.fake_friend_ids = vec![id(4), id(5)];
-    let (mut test, _) = Test::new(saved, SteamLog::unusable());
+fn friends_in_casual_are_listed_with_their_map_and_score() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2, 3]), SteamLog::unusable());
     test.input(Input::Presence {
         request: PresenceRequest::Friends,
-        answer: BTreeMap::from([
-            (id(2), in_casual(true)),
-            (id(3), out_of_cs2()),
-            (id(4), in_casual(false)),
-        ]),
+        answer: BTreeMap::from([(id(2), in_casual(true)), (id(3), out_of_cs2())]),
     });
     let snapshot = test.snapshot();
-    assert_eq!(snapshot.friends.len(), 1, "out of casual, or a fake friend");
+    assert_eq!(snapshot.friends.len(), 1, "out of casual");
     let row = &snapshot.friends[0];
     assert_eq!(row.steam_id, id(2).to_string());
     assert!(row.free && row.casual && !row.here);
     assert_eq!(row.map.as_deref(), Some("Dust II"));
     assert_eq!(row.score.as_deref(), Some("3 : 1"));
-    let fakes: Vec<(String, bool)> = snapshot
-        .fake_friends
-        .iter()
-        .map(|row| (row.steam_id.clone(), row.placeholder))
-        .collect();
-    assert_eq!(
-        fakes,
-        vec![(id(4).to_string(), false), (id(5).to_string(), true)]
-    );
 }
 
 // spec: 03 §2, 03 §16
@@ -403,46 +386,6 @@ fn a_key_steam_turns_down_ends_its_joins_and_says_so() {
     assert_eq!(test.snapshot().joins.len(), 0);
     assert_eq!(notification_keys(&test), vec!["joinStopped.keyRejected"]);
     assert_eq!(test.snapshot().account.state, "turnedDown");
-}
-
-// spec: 02 FF-1, 02 FF-2
-#[test]
-fn a_fake_friend_is_added_once_never_the_user_and_polled_at_once() {
-    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), SteamLog::unusable());
-    test.input(Input::AddFakeFriend("123".to_owned()));
-    assert_eq!(
-        test.snapshot().fake_friend_error.map(|error| error.value),
-        Some("friends.invalidSteamId".to_owned())
-    );
-    test.input(Input::AddFakeFriend(id(1).to_string()));
-    assert_eq!(
-        test.snapshot().fake_friend_error.map(|error| error.value),
-        Some("friends.alreadyInList".to_owned())
-    );
-    let effects = test.input(Input::AddFakeFriend(format!(" {} ", id(5))));
-    assert_eq!(saves(&effects)[0].fake_friend_ids, vec![id(5)]);
-    assert_eq!(friend_rounds(&effects), 1);
-    assert_eq!(notification_keys(&test), vec!["friends.fakeFriendAdded"]);
-    assert_eq!(test.snapshot().fake_friend_error, None);
-    test.input(Input::AddFakeFriend(id(5).to_string()));
-    assert_eq!(
-        test.snapshot().fake_friend_error.map(|error| error.value),
-        Some("friends.alreadyInList".to_owned())
-    );
-}
-
-// spec: 02 FF-8
-#[test]
-fn removing_a_fake_friend_cancels_its_join_and_drops_its_row_at_once() {
-    let mut saved = settings(Some(1), Some(KEY), &[2]);
-    saved.fake_friend_ids = vec![id(5)];
-    let (mut test, _) = Test::new(saved, log_open());
-    test.input(Input::Join(JoinRequest::Friend(id(5))));
-    let effects = test.input(Input::RemoveFakeFriend(id(5)));
-    assert_eq!(saves(&effects)[0].fake_friend_ids.len(), 0);
-    let snapshot = test.snapshot();
-    assert_eq!(snapshot.joins.len(), 0);
-    assert_eq!(snapshot.fake_friends.len(), 0);
 }
 
 // spec: 07 T2, 02 AR-9

@@ -58,7 +58,7 @@ export interface LaunchView {
 
 export interface Notification {
   serial: number;
-  kind: "error" | "info" | "privacy";
+  kind: "error" | "privacy";
   keys: string[];
   params: Record<string, string>;
 }
@@ -152,8 +152,6 @@ export interface Snapshot {
   account: AccountView;
   friends: FriendRow[];
   friendsLoaded: boolean;
-  fakeFriends: FriendRow[];
-  fakeFriendError: Keyed | null;
   joins: JoinView[];
   launch: LaunchView | null;
   launchOfferBusy: boolean;
@@ -180,9 +178,7 @@ export type PageInput =
   | { type: "launch" }
   | { type: "closeLaunch" }
   | { type: "offerLaunch" }
-  | { type: "addFakeFriend"; text: string }
-  | { type: "removeFakeFriend"; id: string }
-  | { type: "setView"; view: "friends" | "maps" | "fakeFriends" }
+  | { type: "setView"; view: "friends" | "maps" }
   | { type: "setLanguage"; language: "en" | "ru" }
   | { type: "tutorial"; running: boolean }
   | { type: "dismissNotification" }

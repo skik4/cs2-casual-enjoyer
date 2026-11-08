@@ -226,15 +226,6 @@
               <span data-i18n="views.maps">Maps</span>
               <span id="tab-count-maps" class="tab-count"></span>
             </button>
-            <button
-              class="view-tab"
-              data-view="fakeFriends"
-              role="tab"
-              aria-selected="false"
-            >
-              <span data-i18n="views.fakeFriends">Fake Friends</span>
-              <span id="tab-count-fake" class="tab-count"></span>
-            </button>
             <div class="view-tools">
               <input
                 id="friend-filter-input"
@@ -261,40 +252,6 @@
               id="friends-empty"
               class="view-empty hidden"
               data-i18n="views.friendsEmpty"
-            ></div>
-          </div>
-          <div id="fake-view" class="app-view hidden">
-            <div id="fake-friend-section" class="fake-friend-add">
-              <div class="fake-friend-add-header">
-                <h3 data-i18n="friends.addFakeFriend">Add Fake Friend</h3>
-              </div>
-              <div class="fake-friend-add-content">
-                <div class="fake-friend-input-wrapper">
-                  <input
-                    id="fake-friend-steamid"
-                    type="text"
-                    data-i18n="friends.fakeFriendSteamIdPlaceholder"
-                    data-i18n-attr="placeholder"
-                  />
-                  <div
-                    id="fake-friend-error"
-                    class="error-message hidden"
-                  ></div>
-                </div>
-                <button
-                  id="add-fake-friend-btn"
-                  class="action-btn"
-                  data-i18n="friends.addButton"
-                >
-                  Add
-                </button>
-              </div>
-            </div>
-            <div class="friend-list" id="fake-friends"></div>
-            <div
-              id="fake-friends-empty"
-              class="view-empty"
-              data-i18n="views.fakeFriendsEmpty"
             ></div>
           </div>
           <div id="maps-view" class="app-view hidden">

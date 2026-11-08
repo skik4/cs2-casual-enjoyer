@@ -112,7 +112,7 @@ function whereNodes(row: FriendRow): Node[] {
 }
 
 /** One friend row (02 §13): avatar, name, where they play with the label, the button. */
-export function friendElement(row: FriendRow, removable: boolean): HTMLElement {
+export function friendElement(row: FriendRow): HTMLElement {
   const element = h(
     "div",
     { class: "friend", "data-id": row.steamId },
@@ -131,18 +131,7 @@ export function friendElement(row: FriendRow, removable: boolean): HTMLElement {
     h(
       "div",
       { class: "join-section" },
-      h("button", { class: "action-btn join-btn", "data-action": "join" }),
-      removable
-        ? h(
-            "button",
-            { class: "remove-fake-btn", "data-action": "remove" },
-            h("img", {
-              src: "/assets/icons-svg/close_24dp_000000_FILL0_wght400_GRAD0_opsz24.svg",
-              alt: "",
-              class: "icon-16",
-            })
-          )
-        : null
+      h("button", { class: "action-btn join-btn", "data-action": "join" })
     )
   );
   updateFriendElement(element, row);
@@ -186,17 +175,10 @@ export function updateFriendElement(
     if (button.disabled !== look.disabled) button.disabled = look.disabled;
     button.dataset.running = isRunning(row.join) ? "1" : "0";
   }
-  const remove = element.querySelector<HTMLElement>("[data-action=remove]");
-  if (remove && !remove.dataset.confirming)
-    remove.title = t("friends.removeFakeFriend");
 }
 
 /** Brings a list to `rows`, in order, keeping the rows that stay (02 RW-8). */
-export function renderRows(
-  container: HTMLElement,
-  rows: FriendRow[],
-  removable: boolean
-): void {
+export function renderRows(container: HTMLElement, rows: FriendRow[]): void {
   const existing = new Map<string, HTMLElement>();
   for (const child of [...container.children]) {
     const id = (child as HTMLElement).dataset.id;
@@ -213,7 +195,7 @@ export function renderRows(
   for (const row of rows) {
     let element = existing.get(row.steamId);
     if (element) updateFriendElement(element, row);
-    else element = friendElement(row, removable);
+    else element = friendElement(row);
     const next: Element | null = previous
       ? previous.nextElementSibling
       : container.firstElementChild;

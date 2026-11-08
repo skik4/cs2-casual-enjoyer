@@ -143,7 +143,7 @@ pub fn changed(entries: &[Entry], known: Option<&[Entry]>) -> Vec<Entry> {
 }
 
 /// The players of `changed` to take as seeds (08, B2): CS2's entries, neither the user nor
-/// a friend or fake friend, whom the rounds ask about anyway; each once.
+/// a friend, whom the rounds ask about anyway; each once.
 #[must_use]
 pub fn players(
     changed: &[Entry],

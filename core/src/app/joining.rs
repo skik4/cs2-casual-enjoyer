@@ -17,7 +17,7 @@ use crate::time::UnixMs;
 /// A Join click (03 §2).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum JoinRequest {
-    /// A friend's or a fake friend's row.
+    /// A friend's row.
     Friend(SteamId64),
     /// A map row.
     Map(String),

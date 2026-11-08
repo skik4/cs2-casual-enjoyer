@@ -18,12 +18,11 @@ import { Notifications } from "./views/notifications";
 import { Tutorial } from "./views/tutorial";
 import { UpdateNotice } from "./views/update";
 
-type ViewName = "friends" | "maps" | "fakeFriends";
+type ViewName = "friends" | "maps";
 
 const VIEW_IDS: Record<ViewName, string> = {
   friends: "friends-view",
   maps: "maps-view",
-  fakeFriends: "fake-view",
 };
 
 /** Puts the current language into every element marked with `data-i18n` (07 I2). */

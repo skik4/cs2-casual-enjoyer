@@ -127,21 +127,11 @@ export const ru: Messages = {
 
   friends: {
     temporarilyNotSupported: "Временно не в поддерживаемом режиме",
-    addFakeFriend: "Добавить фейкового друга",
-    fakeFriendSteamIdPlaceholder: "Введи Steam ID друга (17 цифр)",
-    addButton: "Добавить",
-    invalidSteamId: "Введи корректный Steam ID из 17 цифр",
-    alreadyInList: "Этот Steam ID уже есть в твоём списке друзей",
-    fakeFriendAdded: "Фейковый друг успешно добавлен",
-    removeFakeFriend: "Удалить из фейковых друзей",
-    confirmRemove: "Удалить?",
   },
 
   views: {
     friends: "Друзья",
-    fakeFriends: "Фейк-друзья",
     maps: "Карты",
-    fakeFriendsEmpty: "Фейковых друзей пока нет. Добавь Steam ID выше.",
     friendsEmpty:
       "Никого из друзей сейчас нет в casual. Загляни во вкладку «Карты».",
   },

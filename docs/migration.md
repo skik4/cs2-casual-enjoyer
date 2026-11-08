@@ -27,6 +27,7 @@ Users of 0.9.x should land on 1.0 by themselves, with their settings, their key,
    - Re-save everything in 1.0's own format.
    - **Built 2026-11-08** (`adapters/src/legacy_settings.rs`): on the first start, when 1.0's own `settings-v1.json` is missing, 0.9's `settings.json` is read once and written in 1.0's file; 0.9's file stays as it was. `Local State` keeps safeStorage's key sealed by DPAPI with no entropy, behind the prefix `DPAPI`; each value is `v10`, a 12-byte nonce, then AES-256-GCM ciphertext and tag, opened through Windows' own cryptography with no new library. A token comes over too, since it may still be good for hours. The tutorial counts as done, as 0.9 showed it on its own first start. `virtual_friend_ids` stays behind until the owner decides.
    - Checked read-only on the owner's data on 2026-11-08, printing shapes only: the token opened, was not expired and named the saved account; 58 friends, "Prime only" and the language came over.
+   - **Changed by the owner later on 2026-11-08:** 1.0 has no fake friends, so `fake_friend_ids` stays behind too ([02](spec/02-account-and-friends.md), 15).
 3. Keep `gsi.json`'s token and port, and write the cfg only if its content differs. With the same token and port the content is the same, so a running CS2 keeps posting.
 4. Import `map-finder.json` version 1.
 5. Start a new journal, or keep appending to the old one: the record format should stay readable by the same analysis.
@@ -101,4 +102,4 @@ Decided by the owner on 2026-11-08: **1.0's installer removes 0.9**, through 0.9
 
 ## Still open
 
-- Whether 0.9's `virtual_friend_ids`, which no code has read since `8d028f6`, comes over as fake friends ([02](spec/02-account-and-friends.md), question 35). **Decided by the owner on 2026-11-08:** it does not.
+- Whether 0.9's `virtual_friend_ids`, which no code has read since `8d028f6`, comes over as fake friends ([02](spec/02-account-and-friends.md), question 35). **Decided by the owner on 2026-11-08:** it does not. Later that day fake friends left 1.0 altogether, and `fake_friend_ids` does not come over either.

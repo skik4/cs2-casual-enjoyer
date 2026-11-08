@@ -34,10 +34,6 @@ pub struct Snapshot {
     pub friends: Vec<FriendRow>,
     /// A round has answered with a friends list loaded, so an empty list says so (02 FL-6).
     pub friends_loaded: bool,
-    /// The Fake Friends tab's rows, unordered.
-    pub fake_friends: Vec<FriendRow>,
-    /// The add box's inline error (02 FF-2): a text key, with a serial so a new one shows.
-    pub fake_friend_error: Option<Keyed>,
     /// Every running attempt and every one in its JOINED display, in the order they started
     /// (03 §11; owner's decision of 2026-11-07).
     pub joins: Vec<JoinView>,
@@ -158,8 +154,6 @@ pub struct LaunchView {
 pub enum NotificationKind {
     /// An error.
     Error,
-    /// Information.
-    Info,
     /// The privacy warning (02 NT-6).
     Privacy,
 }
@@ -187,17 +181,6 @@ impl Notification {
             kind: NotificationKind::Error,
             keys: keys.to_vec(),
             params: params.into_iter().collect(),
-        }
-    }
-
-    /// Information.
-    #[must_use]
-    pub fn info(serial: u64, key: &'static str) -> Self {
-        Self {
-            serial,
-            kind: NotificationKind::Info,
-            keys: vec![key],
-            params: BTreeMap::new(),
         }
     }
 
@@ -260,20 +243,14 @@ impl App {
     #[must_use]
     pub fn snapshot(&self, now: UnixMs) -> Snapshot {
         let location = self.location(now);
-        let fake = &self.settings.fake_friend_ids;
         Snapshot {
             language: self.settings.language.map(crate::settings::Language::code),
             tutorial_done: self.settings.tutorial_done,
             account: self.account_view(now),
             friends: self
                 .roster
-                .friend_rows(self.account.friends(), fake, &self.joins, &location),
+                .friend_rows(self.account.friends(), &self.joins, &location),
             friends_loaded: self.account.has_friends() && self.roster.answered(),
-            fake_friends: self.roster.fake_rows(fake, &self.joins, &location),
-            fake_friend_error: self.fake_friend_error.map(|(serial, key)| Keyed {
-                serial,
-                value: key.to_owned(),
-            }),
             joins: self.join_views(),
             launch: self.launch.phase().map(|phase| LaunchView {
                 phase,

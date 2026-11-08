@@ -238,6 +238,7 @@ Census of 2026-11-04, 21:48 to 21:56 Moscow time: 277 players in CS2 among 6000 
 ### 4.2 Friends and fake friends
 
 - The user's Steam friends (the saved friends list) and the fake friends (manually added Steam IDs) come first in every round (`src/core/app.js:239-242`, `src/game/map-finder.js:956`).
+  - **1.0:** the friends alone; there are no fake friends ([02](02-account-and-friends.md), 15).
 - They feed the map list and the joins only. They never join the pool (rule of 2026-11-07, 4.4).
 - Tests: `map-finder.test.js:265` "lists maps, and the friends on them do not join the pool", `:423` "only the user's own matches add to the pool: friends, friends of pool players and friends of friends feed the list alone".
 
@@ -402,7 +403,7 @@ A second use was noted but not decided: a Prime estimate of the user's own match
 
 Rules (`src/game/map-finder.js:942-973`):
 
-1. friends and fake friends;
+1. friends and fake friends; in 1.0, friends (4.2);
 2. seeds, in 1.0 those from Steam's coplay file too (4.3). The coplay candidates once planned to follow the seeds (owner, 2026-11-07) became seeds on 2026-11-08;
 3. the pool, most recently seen first;
 4. in the room left, a slice of the friends of pool players followed by the friends of friends (each id once). The slice starts where the previous round's slice ended and wraps around.
@@ -843,6 +844,7 @@ From the top (`index.html:182-185`, `:200`, `:243-271`):
 
 - The "Maps" tab, between Friends and Fake Friends, shows the number of maps listed, and nothing for none (`src/ui/view-tabs.js:63`).
   - The tab was moved before Fake Friends on 2026-11-05.
+  - **1.0:** the last tab, after Friends: there is no Fake Friends tab ([02](02-account-and-friends.md), 15).
   - Tabs never wrap.
 - Next to the tabs, while the Maps tab is open: the status line (10.2).
 - A toolbar with the "Prime only" switch.

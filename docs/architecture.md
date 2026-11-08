@@ -75,7 +75,7 @@ Adapters                  Steam Web API, GSI endpoint and cfg, Steam's files, st
   - window state: minimized, focused;
   - whether CS2 is open;
   - credential state: rejected or missing.
-- **Settings model.** The credential, SteamID, friends, fake friends, language and Maps options, with validation: SteamID64, key or token format, token expiry.
+- **Settings model.** The credential, SteamID, friends, language and Maps options, with validation: SteamID64, key or token format, token expiry.
 
 ### Adapters
 
@@ -99,7 +99,7 @@ Adapters                  Steam Web API, GSI endpoint and cfg, Steam's files, st
 
 - Views:
   - the account panel;
-  - Friends, Fake friends and Maps tabs;
+  - Friends and Maps tabs;
   - the join bar;
   - the footer: version, update notice and the GSI indicator;
   - the CS2 launch overlay;

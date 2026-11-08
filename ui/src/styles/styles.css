@@ -27,9 +27,6 @@
 /* Friend list component */
 @import url("./friends.css");
 
-/* Fake Friends */
-@import url("./fake-friends.css");
-
 /* View tabs and the map finder */
 @import url("./views.css");
 

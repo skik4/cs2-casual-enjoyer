@@ -58,6 +58,10 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
      - `app/src/`: the event loop that carries the app's effects out through the adapters, the page's calls, one instance, `app.log`, the allow-list for every URL, and a check run (`CASUAL_ENJOYER_HIDDEN=1`) that writes nothing outside its folder and opens no link;
      - `ui/src/`: the 0.9.7 page in TypeScript, every view and the tutorial, with tests on a fake shell in both languages, the PR #16 checklist among them.
    - Done on 2026-11-08, what was left: the hidden run of the built app; the end-to-end run of the PR #16 checklist on the built app, 3 of 3, through `tauri-driver` and `msedgedriver`; the test that every character shown is in the fonts (V12); the launch offer's "CS2 is already running" text. The owner ran the first build that night, found four faults (Maps empty, the avatar, the footer, the overlay drawn again and again), and they were fixed the same night.
+   - Decided by the owner later on 2026-11-08: 1.0 has no fake friends ([02](spec/02-account-and-friends.md), 15). Removed the same day:
+     - the tab, the add box, the remove button, their texts and styles, and the bridge's commands;
+     - the ids polled beside the friends, in the friends rounds and the Maps tab's alike;
+     - the settings field: 0.9's list is not brought over, and `settings-v1.json` loses the field at its next save.
 7. **Updates** (07 §10).
    - Tauri's updater with its signed manifest, and the footer flow of 0.9.7. The update signing key is not code signing: it is made once, kept by the owner outside the repository, and must not be lost, or installed copies refuse further updates.
    - Tests: the updater's states on a fake updater; the footer flow.

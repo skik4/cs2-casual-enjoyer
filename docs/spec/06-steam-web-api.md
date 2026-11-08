@@ -617,6 +617,7 @@ An account Steam does not know gives everything false or null and `personaname` 
   - Steam turned the credential down (`:428-430`).
 - **One round:**
   - GetPlayerLinkDetails for the saved friends, the fake friends and the user, in one batch: ceil((F + 1) / 100) requests, where F counts friends and fake friends.
+    - **1.0:** F counts the friends alone, as 1.0 has no fake friends ([02](02-account-and-friends.md), 15).
   - Summaries for casual friends whose avatar is not known yet, usually none.
 - **Rate (derived):** 1,200 rounds an hour while the window is open. That is 1,200 requests an hour with up to 99 friends, and 2,400 with up to 199.
 - **Before the cuts:** friends were refreshed every 3 s whenever the app was open (note, about 2026-10-30). **User decision:** cutting requests was postponed on 2026-10-25 and built on 2026-11-07 (commit c455162). The cuts have not yet been seen in use.
@@ -635,6 +636,7 @@ An account Steam does not know gives everything false or null and `personaname` 
   - One runs at a time. A refresh asked for meanwhile runs right after (`:542-546`, `:612-615`; `map-finder.test.js:381`).
 - **Ids per refresh:** at most `MAX_IDS_PER_REFRESH` = 3000. The code comment: "At 100 ids per request this caps one refresh at 30 requests" (`constants.js:84-85`). That means at most 30 GetPlayerLinkDetails requests, one after the other.
   - The ids, in order: friends and fake friends; seeds; the pool, most recently seen first; then, in the room left, a different slice each refresh of friends of pool players and friends of friends.
+    - **1.0:** friends first, with no fake friends ([02](02-account-and-friends.md), 15).
   - The user is never asked about here (`map-finder.js:933-973`; `map-finder.test.js:300` "asks about friends, the pool and seeds, never the user", `:354` "friends of friends take the room left, a different slice each time", `:864`).
 - **Why this order and cap (Measured):**
   - 2026-10-30, about 15:20 Moscow time: 2 of 43 pool players (about 5%) were on an official casual server, against 3 of 2346 friends of friends (0.13%).

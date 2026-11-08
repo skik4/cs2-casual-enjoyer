@@ -26,7 +26,7 @@ pub struct Conditions {
     pub credential_turned_down: bool,
     /// The saved friends list belongs to the account and credential in use (02 LD-4).
     pub list_in_use: bool,
-    /// The friends, then the fake friends.
+    /// The friends.
     pub friends: Vec<SteamId64>,
     /// The user's own account, when one is entered.
     pub user: Option<SteamId64>,
@@ -36,7 +36,7 @@ pub struct Conditions {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Round {
     /// The user first, so that a batch Steam stops early still says where the user is;
-    /// then the friends and the fake friends, each once.
+    /// then the friends, each once.
     pub ids: Vec<SteamId64>,
 }
 
@@ -55,9 +55,9 @@ impl FriendsRefresh {
         self.next_round_at.is_some()
     }
 
-    /// Starts the refresh (02 AR-1): refused while the tutorial runs or with no friend or
-    /// fake friend to ask about. A start sends a round at once, outside the checks of
-    /// AR-4, and a round of an earlier start that never ends does not hold up this one.
+    /// Starts the refresh (02 AR-1): refused while the tutorial runs or with no friend to
+    /// ask about. A start sends a round at once, outside the checks of AR-4, and a round of
+    /// an earlier start that never ends does not hold up this one.
     ///
     /// 0.9.7 waited 500 ms before the first round of a run and after the tutorial, with no
     /// recorded reason; 1.0 waits for nothing (`CLAUDE.md`, no magic-number waits).
@@ -126,7 +126,7 @@ impl FriendsRefresh {
     }
 }
 
-/// The ids of a round: the user first, then the friends and fake friends, each once.
+/// The ids of a round: the user first, then the friends, each once.
 fn round(conditions: &Conditions) -> Round {
     let mut seen = std::collections::HashSet::new();
     let ids = conditions

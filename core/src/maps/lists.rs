@@ -153,9 +153,9 @@ impl MapFinder {
                 let own = ctx
                     .user
                     .into_iter()
-                    .chain(ctx.real_friends.iter().copied())
+                    .chain(ctx.friends.iter().copied())
                     .collect();
-                (ctx.real_friends.to_vec(), own)
+                (ctx.friends.to_vec(), own)
             }
         };
         self.reads.set_state(

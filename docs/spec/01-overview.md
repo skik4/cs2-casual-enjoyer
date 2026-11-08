@@ -37,7 +37,7 @@ CS2 Casual Enjoyer ("Casual Enjoyer") is a Windows app for Counter-Strike 2's ca
 - **Pool**: players of the user's own casual matches, kept 14 days after last seen.
 - **Friends of pool players**, **friends of friends (FoF)**: extra sources for the map list, read with an API key on the user's click. They never join the pool.
 - **Prime sign**: evidence that a player has Prime, such as a Premier sighting or an XP trail. A server's Prime mark is a likelihood, not proof (see [04](04-maps.md)).
-- **Fake friends**: Steam IDs the user adds by hand, polled like friends.
+- **Fake friends**: Steam IDs the user adds by hand, polled like friends. 0.9.7 only: 1.0 has none ([02](02-account-and-friends.md), 15).
 - **Join journal**: `join-journal.log` in the app's data folder, JSON lines about every join attempt, for analysis.
 
 ## Cross-cutting requirements
@@ -125,3 +125,4 @@ The owner's decisions that shaped the app. Areas documents hold the details.
   - Later the same day: the installer asks before it removes 0.9, for an install for this user or for all users. No stops the install, so 1.0 is never installed beside 0.9 (07, 11, P10).
   - 1.0's installer keeps Tauri's own pages. The uninstaller's "Delete app data" also deletes the data folder ([07](07-ui-shell-security-and-updates.md), 11, P1 and P5).
   - Everything in one folder, `%LOCALAPPDATA%\Casual Enjoyer`: the program, `data` and `webview`. 0.9's folder is brought over on the first start and then removed; going back to 0.9 starts from nothing (07, 11, P13).
+  - Fake friends are removed from 1.0: no tab, nothing polled or kept for them, nothing brought over from 0.9 ([02](02-account-and-friends.md), 15).
