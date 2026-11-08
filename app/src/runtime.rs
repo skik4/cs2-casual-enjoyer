@@ -16,6 +16,7 @@ use casual_adapters::settings_store::SettingsStore;
 use casual_adapters::steam::AppTransport;
 use casual_adapters::steam::client::{CredentialChange, SteamClient};
 use casual_adapters::steam::transport::HttpTransport;
+use casual_adapters::win::process_runs;
 use casual_adapters::{gsi_setup, legacy_settings, locate, opener};
 use casual_core::app::{App, Effect, Input, Snapshot};
 use casual_core::gsi_state::GsiPost;
@@ -171,6 +172,24 @@ async fn sleep_until(wake: Option<Instant>) {
 }
 
 /// The tokio instant of a moment of the app's clock.
+/// CS2's program, as Steam's game log names it (`...\game\bin\win64\cs2.exe`).
+const CS2_EXE: &str = "cs2.exe";
+
+/// The processes of `pids` that Windows says no longer run CS2, asked right before a connect:
+/// Steam's game log notes an end about 2 s after it (03 §4.6). A process Windows will not
+/// tell about counts as running, so the log decides as before.
+fn cs2_gone(pids: &[u32]) -> Vec<u32> {
+    let gone: Vec<u32> = pids
+        .iter()
+        .copied()
+        .filter(|pid| process_runs(*pid, CS2_EXE) == Some(false))
+        .collect();
+    for pid in &gone {
+        log::info!("CS2's process {pid} is gone before Steam's log says so");
+    }
+    gone
+}
+
 fn instant_of(at: UnixMs, now: UnixMs) -> Instant {
     let ahead = u64::try_from(at.0 - now.0).unwrap_or(0);
     Instant::now() + Duration::from_millis(ahead)
@@ -383,9 +402,17 @@ impl Loop {
                         log::warn!("a link did not open: {error:?}");
                     }
                 }
-                Effect::ReadSteamLog(attempt) => {
+                Effect::ReadSteamLog { attempt, pids } => {
                     let lines = self.read_log();
-                    let more = self.app.handle(at, Input::LogReadFor(attempt, lines));
+                    let gone = cs2_gone(&pids);
+                    let more = self.app.handle(
+                        at,
+                        Input::LogReadFor {
+                            attempt,
+                            lines,
+                            gone,
+                        },
+                    );
                     self.carry_out(at, more);
                 }
                 effect => self.ask_steam(effect),

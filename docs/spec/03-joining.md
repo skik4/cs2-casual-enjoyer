@@ -218,7 +218,7 @@ The order is a requirement: several tests depend on it (`src/game/join-manager.j
 10. CS2 loaded a map since this attempt's first connect, less than 15 s ago: hold. CONNECTING, no connect (section 6.1).
 11. No connect offered: WAITING.
 12. The connect offered was used already, sent by any attempt or skipped as the user's arrival: no connect. CONNECTING, or WAITING once 15 s passed with no map loaded since it was used (section 6.2).
-13. A connect is coming. Read Steam's game log afresh; CS2 closed means cancel `cs2-closed` (4.6). Stop if no longer alive.
+13. A connect is coming. Read Steam's game log afresh; CS2 closed means cancel `cs2-closed` (4.6). Stop if no longer alive. **1.0:** the same look asks Windows whether the CS2 processes the log has running still run; one that does not has ended then, as if Steam had logged it, about 2 s before Steam does (owner, 2026-11-08; 4.6).
 14. Ask whether this new token is the user's own arrival (section 5.2). Stop if no longer alive.
 15. Look in the used tokens again. Another attempt may have sent it meanwhile: pause 200 ms, with no status change.
 16. The user's own arrival:
@@ -348,7 +348,13 @@ Other rules of the iteration:
   - **Not Steam's presence.** It still showed CS2 at 17:56:47, and it showed the user out of CS2 for 1.4 s at 17:56:25, right after the first connect, while CS2 ran.
 - **The order of a quit, measured 2026-11-08 at 03:01** from the owner's CS2 console log (a research tool, not for the app), the probe and Steam's logs: a confirmation dialog at 03:01:03 (as the console log reads), the quit at 03:01:05 with the overlay's teardown in the same second, the process gone at 03:01:06.9, and Steam's records at 03:01:08 to 03:01:08.97. The exit at 01:16 kept the same order: the overlay's teardown at 01:16:32, the process gone at 01:16:34.9, Steam at 01:16:37. So the process lives 1 to 2 s after the quit, and Steam notes its end about 2 s later still.
 - **Read back on 2026-11-07:** Steam's records noted that exit at 17:56:49, so by the lag measured since, the process ended about 17:56:47, around the 17:56:47.884 connect. Steam took that connect as a launch and waited for the old process (`LaunchApp` → `WaitingPrevProcess` at 17:56:48). A check of CS2's process right before the connect would likely have stopped it. Unverified: no probe watched that exit.
-- The look caught this exit, 2 s before the new start. An exit and a new start within one look would leave "CS2 open" unbroken in 0.9.7; 1.0 tells CS2's processes apart by the PIDs in Steam's log and ends an attempt when its CS2 ends. **1.0 waits with the relaunch** (owner's word, 2026-11-07): the engine keeps 0.9.7's check, and telling CS2's processes apart by PID is decided with the relaunch fix.
+- **Decision (owner, 2026-11-08): right before each connect, CS2's process is checked by its id.** The look of step 13 (4.2) names the processes Steam's log has running; Windows says whether each still runs a program named `cs2.exe`, so an id another program has taken counts as ended. One that does not run has ended at that moment, in the one module that answers whether CS2 runs ([05](05-cs2-gsi-and-local-steam.md), 7.5), and the attempt ends `cs2-closed` with no connect. A process Windows will not tell about counts as running, so the log decides as before.
+  - What it covers: the about 2 s between a process's end and Steam's note of it, where the connect of 2026-11-07 most likely fell.
+  - What it does not: a connect in the 1 to 2 s between the quit and the process's end. Holding connects while GSI's heartbeat is overdue was offered for those and turned down, since it needs a threshold; Steam's overlay logs were not offered, since players may turn the overlay off.
+  - Why only right before a connect: a connect is the one step a closing CS2 turns into a new start. The look once a second still reads only Steam's log.
+  - Tests: `app/tests.rs` "a CS2 process gone before Steam's log says so gets no connect and ends the join", "a CS2 process that still runs lets the connect go"; `steam_log/tests.rs`; `adapters/src/win/process.rs` against real processes.
+  - Not checked in game yet. Since the check is made only when a connect is coming, the replay of 2026-11-07 stays a story here: the journal of that night holds no process ids.
+- The look caught this exit, 2 s before the new start. An exit and a new start within one look would leave "CS2 open" unbroken; ending an attempt with the very CS2 it worked with, by telling CS2's processes apart by their ids, is still open, and was not part of the decision of 2026-11-08.
 
 ### 4.7 Target missing
 

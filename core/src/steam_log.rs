@@ -310,6 +310,32 @@ impl SteamLog {
         self.exited_at = Some(self.exited_at.map_or(at, |last| last.max(at)));
     }
 
+    /// The CS2 processes the log has running, by the ids its lines name, for the app to ask
+    /// Windows whether they still run right before a connect (03 §4.6). None while the log
+    /// does not answer: then it names nothing to go by.
+    #[must_use]
+    pub fn running_pids(&self) -> Vec<u32> {
+        if self.answers() {
+            self.running.keys().copied().collect()
+        } else {
+            Vec::new()
+        }
+    }
+
+    /// Processes of `pids` that Windows says no longer run, at `at`: each ends then, as if its
+    /// line had come. Steam notes an end about 2 s after the process is gone (measured
+    /// 2026-11-08, 03 §4.6), and a connect in those seconds would start CS2 again. The log
+    /// stays the one answer to whether CS2 runs; this only brings an end forward. Steam's own
+    /// line for it, when it comes, moves the noted exit to its second and changes no answer.
+    pub fn processes_gone(&mut self, pids: &[u32], at: UnixMs) {
+        for pid in pids {
+            if self.running.remove(pid).is_some() {
+                self.at_app_start.remove(pid);
+                self.note_exit(at);
+            }
+        }
+    }
+
     /// The state the log gives, whether or not it is believed (05 §7.3).
     #[must_use]
     pub fn process_state(&self) -> ProcessState {

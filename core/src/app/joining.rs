@@ -213,7 +213,7 @@ impl App {
         let commands = self.with_world(now, state.as_ref(), |joins, world| {
             joins.start(world, &join, credentials)
         });
-        Self::join_commands(commands, out);
+        self.join_commands(commands, out);
     }
 
     /// A join's question takes the overlay, from the footer's offer too, and calls off a

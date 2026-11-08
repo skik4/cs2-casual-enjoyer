@@ -166,8 +166,16 @@ pub enum Input {
     LogLines(Vec<LogLine>),
     /// The game log could not be read at this look (05 §7.4).
     LogUnreadable,
-    /// The game log read again for an attempt about to connect (03 §4.2, steps 13 and 14).
-    LogReadFor(AttemptRef, Vec<LogLine>),
+    /// The game log read again for an attempt about to connect, and the CS2 processes Windows
+    /// says no longer run (03 §4.2, steps 13 and 14; §4.6).
+    LogReadFor {
+        /// The attempt about to connect.
+        attempt: AttemptRef,
+        /// The lines Steam added since the last read.
+        lines: Vec<LogLine>,
+        /// Processes of [`Effect::ReadSteamLog`]'s that Windows says are gone.
+        gone: Vec<u32>,
+    },
     /// A post from CS2, with the log's lines read just before it (05 §5, §7.5).
     Gsi {
         /// The post.
@@ -235,8 +243,15 @@ pub enum Effect {
         /// The name.
         name: String,
     },
-    /// Read the game log now, and bring its lines back as [`Input::LogReadFor`].
-    ReadSteamLog(AttemptRef),
+    /// Right before a connect: read the game log now, ask Windows whether the CS2 processes
+    /// it has running still run, and bring both back as [`Input::LogReadFor`] (03 §4.2, step
+    /// 13; §4.6).
+    ReadSteamLog {
+        /// The attempt about to connect.
+        attempt: AttemptRef,
+        /// The CS2 processes the log has running, by id.
+        pids: Vec<u32>,
+    },
     /// Hand this `steam://` URL to Steam (03 §12, 05 §11).
     Open(String),
     /// Append this record to the join journal.
@@ -425,13 +440,18 @@ impl App {
             } => self.credential_state(now, &secret, turned_down, &mut out),
             Input::LogLines(lines) => self.log.take(lines),
             Input::LogUnreadable => self.log.read_failed(),
-            Input::LogReadFor(attempt, lines) => {
+            Input::LogReadFor {
+                attempt,
+                lines,
+                gone,
+            } => {
                 self.log.take(lines);
+                self.log.processes_gone(&gone, now);
                 let state = self.user_state(now);
                 let commands = self.with_world(now, state.as_ref(), |joins, world| {
                     joins.on_log_read(world, &attempt)
                 });
-                Self::join_commands(commands, &mut out);
+                self.join_commands(commands, &mut out);
             }
             Input::Gsi { post, lines } => self.gsi_post(now, post, lines, &mut out),
             Input::GsiSetup(setup) => self.gsi_setup = Some(setup),
@@ -556,7 +576,7 @@ impl App {
         let mut out = Vec::new();
         let state = self.user_state(now);
         let commands = self.with_world(now, state.as_ref(), Joins::wake);
-        Self::join_commands(commands, &mut out);
+        self.join_commands(commands, &mut out);
         let parts = self.map_parts(now);
         let commands = self
             .finder
@@ -592,7 +612,7 @@ impl App {
         let change = self.account.token_input(now, text);
         if let Some(renewed) = change.renewed {
             let commands = self.joins.credentials_changed(now, &renewed, &mut self.log);
-            Self::join_commands(commands, out);
+            self.join_commands(commands, out);
         }
         if change.save {
             self.account.write_into(&mut self.settings);
@@ -686,7 +706,7 @@ impl App {
                 let commands = self
                     .joins
                     .credentials_changed(now, &credentials, &mut self.log);
-                Self::join_commands(commands, out);
+                self.join_commands(commands, out);
                 self.account.load_worked(&credentials, friends);
                 self.account.write_into(&mut self.settings);
                 out.push(Effect::SaveSettings(self.settings.clone()));
@@ -741,7 +761,7 @@ impl App {
                 };
                 self.notify_error(&[kind]);
             }
-            Self::join_commands(commands, out);
+            self.join_commands(commands, out);
         }
     }
 
@@ -842,7 +862,7 @@ impl App {
         let commands = self
             .joins
             .cancel(now, &JoinId::Friend(id), EndReason::Cancelled);
-        Self::join_commands(commands, out);
+        self.join_commands(commands, out);
         self.roster.forget(id);
     }
 
@@ -890,7 +910,7 @@ impl App {
                 let commands = self.with_world(now, state.as_ref(), |joins, world| {
                     joins.on_presence(world, &attempt, answer)
                 });
-                Self::join_commands(commands, out);
+                self.join_commands(commands, out);
             }
             PresenceRequest::Maps(request) => {
                 let parts = self.map_parts(now);
@@ -1029,7 +1049,7 @@ impl App {
             let commands = self
                 .joins
                 .cancel(now, &JoinId::PinnedMaps, EndReason::Unpinned);
-            Self::join_commands(commands, out);
+            self.join_commands(commands, out);
         }
         let state = self.user_state(now);
         let pinned_running = self.joins.is_running(&JoinId::PinnedMaps);
@@ -1082,7 +1102,7 @@ impl App {
         run(&mut self.joins, &mut world)
     }
 
-    fn join_commands(commands: Vec<Command>, out: &mut Vec<Effect>) {
+    fn join_commands(&self, commands: Vec<Command>, out: &mut Vec<Effect>) {
         for command in commands {
             match command {
                 Command::AskPresence {
@@ -1094,7 +1114,10 @@ impl App {
                     credential,
                     ids,
                 }),
-                Command::ReadSteamLog { attempt } => out.push(Effect::ReadSteamLog(attempt)),
+                Command::ReadSteamLog { attempt } => out.push(Effect::ReadSteamLog {
+                    attempt,
+                    pids: self.log.running_pids(),
+                }),
                 Command::Open(url) => out.push(Effect::Open(url)),
                 Command::Journal(record) => out.push(Effect::Journal(record)),
                 Command::Changed(_) => {}
@@ -1108,7 +1131,7 @@ impl App {
             self.pins_changed(now, changed, out);
         }
         let commands = self.joins.cancel(now, join, EndReason::Cancelled);
-        Self::join_commands(commands, out);
+        self.join_commands(commands, out);
     }
 
     // --- Notifications (02 §17) ---

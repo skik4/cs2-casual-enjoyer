@@ -619,6 +619,85 @@ fn the_maps_tab_lists_maps_with_their_servers_and_their_slot_facts() {
     assert_eq!((pinned.label.as_str(), pinned.free), ("Mirage", 1));
 }
 
+/// The user in CS2's menu, as Steam shows them.
+fn user_in_menu() -> Option<SteamAccount> {
+    Some(SteamAccount {
+        persona_name: "me".to_owned(),
+        game_id: Some("730".to_owned()),
+        rich_presence: RichPresence::parse(r#""game:state" "lobby""#),
+        server_id: None,
+        avatar: None,
+    })
+}
+
+/// The log reads asked for right before a connect, with the processes each is to look at.
+fn log_reads(effects: &[Effect]) -> Vec<(AttemptRef, Vec<u32>)> {
+    effects
+        .iter()
+        .filter_map(|effect| match effect {
+            Effect::ReadSteamLog { attempt, pids } => Some((attempt.clone(), pids.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A friend's join up to the look before its first connect: the attempt, and the processes
+/// the look is to check.
+fn join_up_to_the_connect(test: &mut Test) -> (AttemptRef, Vec<u32>) {
+    let effects = test.input(Input::Join(JoinRequest::Friend(id(2))));
+    let attempt = join_asks(&effects)
+        .into_iter()
+        .next()
+        .expect("the join asks Steam");
+    test.now = at(300);
+    let effects = test.input(Input::Presence {
+        request: PresenceRequest::Join(attempt),
+        answer: BTreeMap::from([(id(1), user_in_menu()), (id(2), in_casual(true))]),
+    });
+    assert!(opened(&effects).is_empty(), "no connect before the look");
+    let reads = log_reads(&effects);
+    let [(attempt, pids)] = reads.as_slice() else {
+        panic!("one look before the connect, not {reads:?}");
+    };
+    (attempt.clone(), pids.clone())
+}
+
+// spec: 03 §4.6, 03 §4.2
+#[test]
+fn a_cs2_process_gone_before_steams_log_says_so_gets_no_connect_and_ends_the_join() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_open());
+    let (attempt, pids) = join_up_to_the_connect(&mut test);
+    assert_eq!(pids, [7], "the process Steam's log has running");
+    let effects = test.input(Input::LogReadFor {
+        attempt,
+        lines: Vec::new(),
+        gone: vec![7],
+    });
+    assert!(
+        opened(&effects).is_empty(),
+        "no connect: it would start CS2 again"
+    );
+    assert_eq!(test.snapshot().joins.len(), 0);
+    let reason = effects.iter().find_map(|effect| match effect {
+        Effect::Journal(record) if record.event == "attempt-end" => record.get("reason").cloned(),
+        _ => None,
+    });
+    assert_eq!(reason, Some(json!("cs2-closed")));
+}
+
+// spec: 03 §4.6, 03 §4.2
+#[test]
+fn a_cs2_process_that_still_runs_lets_the_connect_go() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_open());
+    let (attempt, _) = join_up_to_the_connect(&mut test);
+    let effects = test.input(Input::LogReadFor {
+        attempt,
+        lines: Vec::new(),
+        gone: Vec::new(),
+    });
+    assert_eq!(opened(&effects).len(), 1, "the connect");
+}
+
 /// CS2 in a match of `mode` on `map`, from `user`'s account.
 fn match_post(user: u64, map: &str, mode: &str) -> GsiPost {
     GsiPost::read(&json!({

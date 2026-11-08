@@ -228,6 +228,37 @@ fn a_start_the_last_look_had_not_read_yet_clears_the_post() {
     assert_eq!(log.cs2_open(), Some(true));
 }
 
+// spec: 03 §4.6, 05 §7.5
+#[test]
+fn a_process_windows_finds_gone_ends_then_and_steams_late_line_changes_no_answer() {
+    let mut log = SteamLog::read_back([started(0, 10), started(1, 11)]);
+    assert_eq!(log.running_pids(), vec![10, 11]);
+    log.processes_gone(&[99], at(29));
+    assert_eq!(log.process_state().exited_at, None, "no CS2 of the log's");
+    log.processes_gone(&[10], at(30));
+    assert_eq!(log.cs2_open(), Some(true), "one of two still runs");
+    log.processes_gone(&[11], UnixMs(at(31).0 + 100));
+    assert_eq!(log.cs2_open(), Some(false));
+    assert!(log.closed_since(at(31)));
+    assert_eq!(log.open_since_app_start(), Some(false));
+    assert_eq!(log.running_pids(), Vec::<u32>::new());
+    log.take([ended(33, 10), ended(33, 11), gone(33)]);
+    assert_eq!(log.cs2_open(), Some(false), "Steam's lines, 2 s late");
+    assert!(log.closed_since(at(31)));
+    log.take([started(40, 12)]);
+    assert_eq!(log.running_pids(), vec![12], "a new CS2 is checked in turn");
+}
+
+// spec: 03 §4.6
+#[test]
+fn a_log_that_does_not_answer_names_no_process_to_check() {
+    assert_eq!(SteamLog::unusable().running_pids(), Vec::<u32>::new());
+    let mut log = SteamLog::read_back([started(0, 10), ended(5, 10), gone(5)]);
+    assert!(log.judge_post(at(30)));
+    log.take([started(40, 11)]);
+    assert_eq!(log.running_pids(), Vec::<u32>::new(), "a log not believed");
+}
+
 // spec: 05 §7.5
 #[test]
 fn a_post_from_the_second_cs2_closed_in_came_before_the_close() {
