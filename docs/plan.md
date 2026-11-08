@@ -101,6 +101,7 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
      - the signature check against a real signature of the Tauri CLI, made with a throwaway key.
    - Left, each on the owner's word: the first build with the signing key; the spare Windows user; the release.
    - The owner built 1.0.0 with the signing key on 2026-11-08, at commit `b7050a3`. The setup weighs 3.7 MB. `scripts/release-files.mjs` checked its signature against the config's key and version, and wrote and checked the three release files.
+   - The same day the switch from 0.9.7 went through on the owner's own account, through a local feed, in place of a spare Windows user ([migration](migration.md), "Removing 0.9"). It left 0.9's empty install folder and its updater cache of about 120 MB. Still to try: the answer No, an install of 0.9 for all users, CS2 posting across the switch, and the install at 0.9's quit.
 
 ## In-game checks along the way
 

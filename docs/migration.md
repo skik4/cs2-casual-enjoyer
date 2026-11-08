@@ -79,6 +79,16 @@ Decided by the owner on 2026-11-08: **1.0's installer removes 0.9**, through 0.9
   - Rust tests pin the key, the question and its stops, the flags and the start after a Yes (`app/src/installer.rs`).
   - The rest waits for the spare Windows user. Nothing was installed or removed on the owner's machine, and no message box was shown on it.
 - **Not tried anywhere yet:** removing an install for all users started with administrator rights (`ExecShellWait "runas"`). It compiles, and the spare Windows user will show whether 0.9's uninstaller behaves so.
+- **Tried on 2026-11-08 on the owner's own account**, with the signed 1.0.0 setup. The owner chose this over a spare Windows user. 0.9.7's `app-update.yml` pointed at the local feed (`scripts/serve-feed.mjs`).
+  - 0.9.7's updater fetched `latest.yml`, then asked for the setup's `.blockmap`, got 404 and fell back to the whole setup, 3,712,462 bytes, as electron-updater does.
+  - The question came, and the owner said Yes. 0.9's uninstall entry and electron-builder's key went, and so did its files.
+  - 1.0.0 installed in `%LOCALAPPDATA%\Casual Enjoyer` and started by itself 16 s after the download.
+  - Both "Casual Enjoyer" shortcuts start 1.0.
+  - The data folder and the GSI cfg stayed. 1.0 went on with its settings, pool and journal.
+  - Left behind:
+    - 0.9's install folder, empty;
+    - 0.9's updater cache, `%LOCALAPPDATA%\cs2-casual-enjoyer-updater`, about 120 MB with 0.9.7's own setup in it.
+  - Not tried that day: the answer No; an install of 0.9 for all users; CS2 posting across the switch, since CS2 was closed; the install at 0.9's quit.
 
 ## Decided by the owner, 2026-11-07
 

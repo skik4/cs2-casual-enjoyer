@@ -8,8 +8,11 @@ import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** A server for the files right in `folder`: GET or HEAD of a file's name, nothing else */
-export function feedServer(folder) {
+/**
+ * A server for the files right in `folder`: GET or HEAD of a file's name, nothing else.
+ * With `log`, each request goes to the console, with the file's name and the answer.
+ */
+export function feedServer(folder, { log = false } = {}) {
   const root = resolve(folder);
   return createServer((request, response) => {
     let name;
@@ -26,10 +29,16 @@ export function feedServer(folder) {
       (request.method === "GET" || request.method === "HEAD") &&
       readdirSync(root).includes(name) &&
       statSync(path).isFile();
+    const time = new Date().toTimeString().slice(0, 8);
     if (!served) {
+      if (log) console.log(`${time} ${request.method} /${name} 404`);
       response.writeHead(404).end();
       return;
     }
+    if (log)
+      console.log(
+        `${time} ${request.method} /${name} 200 ${statSync(path).size} bytes`
+      );
     response.writeHead(200, {
       "Content-Length": statSync(path).size,
       "Content-Type": "application/octet-stream",
@@ -45,7 +54,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error("Usage: node scripts/serve-feed.mjs <folder> [port]");
     process.exitCode = 1;
   } else {
-    feedServer(folder).listen(Number(port), "127.0.0.1", () => {
+    feedServer(folder, { log: true }).listen(Number(port), "127.0.0.1", () => {
       console.log(`Serving ${resolve(folder)} at http://127.0.0.1:${port}/`);
     });
   }
