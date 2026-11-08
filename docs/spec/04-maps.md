@@ -600,6 +600,12 @@ Evidence (checked 2026-11-04):
   - Prime cannot be removed.
 - Steam's public rich presence localization for CS2 has one flagged mode, `#gamemode_competitive_1` = "Premier". So Premier is competitive with `qmmflags` 1; there is never a `premier` mode value.
 - The XP trail reading is inferred from names in CS2's files, not from a Valve document: `xp_trail_level` in `CSOPersonaDataPublic`, and the honor icon's `xptrail` classes. In the morning census 12 of 29 players with rich presence had a trail of 1 or more.
+- **Read in CS2's own texts and scripts on 2026-11-08** (`resource/csgo_english.txt`, `csgo_russian.txt` and `panorama/scripts/` in `pak01`):
+  - The XP trail is the status "XP Overload" («Переполнение опытом»). It "is awarded when a player has earned all of their normal weekly XP", and lasts for a time shown to the player.
+  - The honor icon beside a player shows it, in the scoreboard, the friends list, the party and the team intro, with the streak in weeks.
+  - "Prime Status is required to earn XP" («Для получения опыта необходим прайм-статус»). So a trail of 1 or more needs Prime. A trail of 0 says only that the player is not in XP Overload, Prime or not.
+  - That `game:xptrail` in rich presence is this level is still read from the names alone.
+  - CS2's own scripts ask the game whether a friend or party member is Prime-eligible (`PartyListAPI.GetFriendPrimeEligible`), so the game knows it. Steam gives it to no outside program (above).
 - Parties do not show in casual: 0 of 70 players on official casual servers had a party key, against 75 of 99 in competitive (2026-11-04, 21:56 Moscow time). A Prime player's non-Prime party cannot be ruled out in casual.
 
 Tests: `rich-presence.test.js:46` "an XP trail of 1 or more is a sign of Prime", `:55` "Premier, competitive with qmmflags 1, is a sign of Prime", `:63` "no trail, plain competitive or junk is no sign".
