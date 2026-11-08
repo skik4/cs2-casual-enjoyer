@@ -12,15 +12,15 @@ How a release of 1.x is made, checked and published. The rules are in [07](spec/
 
 The owner builds, at the computer: the update signing key and its password never leave the owner's hands.
 
-In a PowerShell window at the repository's root, with the path to the key file, kept outside the repository, in place of `<key file>`:
+At the repository's root:
 
 ```powershell
-$env:TAURI_SIGNING_PRIVATE_KEY = "<key file>"
-$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringUni([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Read-Host -AsSecureString "Key password")))
-npm run tauri build
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 ```
 
-- The password is typed hidden, and lives only in that window.
+- The script asks for the path to the key file, kept outside the repository, and then for its password, typed hidden.
+- The password lives only in the script's process and the build it starts. Nothing of it is printed or written to disk.
+- It runs `npm run tauri build`, then step 2.
 - `tauri build` builds the page and the program, then the setup, and signs the setup. For a key that does not match the public key in `app/tauri.conf.json`, the CLI has a message that allows for changing keys, so it may not stop. Step 2 refuses such a setup either way.
 - The first build downloads NSIS and Tauri's NSIS plugin from GitHub.
 - Out come `target/release/bundle/nsis/Casual Enjoyer_<version>_x64-setup.exe` and its `.sig`.
