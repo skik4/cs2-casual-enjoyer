@@ -121,4 +121,5 @@ The owner's decisions that shaped the app. Areas documents hold the details.
   - The players whose coplay entries change while CS2 shows the user's casual match become seeds, each checked once, in place of the tie by time and the day of candidates of 2026-11-07 ([08](08-coplay-candidates.md)).
   - Right before each connect, CS2's process is checked by its PID. One that has ended stops the connect, about 2 s before Steam's own records note the end ([03](03-joining.md), 4.6).
   - 1.0's installer removes 0.9, before its own shortcuts go in, rather than 1.0's first start ([07](07-ui-shell-security-and-updates.md), 11, P10; [migration](../migration.md)).
+  - Later the same day: the installer asks before it removes 0.9, for an install for this user or for all users. No stops the install, so 1.0 is never installed beside 0.9 (07, 11, P10).
   - 1.0's installer keeps Tauri's own pages. The uninstaller's "Delete app data" also deletes the data folder ([07](07-ui-shell-security-and-updates.md), 11, P1 and P5).

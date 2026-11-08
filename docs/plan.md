@@ -78,6 +78,7 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
      - They start 1.0 after a Yes in 0.9's update offer.
      - Rust tests pin the key and the flags. The hooks compile with makensis in a scratch harness, with Tauri's own plugin call swapped for a stand-in.
    - Left: the whole path on a spare Windows user, with the installer of step 9.
+   - Changed by the owner later on 2026-11-08: the installer asks before it removes 0.9, and removes an install for all users too, with administrator rights. No, or a removal that leaves 0.9 in place, stops the install, so 1.0 is never installed beside 0.9 (07 P10). Built the same day, with the tests updated. The hooks compile in the harness. No message box was shown on the owner's machine.
 9. **Packaging and release** (07 §11).
    - A per-user NSIS installer with the decided name, identifier and folders; shortcuts; uninstalling keeps the data.
    - Release files: the installer, a `latest.yml` for 0.9's updater, Tauri's manifest and signature.

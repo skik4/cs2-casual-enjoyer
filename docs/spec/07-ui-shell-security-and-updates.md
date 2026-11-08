@@ -1072,19 +1072,23 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - the include file lives in `installer/` because `build/` is git-ignored;
   - all of it sits under `!ifndef BUILD_UNINSTALLER`, because makensis runs with warnings as errors and unused variables would fail the uninstaller;
   - the file is UTF-8, which works because the build passes `-INPUTCHARSET UTF8`.
-  - **1.0:** the hooks file is `app/windows/installer-hooks.nsh`, in plain ASCII. Tauri downloads NSIS and its own NSIS plugin on the first build.
-- P10. **1.0, decided by the owner on 2026-11-08:** installing 1.0 over 0.9 removes 0.9 first, through 0.9's own uninstaller, before 1.0's files and shortcuts go in. The installer's hooks do it (`NSIS_HOOK_PREINSTALL`).
-  - 0.9 is found by its per-user uninstall entry in HKCU. electron-builder names the entry, and a key of its own beside it, after a version 5 UUID of the app id `cs2casualenjoyer`: `8d588333-c735-583e-b5c9-6890b2ab610e`. The name is the same on every machine and in every 0.9.x installed with NSIS.
-  - An install of 0.9 for all users has its entry in HKLM. Removing it needs administrator rights, so it stays.
-  - The uninstaller runs from a copy outside 0.9's folder, so that the folder goes whole. It runs as `/S /currentuser --updated _?=<0.9's folder>`, and the installer waits for it to end.
+  - **1.0:** the hooks file is `app/windows/installer-hooks.nsh`, in UTF-8 for its Russian texts, as Tauri runs makensis with `-INPUTCHARSET UTF8`. Tauri downloads NSIS and its own NSIS plugin on the first build.
+- P10. **1.0, decided by the owner on 2026-11-08:** when 0.9 is installed, the installer of 1.0 asks first, before any file of 1.0 goes in, whether to remove it. 1.0 is never installed beside 0.9. The installer's hooks do it (`NSIS_HOOK_PREINSTALL`).
+  - 0.9 is found by its uninstall entry: in HKCU for an install for this user, in HKLM for one for all users. electron-builder names the entry, and a key of its own beside it, after a version 5 UUID of the app id `cs2casualenjoyer`: `8d588333-c735-583e-b5c9-6890b2ab610e`. The name is the same on every machine and in every 0.9.x installed with NSIS.
+  - The question, in Russian or in English by the installer's language: 0.9 is installed, remove it now? The settings, the key, the pool and the journal stay, and 1.0 will not install while 0.9 is installed. For an install for all users, it adds that Windows will ask for administrator rights.
+    - It shows in a silent install too, the one 0.9's updater runs: NSIS shows a message box with no default answer whatever the mode.
+    - No stops the install of 1.0.
+  - Yes removes 0.9 through its own uninstaller, from a copy outside 0.9's folder, so that the folder goes whole. The installer waits for the uninstaller to end.
+    - An install for this user: `/S /currentuser --updated _?=<0.9's folder>`.
+    - An install for all users: `/S /allusers --updated _?=<0.9's folder>`, started with administrator rights, which Windows asks for.
     - `--updated` keeps the data folder whatever the build would do by default (P5), and 0.9's files go all at once or not at all.
     - The GSI cfg in CS2's folder stays: 0.9's uninstaller never touches it.
-  - Why before 1.0's shortcuts and before 1.0 runs: 0.9's uninstaller does two things that would hurt 1.0 later.
+  - Removed means the entry is gone afterwards, whatever the uninstaller's exit code. When 0.9 is still there, the install of 1.0 stops with a message: close 0.9 and run the setup again, or remove 0.9 in Windows Settings, under Apps.
+  - Why before any file and before 1.0 runs: 0.9's uninstaller does two things that would hurt 1.0 later.
     - When a program named exactly `Casual-Enjoyer.exe` runs for the user, it closes every program of that name. `taskkill` compares names without case, so 1.0's `casual-enjoyer.exe` would close too.
-    - It deletes the shortcuts "Casual Enjoyer" on the desktop and in the Start menu, which are the paths of 1.0's own.
-  - An earlier install of 1.0 may have left 0.9 in place. Its 1.0 shortcuts then stay (`--keep-shortcuts`), and the installer deletes the shortcuts there that still start 0.9.
-  - A failed run leaves 0.9 as it was. The next install of 1.0, an update included, tries again.
+    - It deletes 0.9's shortcuts "Casual Enjoyer" on the desktop and in the Start menu. For an install for this user, those are the paths of 1.0's own.
   - 0.9 is gone before 1.0 first starts. Its data stays in place for 1.0 to bring over. Going back means installing 0.9.7 again, and it finds its data where it was.
+  - Earlier the same day the hooks removed an install for this user silently, with no question, and left one for all users in place. The owner chose the question instead.
 - P11. **1.0:** 0.9's updater runs 1.0's installer as `--updated /S --force-run` after the user's Yes, and as `--updated /S` when it installs at 0.9's quit.
   - Tauri's installer starts the app after a silent install only for `/R`.
   - So the hooks start 1.0 for `--force-run`, as 0.9 started again after each Yes (U8), and not after a quit (U9).
@@ -1117,6 +1121,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - Difference from the notes: auto-update first calls the installer "one-click per-user". The code has been assisted since 0.9.1, and the code wins.
 - _Owner decision_ 2026-11-08: 1.0's installer removes 0.9, not 1.0's first start (P10). Run at the first start, 0.9's uninstaller would delete 1.0's shortcuts, and 1.0 itself would close whenever 0.9 was open too.
 - _Owner decisions_ 2026-11-08, for 1.0:
+  - The installer asks before it removes 0.9, and removes an install for all users too, with the administrator rights Windows asks for (P10). Telling the user to remove 0.9 by hand, and stopping, would break the move from 0.9's updater: once 0.9 is gone, the setup it downloaded sits in a hidden cache, and the user would have to fetch 1.0 from GitHub.
   - Tauri's own pages (P1). Pages like 0.9's would need a copy of Tauri's template, to be carried over by hand with every Tauri update.
   - "Delete app data" also deletes the data folder (P5). Whoever ticks it asks for that, and the token and the key should not stay on disk against that wish.
 - What 0.9's uninstaller does was read in electron-builder 26.0.12's templates, the version 0.9.7 was built with: `uninstaller.nsh`, `include/allowOnlyOneInstallerInstance.nsh` (`_CHECK_APP_RUNNING`), `common.nsh` (`setLinkVars`) and `include/installUtil.nsh` (`uninstallOldVersion`). What 0.9's updater passes was read in electron-updater's `NsisUpdater.doInstall`. When Tauri's installer runs the hooks, and that it starts the app for `/R` only, was read in Tauri CLI 2.12.4's template.
@@ -1200,7 +1205,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - "MB" here are MiB: the 0.9.7 installer of 116,098,843 bytes would read "of 111 MB".
 - Bridge to 1.0 (v1-rewrite-plan): the last 0.9 release must move users to 1.0's updater. 0.9 reads only `latest.yml` and an NSIS setup exe from the GitHub releases, and installs silently with a forced restart. How a Tauri 1.0 is delivered through that path, and how its own updater (Tauri's signed manifest) takes over, is open.
   - **Found 2026-11-08** in the code: 0.9's updater runs the setup named in `latest.yml` as `--updated /S`, adding `--force-run` after a Yes.
-  - A Tauri setup knows neither `--` flag, so 1.0's installer hooks remove 0.9 (P10) and start 1.0 after a Yes (P11).
+  - A Tauri setup knows neither `--` flag, so 1.0's installer hooks ask to remove 0.9 and remove it on a Yes (P10), and start 1.0 after the Yes in 0.9's offer (P11).
   - From then on, Tauri's updater with its signed manifest updates 1.0.
   - Not yet tried: whether 0.9's updater takes a Tauri setup through its `latest.yml` and sha512. That is the test on a spare Windows user, before the release.
 

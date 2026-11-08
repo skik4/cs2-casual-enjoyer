@@ -65,6 +65,9 @@ The release candidate is tried without publishing it: 0.9.7's updater is pointed
    - 1.0's first start with the data;
    - CS2 still posting.
 5. The uninstaller, with "Delete app data" unticked: the data folder stays. Then ticked, on a second install: the data folder goes, and the GSI cfg stays (P5).
+6. Once more with 0.9.7 installed for all users (P10). The question says Windows will ask for administrator rights, and Windows does.
+   - With the rights given, 0.9 goes, its shortcuts on the shared desktop and Start menu too, and 1.0 installs.
+   - With the rights declined, 1.0 does not install, and the setup says why.
 
 What this cannot reach: 1.0's own updates (U8, U9) need a second 1.x behind Tauri's endpoint on GitHub. They are first met with 1.0.1. Until then they rest on what `tauri-plugin-updater` 2.14.0's code does.
 

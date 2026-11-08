@@ -45,8 +45,11 @@ electron-updater in 0.9.x only knows the releases of `skik4/cs2-casual-enjoyer` 
   - a 0.9.7 install;
   - its update offer;
   - the switch:
-    - 1.0 starts after the Yes;
+    - the setup asks whether to remove 0.9, in the system's language, though 0.9's updater runs it silently;
+    - No: nothing of 1.0 is installed, and 0.9 stays as it was;
+    - Yes: 1.0 starts once installed;
     - after an install at 0.9's quit, 1.0 does not start;
+    - an install of 0.9 for all users: Windows asks for administrator rights, and declining them stops the install with its message;
   - after the switch:
     - 0.9's folder, its uninstall entry and electron-builder's key beside it are gone;
     - "Casual Enjoyer" on the desktop and in the Start menu starts 1.0;
@@ -57,23 +60,25 @@ electron-updater in 0.9.x only knows the releases of `skik4/cs2-casual-enjoyer` 
 
 ## Removing 0.9
 
-Decided by the owner on 2026-11-08: **1.0's installer removes 0.9**, through 0.9's own uninstaller, before 1.0's files and shortcuts go in.
+Decided by the owner on 2026-11-08: **1.0's installer removes 0.9**, through 0.9's own uninstaller, before 1.0's files and shortcuts go in. Later the same day: **it asks first**, for an install for this user and for one for all users alike. No, or a removal that leaves 0.9 in place, stops the install, so 1.0 is never installed beside 0.9.
 
 - **Why not 1.0's first start.** electron-builder's uninstaller, read in the templates 0.9.7 was built with, does two things that hurt once 1.0 is installed:
   - It deletes the shortcuts "Casual Enjoyer" on the desktop and in the Start menu. 1.0's installer puts its own at the same paths.
   - When a program named exactly `Casual-Enjoyer.exe` runs for the user, it closes every program of that name, and `taskkill` ignores case. 1.0's program is `casual-enjoyer.exe`, Tauri's default from the crate's name.
 - **What the hooks do** is specified in [07](spec/07-ui-shell-security-and-updates.md), P10, and written in `app/windows/installer-hooks.nsh`. In short:
-  - The hooks find 0.9 by its uninstall entry in HKCU. Its name is the same on every machine: a UUID that electron-builder derives from the app id.
-  - They run a copy of 0.9's uninstaller as `/S /currentuser --updated _?=<folder>` and wait for it to end.
-  - They keep 1.0 shortcuts that an earlier install left beside a remaining 0.9.
+  - The hooks find 0.9 by its uninstall entry, in HKCU or in HKLM. Its name is the same on every machine: a UUID that electron-builder derives from the app id.
+  - They ask, in Russian or in English. The question shows even in the silent install 0.9's updater runs.
+  - On a Yes they run a copy of 0.9's uninstaller as `/S /currentuser --updated _?=<folder>`, or for an install for all users as `/S /allusers --updated _?=<folder>` with administrator rights, and wait for it to end.
+  - When 0.9's entry is still there afterwards, they stop the install with a message.
+- **Why not "remove it by hand, then install".** The owner asked about it. In the move from 0.9's updater, the setup it downloaded sits in a hidden cache, and 0.9's removal takes the updater with it, so the user would have to fetch 1.0 from GitHub.
 - **The data.** The data folder and the GSI cfg stay. 0.9 is gone before 1.0 brings the data over, which changes the decision of 2026-11-07, "only once 0.9's data has come over": the data is still in place when 1.0 first starts. Going back to 0.9 means installing 0.9.7 again, and it finds its data where it was.
 - **Checked:**
   - On the owner's 0.9.7, read-only on 2026-11-08: the entry's name matches the derived UUID.
   - Both hooks compile with makensis, inside the headers and macros of Tauri's template (NSIS 3.0.4.1 from electron-builder's cache, in a scratch harness). For that, the one call into Tauri's own plugin, the start after a Yes, was swapped for a stand-in, since the plugin comes only with the NSIS Tauri downloads. That line is the one Tauri's own finish page uses.
   - The harness runs the quoted-path parsing on sample entries.
-  - Rust tests pin the key, the flags and the start after a Yes (`app/src/installer.rs`).
-  - The rest waits for the spare Windows user. Nothing was installed or removed on the owner's machine.
-- **Not covered:** an install of 0.9 for all users (an entry in HKLM). Removing it needs administrator rights, so it stays beside 1.0.
+  - Rust tests pin the key, the question and its stops, the flags and the start after a Yes (`app/src/installer.rs`).
+  - The rest waits for the spare Windows user. Nothing was installed or removed on the owner's machine, and no message box was shown on it.
+- **Not tried anywhere yet:** removing an install for all users started with administrator rights (`ExecShellWait "runas"`). It compiles, and the spare Windows user will show whether 0.9's uninstaller behaves so.
 
 ## Decided by the owner, 2026-11-07
 

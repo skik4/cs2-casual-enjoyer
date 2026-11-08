@@ -24,11 +24,12 @@ fn code(text: &'static str) -> impl Iterator<Item = &'static str> {
         .filter(|line| !line.is_empty() && !line.starts_with(';'))
 }
 
-/// The lines of one macro of the hooks.
+/// The lines of one macro of the hooks, whatever its parameters.
 fn macro_body(name: &str) -> Vec<&'static str> {
     let start = format!("!macro {name}");
+    let with_parameters = format!("{start} ");
     code(HOOKS)
-        .skip_while(|line| *line != start)
+        .skip_while(|line| *line != start && !line.starts_with(&with_parameters))
         .skip(1)
         .take_while(|line| *line != "!macroend")
         .collect()
@@ -152,10 +153,8 @@ fn the_installer_takes_these_hooks() {
         config["bundle"]["windows"]["nsis"]["installerHooks"],
         "./windows/installer-hooks.nsh"
     );
-    assert!(
-        HOOKS.is_ascii(),
-        "plain ASCII, whatever charset makensis is told"
-    );
+    // UTF-8 for the Russian texts, which Tauri's makensis reads as such; no BOM
+    assert!(!HOOKS.starts_with('\u{feff}'));
 }
 
 // spec: 07 P10
@@ -172,63 +171,93 @@ fn the_hooks_find_0_9_by_the_name_electron_builder_gives_its_install() {
         r"Software\Microsoft\Windows\CurrentVersion\Uninstall\${CE_LEGACY_ID}"
     );
     assert_eq!(define("CE_LEGACY_INSTALL_KEY"), r"Software\${CE_LEGACY_ID}");
-    assert_eq!(define("CE_LEGACY_EXE"), "Casual-Enjoyer.exe");
 }
 
 // spec: 07 P10, 07 P5
 #[test]
-fn the_old_app_goes_through_its_own_uninstaller_silently_for_this_user_and_its_data_stays() {
-    let body = macro_body("NSIS_HOOK_PREINSTALL");
-    let run = body
-        .iter()
-        .find(|line| line.starts_with("ExecWait "))
-        .expect("the uninstaller runs and is waited for");
-    // A copy out of 0.9's folder, so that the folder goes whole; silent; the install of
-    // this user; `--updated` keeps the data folder whatever the build; and `_?=` last, so
-    // that the run waited for is the one doing the work.
+fn the_old_app_goes_only_through_its_own_uninstaller_and_its_data_stays() {
+    let body = macro_body("CE_RemoveLegacy");
+    // A copy out of 0.9's folder, so that the folder goes whole; silent, as the user was
+    // asked already; the install the entry belongs to, the one for all users with the
+    // administrator rights Windows asks for; `--updated` keeps the data folder whatever
+    // the build; and `_?=` last, so that the run waited for is the one doing the work.
+    for line in [
+        r#"CopyFiles /SILENT /FILESONLY "$R1" "$PLUGINSDIR\legacy-uninstall.exe""#,
+        r#"ExecWait '"$PLUGINSDIR\legacy-uninstall.exe" /S /currentuser --updated _?=$R2' $R3"#,
+        r#"ExecShellWait "runas" "$PLUGINSDIR\legacy-uninstall.exe" "/S /allusers --updated _?=$R2""#,
+    ] {
+        assert!(body.contains(&line), "{line}");
+    }
+    // Removed means the entry is gone afterwards, whatever the exit code
     assert_eq!(
-        *run,
-        r#"ExecWait '"$PLUGINSDIR\legacy-uninstall.exe" /S /currentuser --updated$R3 _?=$R2' $R4"#
+        body[body.len() - 5..],
+        [
+            "ClearErrors",
+            r#"ReadRegStr $R0 ${root} "${CE_LEGACY_UNINSTALL_KEY}" "UninstallString""#,
+            r#"${If} $R0 == """#,
+            "StrCpy $R4 1",
+            "${EndIf}",
+        ]
     );
-    assert!(
-        body.contains(&r#"CopyFiles /SILENT /FILESONLY "$R1" "$PLUGINSDIR\legacy-uninstall.exe""#)
-    );
-    // Nothing asks for the data folder to go, and only this user's entry is read: an
-    // install for all users needs administrator rights to remove.
+    // Nothing asks for the data folder to go, and the registry is read only for 0.9's
+    // own entry and key
     assert!(!code(HOOKS).any(|line| line.contains("--delete-app-data")));
-    let reads: Vec<_> = code(HOOKS)
-        .filter(|line| line.starts_with("ReadRegStr "))
-        .collect();
-    assert_eq!(reads.len(), 2);
-    assert!(
-        reads
-            .iter()
-            .all(|line| line.split_whitespace().nth(2) == Some("HKCU"))
-    );
+    for read in code(HOOKS).filter(|line| line.starts_with("ReadRegStr ")) {
+        let words: Vec<_> = read.split_whitespace().collect();
+        assert!(["HKCU", "HKLM", "${root}"].contains(&words[2]), "{read}");
+        assert!(
+            [
+                r#""${CE_LEGACY_UNINSTALL_KEY}""#,
+                r#""${CE_LEGACY_INSTALL_KEY}""#
+            ]
+            .contains(&words[3]),
+            "{read}"
+        );
+    }
 }
 
 // spec: 07 P10
 #[test]
-fn shortcuts_of_an_earlier_1_0_install_stay_and_those_still_starting_0_9_go() {
+fn the_installer_asks_before_removing_0_9_and_stops_on_no_or_when_0_9_stays() {
     let body = macro_body("NSIS_HOOK_PREINSTALL");
-    for place in ["$DESKTOP", "$SMPROGRAMS"] {
-        let link = format!(r"{place}\${{PRODUCTNAME}}.lnk");
-        assert!(
-            body.contains(
-                &format!(
-                    r#"!insertmacro IsShortcutTarget "{link}" "$INSTDIR\${{MAINBINARYNAME}}.exe""#
-                )
-                .as_str()
-            )
-        );
-        assert!(
-            body.contains(
-                &format!(r#"!insertmacro CE_DeleteShortcutTo "{link}" "$R2\${{CE_LEGACY_EXE}}""#)
-                    .as_str()
-            )
-        );
+    let at = |line: &str| {
+        body.iter()
+            .position(|found| *found == line)
+            .unwrap_or_else(|| panic!("no line {line}"))
+    };
+    // 0.9 for this user and for all users
+    at(r#"ReadRegStr $8 HKCU "${CE_LEGACY_UNINSTALL_KEY}" "UninstallString""#);
+    at(r#"ReadRegStr $9 HKLM "${CE_LEGACY_UNINSTALL_KEY}" "UninstallString""#);
+    // The question, with no /SD, so that it shows in the silent install 0.9's updater
+    // runs; No stops the install
+    let question = at(
+        r#"${IfNot} ${Cmd} `MessageBox MB_YESNO|MB_ICONQUESTION|MB_TOPMOST|MB_SETFOREGROUND "$6" IDYES`"#,
+    );
+    assert!(!body[question].contains("/SD"));
+    assert_eq!(body[question + 1], "Abort");
+    // Only then the removals, of either install
+    assert!(question < at("!insertmacro CE_RemoveLegacy HKCU currentuser"));
+    assert!(question < at("!insertmacro CE_RemoveLegacy HKLM allusers"));
+    // A 0.9 left in place stops the install too, with a message
+    let left = at(r#"MessageBox MB_OK|MB_ICONEXCLAMATION|MB_TOPMOST|MB_SETFOREGROUND "$6""#);
+    assert_eq!(body[left + 1], "Abort");
+    // Both texts in Russian and in English, by the installer's language
+    assert_eq!(
+        body.iter()
+            .filter(|line| **line == "${If} $LANGUAGE == 1049")
+            .count(),
+        2
+    );
+    for words in [
+        "Удалить её сейчас?",
+        "Remove it now?",
+        "Windows попросит права администратора",
+        "Windows will ask for administrator rights",
+        "не удалилась, поэтому 1.0 не установлена",
+        "was not removed, so 1.0 is not installed",
+    ] {
+        assert!(HOOKS.contains(words), "{words}");
     }
-    assert!(body.contains(&r#"StrCpy $R3 " --keep-shortcuts""#));
 }
 
 // spec: 07 P11, 07 U8, 07 U9

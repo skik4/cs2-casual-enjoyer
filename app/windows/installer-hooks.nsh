@@ -1,17 +1,17 @@
 ; Installer hooks of Casual Enjoyer 1.0. Tauri's NSIS template includes this file
 ; (app/tauri.conf.json, bundle > windows > nsis > installerHooks) and inserts the macros
 ; below into its installer and uninstaller. The rules are 07 P5, P10 and P11;
-; docs/migration.md has the facts behind the removal of 0.9. Plain ASCII on purpose.
+; docs/migration.md has the facts behind the removal of 0.9. The file is UTF-8 for its
+; Russian texts, as Tauri runs makensis with -INPUTCHARSET UTF8.
 
 ; 0.9.x was installed by electron-builder, which names the uninstall entry, and a key of
 ; its own beside it, after a UUID derived from the app id "cs2casualenjoyer" (version 5,
 ; in electron-builder's namespace 50e065bc-3134-11e6-9bab-38c9862bdaf3). The name is the
 ; same on every machine and in every 0.9.x, the first one installed with NSIS being 0.9.0.
+; An install for this user has the entry in HKCU, one for all users in HKLM.
 !define CE_LEGACY_ID "8d588333-c735-583e-b5c9-6890b2ab610e"
 !define CE_LEGACY_UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${CE_LEGACY_ID}"
 !define CE_LEGACY_INSTALL_KEY "Software\${CE_LEGACY_ID}"
-; The program of every 0.9.x
-!define CE_LEGACY_EXE "Casual-Enjoyer.exe"
 
 ; The text between the first two double quotes of a string, or nothing. Uses $R5 to $R7.
 !macro CE_InQuotes out string
@@ -44,74 +44,101 @@
   ${EndIf}
 !macroend
 
-; Deletes a shortcut that starts the given program, as Tauri's own uninstaller deletes its.
-!macro CE_DeleteShortcutTo shortcut target
-  !insertmacro IsShortcutTarget "${shortcut}" "${target}"
-  Pop $R6
-  ${If} $R6 = 1
-    !insertmacro UnpinShortcut "${shortcut}"
-    Delete "${shortcut}"
-  ${EndIf}
-!macroend
-
-; 07 P10. An install of 1.0 over 0.9 removes 0.9 first, through 0.9's own uninstaller, run
-; the way electron-builder's installers run an old version's (installUtil.nsh,
+; Removes the 0.9 whose entry is under `root` through its own uninstaller, run the way
+; electron-builder's installers run an old version's (installUtil.nsh,
 ; uninstallOldVersion): a copy outside 0.9's folder, so that the folder goes whole, and
-; `_?=` last, so that the uninstaller does its work in the process started here and its
-; exit means it is done.
-;   /S            no pages and no questions
-;   /currentuser  the per-user install the entry in HKCU belongs to; an install for all
-;                 users has its entry in HKLM, needs administrator rights, and stays
-;   --updated     the data folder %APPDATA%\cs2-casual-enjoyer stays, whatever the build
-;                 would do by default, and 0.9's files go all at once or not at all
-; The GSI cfg in CS2's folder is never 0.9's uninstaller's to delete.
-;
-; 0.9's uninstaller closes every running Casual-Enjoyer.exe of the user, a name Windows
-; does not tell from 1.0's casual-enjoyer.exe, and deletes the shortcuts "Casual Enjoyer"
-; on the desktop and in the Start menu, where 1.0 puts its own. On a first install 1.0
-; neither runs nor has shortcuts yet. When an earlier install of 1.0 left 0.9 in place,
-; 1.0's shortcuts are kept, and those that still start 0.9 are deleted here instead; a
-; 1.0 still running then would be closed right after by the installer's own check anyway.
-;
-; When the uninstaller fails, 0.9 stays as it was, and the next install of 1.0, an update
-; included, tries again.
-!macro NSIS_HOOK_PREINSTALL
-  ReadRegStr $R0 HKCU "${CE_LEGACY_UNINSTALL_KEY}" "UninstallString"
+; `_?=` last, so that the process started here is the one doing the work and its end
+; means the work is done.
+;   /S                         no pages and no questions: the user was asked here
+;   /currentuser or /allusers  the install the entry belongs to; the one for all users
+;                              runs with administrator rights, which Windows asks for
+;   --updated                  the data folder %APPDATA%\cs2-casual-enjoyer stays,
+;                              whatever the build would do by default, and 0.9's files
+;                              go all at once or not at all
+; The GSI cfg in CS2's folder is never 0.9's uninstaller's to delete. $R4 becomes 1 when
+; the entry is gone afterwards, whatever the uninstaller's exit code, else 0. Uses $R0 to
+; $R7.
+!macro CE_RemoveLegacy root mode
+  StrCpy $R4 0
+  ReadRegStr $R0 ${root} "${CE_LEGACY_UNINSTALL_KEY}" "UninstallString"
   ; The program between the quotes: "<folder>\Uninstall Casual-Enjoyer.exe" /currentuser
   !insertmacro CE_InQuotes $R1 $R0
   ${If} $R1 != ""
-    ReadRegStr $R2 HKCU "${CE_LEGACY_INSTALL_KEY}" "InstallLocation"
+    ReadRegStr $R2 ${root} "${CE_LEGACY_INSTALL_KEY}" "InstallLocation"
     ${If} $R2 == ""
       ${GetParent} $R1 $R2
     ${EndIf}
-
-    StrCpy $R3 ""
-    !insertmacro IsShortcutTarget "$DESKTOP\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
-    Pop $R6
-    ${If} $R6 = 1
-      StrCpy $R3 " --keep-shortcuts"
-    ${EndIf}
-    !insertmacro IsShortcutTarget "$SMPROGRAMS\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
-    Pop $R6
-    ${If} $R6 = 1
-      StrCpy $R3 " --keep-shortcuts"
-    ${EndIf}
-
     InitPluginsDir
     ClearErrors
     CopyFiles /SILENT /FILESONLY "$R1" "$PLUGINSDIR\legacy-uninstall.exe"
     ${IfNot} ${Errors}
-      ExecWait '"$PLUGINSDIR\legacy-uninstall.exe" /S /currentuser --updated$R3 _?=$R2' $R4
-      ; A program that could not start leaves the exit code undefined
-      ${If} ${Errors}
-        StrCpy $R4 1
-      ${EndIf}
+      !if "${mode}" == "currentuser"
+        ExecWait '"$PLUGINSDIR\legacy-uninstall.exe" /S /currentuser --updated _?=$R2' $R3
+      !else
+        ExecShellWait "runas" "$PLUGINSDIR\legacy-uninstall.exe" "/S /allusers --updated _?=$R2"
+      !endif
       Delete "$PLUGINSDIR\legacy-uninstall.exe"
-      ${If} $R4 = 0
-      ${AndIf} $R3 != ""
-        !insertmacro CE_DeleteShortcutTo "$DESKTOP\${PRODUCTNAME}.lnk" "$R2\${CE_LEGACY_EXE}"
-        !insertmacro CE_DeleteShortcutTo "$SMPROGRAMS\${PRODUCTNAME}.lnk" "$R2\${CE_LEGACY_EXE}"
+    ${EndIf}
+  ${EndIf}
+  ClearErrors
+  ReadRegStr $R0 ${root} "${CE_LEGACY_UNINSTALL_KEY}" "UninstallString"
+  ${If} $R0 == ""
+    StrCpy $R4 1
+  ${EndIf}
+!macroend
+
+; 07 P10, decided by the owner on 2026-11-08. When 0.9 is installed, for this user, for
+; all users or both, the installer asks first, before any file of 1.0 goes in:
+; - Yes removes 0.9 through its own uninstaller, and the install goes on;
+; - No stops the install, and so does a removal that left 0.9 in place, with a message.
+; So 1.0 is never installed beside 0.9. The question shows in a silent install too, as
+; 0.9's updater runs one: NSIS shows a MessageBox without /SD whatever the mode.
+;
+; 0.9's uninstaller closes every running Casual-Enjoyer.exe of the user, a name Windows
+; does not tell from 1.0's casual-enjoyer.exe, and deletes 0.9's shortcuts "Casual
+; Enjoyer", on the desktop and in the Start menu where 1.0 puts its own. Here 1.0 neither
+; runs nor has made its shortcuts yet.
+!macro NSIS_HOOK_PREINSTALL
+  ReadRegStr $8 HKCU "${CE_LEGACY_UNINSTALL_KEY}" "UninstallString"
+  ReadRegStr $9 HKLM "${CE_LEGACY_UNINSTALL_KEY}" "UninstallString"
+  ${If} $8 != ""
+  ${OrIf} $9 != ""
+    ${If} $LANGUAGE == 1049
+      StrCpy $6 "На компьютере установлена Casual Enjoyer 0.9. Удалить её сейчас?$\r$\n$\r$\nНастройки, ключ, пул и журнал останутся на месте. Пока 0.9 установлена, 1.0 не установится."
+      ${If} $9 != ""
+        StrCpy $6 "$6$\r$\n$\r$\n0.9 установлена для всех пользователей, поэтому Windows попросит права администратора."
       ${EndIf}
+    ${Else}
+      StrCpy $6 "Casual Enjoyer 0.9 is installed on this computer. Remove it now?$\r$\n$\r$\nYour settings, key, pool and journal stay. 1.0 will not install while 0.9 is installed."
+      ${If} $9 != ""
+        StrCpy $6 "$6$\r$\n$\r$\n0.9 is installed for all users, so Windows will ask for administrator rights."
+      ${EndIf}
+    ${EndIf}
+    ${IfNot} ${Cmd} `MessageBox MB_YESNO|MB_ICONQUESTION|MB_TOPMOST|MB_SETFOREGROUND "$6" IDYES`
+      Abort
+    ${EndIf}
+
+    StrCpy $7 1
+    ${If} $8 != ""
+      !insertmacro CE_RemoveLegacy HKCU currentuser
+      ${If} $R4 = 0
+        StrCpy $7 0
+      ${EndIf}
+    ${EndIf}
+    ${If} $9 != ""
+      !insertmacro CE_RemoveLegacy HKLM allusers
+      ${If} $R4 = 0
+        StrCpy $7 0
+      ${EndIf}
+    ${EndIf}
+    ${If} $7 = 0
+      ${If} $LANGUAGE == 1049
+        StrCpy $6 "Casual Enjoyer 0.9 не удалилась, поэтому 1.0 не установлена.$\r$\n$\r$\nЗакройте 0.9 и запустите установку снова или удалите 0.9 в Параметрах Windows, в разделе «Приложения»."
+      ${Else}
+        StrCpy $6 "Casual Enjoyer 0.9 was not removed, so 1.0 is not installed.$\r$\n$\r$\nClose 0.9 and run this setup again, or remove 0.9 in Windows Settings, under Apps."
+      ${EndIf}
+      MessageBox MB_OK|MB_ICONEXCLAMATION|MB_TOPMOST|MB_SETFOREGROUND "$6"
+      Abort
     ${EndIf}
   ${EndIf}
   ; A value not there leaves the error flag set; the template's own steps come next
