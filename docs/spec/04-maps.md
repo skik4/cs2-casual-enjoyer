@@ -225,14 +225,13 @@ Tests: `steam-presence.test.js:158` "changes with any value and ignores the orde
 
 ### 4.1 At a glance
 
-| Source                              | Fed by                                                     | Joins the pool                                   | Polled                                      | Needs                           | Measured share on official casual at one moment    |
-| ----------------------------------- | ---------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------- | ------------------------------- | -------------------------------------------------- |
-| Friends, fake friends               | friends list ([02](02-account-and-friends.md)), manual ids | no                                               | every round, first                          | credential                      | not measured                                       |
-| Seeds                               | GSI, in the user's casual match                            | yes, when Steam shows them on an official server | at once, and in every round before the pool | credential, GSI                 | 19 listed once, at most 3 pooled (2026-10-25)      |
-| Pool                                | seeds only                                                 | (is the pool)                                    | every round                                 | credential                      | 2 of 43, about 5% (2026-10-30)                     |
-| Friends of pool players             | Read lists, on a click                                     | no                                               | a slice per round                           | key to read, credential to poll | 0.69% (2026-10-25)                                 |
-| Friends of friends                  | Read lists, on a click                                     | no                                               | a slice per round                           | key to read, credential to poll | 0.21% (2026-10-25), 0.13% = 3 of 2346 (2026-10-30) |
-| Coplay candidates (planned for 1.0) | Steam's own file                                           | yes, when seen official within a day             | for a day                                   | credential                      | 25 of 100 already known (2026-11-06)               |
+| Source                  | Fed by                                                                                          | Joins the pool                                   | Polled                                      | Needs                           | Measured share on official casual at one moment                                                                   |
+| ----------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Friends, fake friends   | friends list ([02](02-account-and-friends.md)), manual ids                                      | no                                               | every round, first                          | credential                      | not measured                                                                                                      |
+| Seeds                   | GSI, and in 1.0 Steam's coplay file ([08](08-coplay-candidates.md)), in the user's casual match | yes, when Steam shows them on an official server | at once, and in every round before the pool | credential, GSI                 | 19 listed once, at most 3 pooled (2026-10-25); coplay 35 and GSI 8 in one match, 2 of GSI's 8 pooled (2026-11-08) |
+| Pool                    | seeds only                                                                                      | (is the pool)                                    | every round                                 | credential                      | 2 of 43, about 5% (2026-10-30)                                                                                    |
+| Friends of pool players | Read lists, on a click                                                                          | no                                               | a slice per round                           | key to read, credential to poll | 0.69% (2026-10-25)                                                                                                |
+| Friends of friends      | Read lists, on a click                                                                          | no                                               | a slice per round                           | key to read, credential to poll | 0.21% (2026-10-25), 0.13% = 3 of 2346 (2026-10-30)                                                                |
 
 Census of 2026-11-04, 21:48 to 21:56 Moscow time: 277 players in CS2 among 6000 known ids, on 42 official casual servers.
 
@@ -249,6 +248,7 @@ Rules (`src/game/map-finder.js:286-349`, `:478-498`):
 - On every GSI change, if CS2's fresh state for the user's own account says a casual match, the finder takes these players as seeds:
   - the player CS2 shows while the user spectates, that is `player.steamid` when it differs from the provider's;
   - every player CS2 lists in `allplayers`, the user left out (`src/game/gsi-manager.js:173-198`).
+- **1.0:** Steam's coplay file adds the players whose entries change while CS2's fresh state says a casual match, friends and the user left out ([08](08-coplay-candidates.md); owner, 2026-11-08). In the match of 2026-11-08 that was 35 players against GSI's 8.
 - A player becomes a seed unless:
   - it already is one;
   - it is in the pool;
@@ -361,9 +361,11 @@ Rules (`src/game/map-finder.js:764-768`, `:980-1036`):
 
 Tests: `map-finder.test.js:582` "reads friends' lists, leaving out the user and their friends", `:602` "not one readable list counts as an error, and what was read before stays", `:628` "are read only when the user asks, and only with a key", `:652` "clearing them stops a read under way, which then adds nothing", `:672` "after the key is deleted, friends of friends read before stay in use".
 
-### 4.7 Planned for 1.0: coplay candidates
+### 4.7 New in 1.0: coplay players as seeds
 
 **Decision (owner, 2026-11-07):** this goes straight into 1.0, not into 0.9. Nothing of it exists in 0.9.7.
+
+**Decision (owner, 2026-11-08):** the players whose entries change while CS2 shows the user in a casual match become seeds (4.3), each checked once; [08](08-coplay-candidates.md) has the rules. This replaced the plan of 2026-11-07 below, which tied entries to a match by their time and polled each as a candidate for a day. Taking them into the pool with no check was asked about and is not done: most of them hide their game details, and only CS2's own state tells their match was casual.
 
 Facts (checked 2026-11-06):
 
@@ -383,18 +385,14 @@ Facts (checked 2026-11-06):
   - The 10 writes during the match changed 131 entries for these 35 players, so a write stamps anew the players still there.
 - **Hidden game details, the same match:** of the 8 spectated players asked about while they played with the user, Steam showed 6 as not in a game and 2 went into the pool. In October it was 16 of 19 listed players.
 
-The plan:
+The plan of 2026-11-07, replaced on 2026-11-08 and never live in a build (its tolerance stayed unset):
 
 1. Read the file whenever it changes.
 2. Take the entries whose time falls on a casual match of the user's, judged against CS2's own state at that time.
 3. Poll them for a day with the Maps rounds.
 4. Put into the pool those that Steam shows on an official casual server; drop the rest after the day.
 
-Requirements:
-
-- It must work whether Steam writes the file during play or only after the game.
-- It follows the pool rule of 4.4: these are players of the user's own matches.
-- The open design points are listed in 14.
+It was planned so because Steam might have written the file only after the game; it writes it during play. It follows the pool rule of 4.4 either way: these are players of the user's own casual matches.
 
 A second use was noted but not decided: a Prime estimate of the user's own match from those players' XP trails.
 
@@ -405,8 +403,7 @@ A second use was noted but not decided: a Prime estimate of the user's own match
 Rules (`src/game/map-finder.js:942-973`):
 
 1. friends and fake friends;
-2. seeds;
-   - **1.0:** then the coplay candidates ([08](08-coplay-candidates.md); owner, 2026-11-07);
+2. seeds, in 1.0 those from Steam's coplay file too (4.3). The coplay candidates once planned to follow the seeds (owner, 2026-11-07) became seeds on 2026-11-08;
 3. the pool, most recently seen first;
 4. in the room left, a slice of the friends of pool players followed by the friends of friends (each id once). The slice starts where the previous round's slice ended and wraps around.
 
@@ -1282,12 +1279,11 @@ Open questions:
 3. How long other players' presence lags at the end of a match. It was not measured: on 2026-11-03 the saved token had expired, and few players were on in the morning.
 4. The request cost of map joins. Candidate lists have no bound: every player on every joinable server of the maps. With more than 99 candidates, each join iteration, about two a second, costs two requests or more. Not measured.
 5. The day's budget on a key. If the rounds ran all day on an API key as the main credential, they alone would make 86,400 requests, near Steam's 100,000 a day, before friend checks and joins. No limit is published for the token. Should the 1.0 planner budget requests? **Decision (owner, 2026-11-07):** 1.0 counts each day's requests and writes the counts into the journal; no limit until the counts show one is needed ([06](06-steam-web-api.md), 11).
-6. The coplay candidates (4.7):
-   - when Steam writes the file;
-   - how to tie an entry's time to a casual match of the user's, which needs a short history of the user's own CS2 state, kept in 0.9.7 only in the join journal;
-   - how many of these players hide their game details;
-   - where they go in the round order: right after the seeds, before the pool, for the same reason as seeds (owner, 2026-11-07);
-   - whether a day is the right trial period.
+6. The coplay players (4.7), settled on 2026-11-08 but for the last point:
+   - Steam writes the file during play, every 60 to 117 s in one match;
+   - no entry is tied to a match by its time: the changes read while CS2 shows a casual match are its players;
+   - they become seeds, so they go where seeds go in the round order, and no trial day is needed;
+   - still open: how many of them show their game details, over more matches than one. In that one, 6 of GSI's 8 spectated players did not.
 7. The signature's known gap (3.2): an anonymous community server on a stock map reporting `kv` would pass as official. It has not been seen; it would need a new signal if it ever is.
 8. Neither "Prime only" nor the friend check can be checked against the truth from Steam data. The friend check's "alone" is no proof, since friends who hide game details are invisible.
 9. The 30 s round has no recorded measurement, and the match-point rule assumes a casual round outlasts it. Check both in game before changing either.

@@ -20,7 +20,7 @@ This folder holds everything a new session needs to rewrite CS2 Casual Enjoyer f
    - [05 CS2, GSI and Steam on this computer](spec/05-cs2-gsi-and-local-steam.md)
    - [06 Steam Web API](spec/06-steam-web-api.md)
    - [07 UI shell, security and updates](spec/07-ui-shell-security-and-updates.md)
-   - [08 Coplay candidates](spec/08-coplay-candidates.md): the new pool source planned for 1.0
+   - [08 Coplay players as seeds](spec/08-coplay-candidates.md): the pool source new in 1.0
 
    Each one has rules with reasons, data kept, `path:line` references into the 0.9.7 code, and its smells and open questions.
 
@@ -44,7 +44,7 @@ The 0.x code stays the reference. The `path:line` references point at commit `4f
   - on the owner's PC, in `D:\Repository\my_projects\backups\cs2-casual-enjoyer-electron\`: a git bundle of every branch and tag, made at `a5521de`, one documents-only commit before the last, and the local files git ignores, such as `dev-scripts` and the release helpers;
   - and in the old working folder `D:\Repository\my_projects\GitHub\cs2-casual-enjoyer-electron`, which stays.
 - Only the Electron app matters. The Python versions of 2024 are not kept.
-- The coplay candidates are a 1.0 feature and are not built into 0.9. Steam's "recently played with" list becomes a source for the pool.
+- The coplay players are a 1.0 feature and are not built into 0.9. Steam's "recently played with" list feeds the pool's seeds.
 - The UI checklist of PR #16 becomes end-to-end tests of 1.0.
 
 ## Decided by the owner, later on 2026-11-07

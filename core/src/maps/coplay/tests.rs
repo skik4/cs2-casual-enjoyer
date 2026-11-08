@@ -1,5 +1,4 @@
 use super::*;
-use crate::gsi_state::MapBlock;
 
 fn id(n: u64) -> SteamId64 {
     SteamId64::parse(&(76_561_198_000_000_000 + n).to_string()).unwrap()
@@ -67,74 +66,49 @@ fn bytes_that_are_no_coplay_file_read_as_none_and_bad_entries_are_left_out() {
     assert_eq!(entries, vec![], "an id that is no account id");
 }
 
-fn casual(map: &str) -> UserState {
-    UserState {
-        map: Some(MapBlock {
-            name: map.to_owned(),
-            mode: Some("casual".to_owned()),
-            phase: Some("live".to_owned()),
-            score: None,
-            round: None,
-        }),
-        activity: Some("playing".to_owned()),
-        map_loaded_at: None,
+fn entry(player: u64, game_id: u64, seconds: i32) -> Entry {
+    Entry {
+        player: id(player),
+        game_id,
+        played_at: UnixMs::from_secs(i64::from(seconds)),
     }
 }
 
 // spec: 08 B2
 #[test]
-fn a_casual_match_ends_on_the_menu_another_map_or_silence_and_other_modes_are_no_matches() {
-    let mut matches = Matches::default();
-    let at = |s: i64| UnixMs::from_secs(i64::from(T) + s);
-    matches.on_state(at(0), Some(&casual("de_dust2")));
-    matches.on_state(at(10), Some(&casual("de_dust2")));
-    matches.on_state(at(20), Some(&casual("de_mirage")));
-    matches.on_state(at(30), None);
-    let mut competitive = casual("de_nuke");
-    competitive.map.as_mut().unwrap().mode = Some("competitive".to_owned());
-    matches.on_state(at(40), Some(&competitive));
-    matches.on_state(at(50), None);
-    assert_eq!(matches.ends(), [at(20), at(30)]);
+fn a_change_is_a_player_new_to_the_file_or_stamped_anew_and_a_first_read_is_only_the_baseline() {
+    let before = [entry(101, 730, T), entry(102, 730, T)];
+    let after = [
+        entry(101, 730, T),
+        entry(102, 730, T + 75),
+        entry(103, 730, T + 75),
+    ];
+    assert_eq!(changed(&after, None), vec![], "the baseline");
+    assert_eq!(
+        changed(&after, Some(&before)),
+        vec![entry(102, 730, T + 75), entry(103, 730, T + 75)]
+    );
+    assert_eq!(changed(&before, Some(&before)), vec![]);
 }
 
-// spec: 08 B2, 08 B5
+// spec: 08 B2, 08 B4
 #[test]
-fn entries_are_tied_to_a_match_end_within_the_tolerance_and_the_journal_says_how_far() {
-    let mut matches = Matches::default();
-    let end = UnixMs::from_secs(i64::from(T));
-    matches.on_state(UnixMs(end.0 - 600_000), Some(&casual("de_dust2")));
-    matches.on_state(end, None);
-    let near = Entry {
-        player: id(101),
-        game_id: 730,
-        played_at: UnixMs(end.0 + 2_000),
-    };
-    let far = Entry {
-        player: id(102),
-        game_id: 730,
-        played_at: UnixMs(end.0 + 600_000),
-    };
-    let friend = Entry {
-        player: id(103),
-        game_id: 730,
-        played_at: end,
-    };
-    let other_game = Entry {
-        player: id(104),
-        game_id: 570,
-        played_at: end,
-    };
-    let entries = [near, far, friend, other_game];
+fn seeds_are_cs2_players_but_the_user_and_friends_each_once_and_the_journal_counts_them() {
+    let changes = [
+        entry(101, 730, T),
+        entry(1, 730, T),
+        entry(103, 730, T),
+        entry(104, 570, T),
+        entry(105, 730, T),
+        entry(101, 730, T + 1),
+    ];
     assert_eq!(
-        tie(&entries, &matches, 5_000, Some(id(1)), &[id(103)]),
-        vec![id(101)]
+        players(&changes, Some(id(1)), &[id(103)]),
+        vec![id(101), id(105)]
     );
-    let record = record(end, &entries, &entries[..2], &matches);
+    let record = record(UnixMs::from_secs(i64::from(T)), &changes, 6, 2);
     assert_eq!(record.event, "coplay");
-    assert_eq!(record.get("cs2"), Some(&serde_json::json!(3)));
-    assert_eq!(
-        record.get("fromMatchEnd"),
-        Some(&serde_json::json!([2, 600]))
-    );
-    assert_eq!(TIE_TOLERANCE_MS, None, "set from measurements, not guessed");
+    assert_eq!(record.get("cs2"), Some(&serde_json::json!(5)));
+    assert_eq!(record.get("new"), Some(&serde_json::json!(6)));
+    assert_eq!(record.get("seeds"), Some(&serde_json::json!(2)));
 }

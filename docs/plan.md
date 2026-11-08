@@ -48,6 +48,7 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - Tests: the map-finder and map-keeper cases of the 0.9.7 suite; the coplay parser on a synthetic file. The time tolerance for tying entries to matches is set from measurements after the owner plays, not guessed.
    - Decisions: whether pins are kept across restarts; a request budget on a key; where candidates go in the round.
    - Done 2026-11-07 in `core/src/maps/`: the finder, the friend check, the list reads, the keeper and the join targets, with the cases of 0.9.7's map-finder and map-keeper suites; the coplay file is read when it changes (checked read-only on the owner's file: 5200 bytes, 100 entries) and each read goes to the journal with how far its entries lie from the user's match ends. Tying entries to matches, and so the candidates, waits for that measurement; until then [`TIE_TOLERANCE_MS`] is none. Decided by the owner on 2026-11-07: pins last the run, as in 0.9.7; each day's requests are counted into the journal, with no limit yet; candidates go right after the seeds, before the pool.
+   - Decided by the owner on 2026-11-08, after the first evening in game showed that Steam writes the coplay file during play: the players whose entries change while CS2 shows the user's casual match become seeds, each checked once. This replaced the tie by time and the day of candidates, so `TIE_TOLERANCE_MS` and the store's candidates are gone. Built the same day (08, "In 1.0").
 6. **UI** (02, 03 §11, 04 §10, 05 §6 and §10, 07).
    - The window, CSP, permissions, the link allow-list, every view, English and Russian with plurals, Steam's look, the tutorial, the CS2 launch overlay. Templates escape by default.
    - Tests: views on a mocked core in both languages; both locales hold the same keys; no emoji, and every character shown is in the fonts; end-to-end tests of the PR #16 checklist.
@@ -78,4 +79,4 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
 
 ## In-game checks along the way
 
-After steps 3 to 5, when the owner plays: the token rule and the user's own arrival; `cs2-closed`; the team scores in casual GSI; when Steam writes the coplay file.
+After steps 3 to 5, when the owner plays: the token rule and the user's own arrival; `cs2-closed`; the team scores in casual GSI; when Steam writes the coplay file (answered 2026-11-08: during play, 08).

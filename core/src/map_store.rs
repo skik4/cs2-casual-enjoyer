@@ -67,9 +67,6 @@ pub struct MapStore {
     pub prime: BTreeMap<SteamId64, UnixMs>,
     /// The friend check's lists, read longest ago first (04 §8.5).
     pub friend_lists: Vec<(SteamId64, FriendList)>,
-    /// Coplay candidates, with when each was found (08, step 4). New in 1.0, written as
-    /// `coplayCandidates` and only while there are any; 0.9 ignores it.
-    pub coplay: BTreeMap<SteamId64, UnixMs>,
     /// Fields of a later version, kept as they are.
     pub other: Map<String, Value>,
 }
@@ -96,9 +93,6 @@ impl MapStore {
             })
             .collect();
         let prime = entries(object.remove("prime").as_ref())
-            .filter_map(|(id, at)| Some((id, millis(at)?)))
-            .collect();
-        let coplay = entries(object.remove("coplayCandidates").as_ref())
             .filter_map(|(id, at)| Some((id, millis(at)?)))
             .collect();
         let fof = object.remove("fof").as_ref().and_then(|fof| {
@@ -139,7 +133,6 @@ impl MapStore {
             fof: fof.unwrap_or_default(),
             prime,
             friend_lists,
-            coplay,
             other: object,
         }
     }
@@ -193,9 +186,6 @@ impl MapStore {
                     .collect(),
             ),
         );
-        if !self.coplay.is_empty() {
-            object.insert("coplayCandidates".into(), times_json(&self.coplay));
-        }
         object
     }
 }
@@ -313,20 +303,6 @@ mod tests {
         assert_eq!(store.fof.ids[0], id(0));
         assert_eq!(store.pool_friends.ids.len(), POOL_FRIENDS_MAX_IDS);
         assert_eq!(store.pool_friends.ids[0], id(10_001));
-    }
-
-    // spec: 08 B4
-    #[test]
-    fn coplay_candidates_keep_the_time_they_were_found_and_are_written_only_while_any_wait() {
-        let store = MapStore::from_json(object(json!({
-            "coplayCandidates": { id(1).to_string(): 5_000, "junk": 1, id(2).to_string(): "x" },
-        })));
-        assert_eq!(store.coplay, BTreeMap::from([(id(1), UnixMs(5_000))]));
-        assert_eq!(
-            store.to_json().get("coplayCandidates"),
-            Some(&json!({ id(1).to_string(): 5_000 }))
-        );
-        assert_eq!(MapStore::default().to_json().get("coplayCandidates"), None);
     }
 
     #[test]

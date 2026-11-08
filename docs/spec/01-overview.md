@@ -61,7 +61,7 @@ CS2 Casual Enjoyer ("Casual Enjoyer") is a Windows app for Counter-Strike 2's ca
 - [05 CS2, GSI and Steam on this computer](05-cs2-gsi-and-local-steam.md)
 - [06 Steam Web API](06-steam-web-api.md)
 - [07 UI shell, security and updates](07-ui-shell-security-and-updates.md)
-- [08 Coplay candidates](08-coplay-candidates.md), new in 1.0
+- [08 Coplay players as seeds](08-coplay-candidates.md), new in 1.0
 
 Each area document gives the rules with their reasons, the data kept, `path:line` references into the 0.9.7 code, and its smells and open questions.
 
@@ -117,3 +117,5 @@ The owner's decisions that shaped the app. Areas documents hold the details.
   - 0.9's `virtual_friend_ids` do not come over to 1.0 ([migration](../migration.md)).
   - The end-to-end tests may install `tauri-driver` and `msedgedriver` for the current user ([test plan](../test-plan.md)).
   - The owner makes the update signing key and keeps it outside the repository, with a copy.
+  - After 1.0's first evening in game: a pinned-maps join keeps looking for a slot after the user leaves a match by hand ([04](04-maps.md), 12.3).
+  - The players whose coplay entries change while CS2 shows the user's casual match become seeds, each checked once, in place of the tie by time and the day of candidates of 2026-11-07 ([08](08-coplay-candidates.md)).

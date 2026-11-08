@@ -122,4 +122,4 @@ Carried over from 0.9.7 and still unverified there:
 - Whether GSI in casual carries `map.team_ct.score` and `map.team_t.score`. The keeper's match-point polling depends on it.
 - The token rule of 0.9.4 in real joins: the journal's `connect.why`, `skip` and `steam-log` records.
 - The "CS2 уже запущен" overlay, the "Prime?" tag, Maps polling while minimized, the restart badge on a first install.
-- When Steam writes the coplay file (`config\coplay_<steamid64>.vdf`): during play, on leaving a server, or only after CS2 exits. It was last written 38 s after CS2 closed on 2026-11-06. The coplay candidates must work either way (see [04](spec/04-maps.md)).
+- When Steam writes the coplay file (`config\coplay_<steamid64>.vdf`): answered on 2026-11-08, during play, every 60 to 117 s in one casual match ([08](spec/08-coplay-candidates.md)). Still to see over more matches: how many coplay seeds Steam shows, from the journal's `coplay` and `seeds` records.

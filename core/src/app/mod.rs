@@ -32,7 +32,7 @@ use crate::gsi_state::{Gsi, GsiPost, Setup, UserState};
 use crate::join::{AttemptRef, Command, Credentials, EndReason, JoinId, Joins, Record, World};
 use crate::location::{Location, locate};
 use crate::map_store::MapStore;
-use crate::maps::coplay::{self, Entry, Matches};
+use crate::maps::coplay::{self, Entry};
 use crate::maps::finder::{MapCommand, MapContext, MapFinder, MapRequest};
 use crate::maps::keeper::{Keeper, PinsChanged};
 use crate::maps::lists::Source;
@@ -271,7 +271,6 @@ pub struct App {
     roster: Roster,
     me: Option<SteamAccount>,
     launch: Launch,
-    matches: Matches,
     coplay_known: Option<Vec<Entry>>,
     view: View,
     minimized: bool,
@@ -331,7 +330,6 @@ impl App {
             roster: Roster::default(),
             me: None,
             launch: Launch::default(),
-            matches: Matches::default(),
             coplay_known: None,
             view: View::default(),
             minimized: false,
@@ -930,7 +928,6 @@ impl App {
         }
         self.gsi.on_post(now, post, &self.log);
         let state = self.user_state(now);
-        self.matches.on_state(now, state.as_ref());
         let observed = self.gsi.observed(now, &self.log);
         let listed = self.gsi.listed(now, &self.log);
         let parts = self.map_parts(now);
@@ -952,32 +949,29 @@ impl App {
         }
     }
 
+    /// Steam's coplay file was read (08): the players whose entries changed since the last
+    /// read become seeds while CS2 shows the user in a casual match, as the players GSI
+    /// shows do (owner's decision of 2026-11-08). A change seen in the menu, in another
+    /// mode or with CS2 silent takes nobody, the batch Steam writes as the user leaves a
+    /// server included: its players were in the match's earlier writes.
     fn coplay(&mut self, now: UnixMs, entries: Vec<Entry>, out: &mut Vec<Effect>) {
-        let new: Vec<Entry> = match &self.coplay_known {
-            None => Vec::new(),
-            Some(known) => entries
-                .iter()
-                .filter(|entry| !known.contains(entry))
-                .copied()
-                .collect(),
+        let changed = coplay::changed(&entries, self.coplay_known.as_deref());
+        let casual = self.user_state(now).as_ref().and_then(UserState::mode) == Some("casual");
+        let (seeds, commands) = if casual && !changed.is_empty() {
+            let players = coplay::players(&changed, self.account.steam_id(), &self.polled_ids());
+            let parts = self.map_parts(now);
+            self.finder
+                .add_seeds(&parts.context(now, self.account.friends()), &players)
+        } else {
+            (0, Vec::new())
         };
         out.push(Effect::Journal(coplay::record(
             now,
             &entries,
-            &new,
-            &self.matches,
+            changed.len(),
+            seeds,
         )));
-        if let Some(tolerance) = coplay::TIE_TOLERANCE_MS {
-            let friends = self.polled_ids();
-            let tied = coplay::tie(
-                &new,
-                &self.matches,
-                tolerance,
-                self.account.steam_id(),
-                &friends,
-            );
-            self.finder.add_candidates(now, &tied);
-        }
+        self.map_commands(commands, out);
         self.coplay_known = Some(entries);
     }
 

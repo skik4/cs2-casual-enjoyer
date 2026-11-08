@@ -66,7 +66,7 @@ Adapters                  Steam Web API, GSI endpoint and cfg, Steam's files, st
   - Cancellation must be explicit and checked after every awaited step. In 0.9.7 that is the `alive()` check.
   - See [03](spec/03-joining.md).
 - **Map finder.**
-  - Sources: friends, seeds, the pool, friends of pool players, friends of friends, and coplay candidates (new in 1.0).
+  - Sources: friends, seeds (from GSI and, new in 1.0, from Steam's coplay file), the pool, friends of pool players, friends of friends.
   - It decides which ids each round polls, builds servers from presence (official signature, scores, match over, free slots, Prime), applies the pool rule, TTLs and caps, and runs the friend check.
   - See [04](spec/04-maps.md).
 - **Keeper.** Pinned maps; the trigger to join when a match ends or lands on a map not pinned; when it needs fresh servers.

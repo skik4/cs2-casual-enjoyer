@@ -619,6 +619,119 @@ fn the_maps_tab_lists_maps_with_their_servers_and_their_slot_facts() {
     assert_eq!((pinned.label.as_str(), pinned.free), ("Mirage", 1));
 }
 
+/// CS2 in a match of `mode` on `map`, from `user`'s account.
+fn match_post(user: u64, map: &str, mode: &str) -> GsiPost {
+    GsiPost::read(&json!({
+        "provider": { "steamid": id(user).to_string() },
+        "map": { "name": map, "mode": mode, "phase": "live", "round": 3 },
+        "player": { "activity": "playing", "steamid": id(user).to_string() },
+    }))
+    .unwrap()
+}
+
+/// An entry of Steam's coplay file, `seconds` after the start.
+fn coplay_entry(player: u64, game_id: u64, seconds: i64) -> Entry {
+    Entry {
+        player: id(player),
+        game_id,
+        played_at: UnixMs::from_secs(START / 1000 + seconds),
+    }
+}
+
+/// The seed checks asked for, with their ids.
+fn seed_asks(effects: &[Effect]) -> Vec<(PresenceRequest, Vec<SteamId64>)> {
+    asks(effects)
+        .into_iter()
+        .filter(|(request, _)| matches!(request, PresenceRequest::Maps(MapRequest::Seeds(_))))
+        .collect()
+}
+
+/// The journal's `coplay` record among `effects`.
+fn coplay_record(effects: &[Effect]) -> &Record {
+    effects
+        .iter()
+        .find_map(|effect| match effect {
+            Effect::Journal(record) if record.event == "coplay" => Some(record),
+            _ => None,
+        })
+        .expect("a coplay record")
+}
+
+// spec: 08 B2, 08 B3, 08 B4
+#[test]
+fn players_whose_coplay_entries_change_in_a_casual_match_are_asked_about_and_official_ones_pooled()
+{
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_open());
+    test.now = at(1_000);
+    test.input(Input::Gsi {
+        post: match_post(1, "de_dust2", "casual"),
+        lines: Vec::new(),
+    });
+    let first = vec![coplay_entry(10, 730, 0), coplay_entry(2, 730, 0)];
+    let effects = test.input(Input::Coplay(first));
+    assert!(
+        seed_asks(&effects).is_empty(),
+        "the first read is the baseline"
+    );
+    assert_eq!(coplay_record(&effects).get("seeds"), Some(&json!(0)));
+    test.now = at(2_000);
+    let effects = test.input(Input::Coplay(vec![
+        coplay_entry(10, 730, 75),
+        coplay_entry(2, 730, 75),
+        coplay_entry(11, 730, 75),
+        coplay_entry(12, 570, 75),
+    ]));
+    let asked = seed_asks(&effects);
+    let [(request, ids)] = asked.as_slice() else {
+        panic!("one seed check, not {asked:?}");
+    };
+    assert_eq!(
+        *ids,
+        [id(10), id(11)],
+        "stamped anew or new, but not a friend or another game's"
+    );
+    let record = coplay_record(&effects);
+    assert_eq!(record.get("new"), Some(&json!(4)));
+    assert_eq!(record.get("seeds"), Some(&json!(2)));
+    test.input(Input::Presence {
+        request: request.clone(),
+        answer: BTreeMap::from([
+            (id(10), on_official("de_dust2", SERVER)),
+            (id(11), out_of_cs2()),
+        ]),
+    });
+    assert!(test.app.finder.store.pool.contains_key(&id(10)));
+    assert!(!test.app.finder.store.pool.contains_key(&id(11)));
+}
+
+// spec: 08 B2
+#[test]
+fn coplay_changes_in_the_menu_or_in_another_mode_take_nobody() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_open());
+    test.now = at(1_000);
+    test.input(Input::Gsi {
+        post: menu_post(1),
+        lines: Vec::new(),
+    });
+    test.input(Input::Coplay(vec![coplay_entry(10, 730, 0)]));
+    let effects = test.input(Input::Coplay(vec![
+        coplay_entry(10, 730, 75),
+        coplay_entry(11, 730, 75),
+    ]));
+    assert!(seed_asks(&effects).is_empty(), "the menu");
+    assert_eq!(coplay_record(&effects).get("new"), Some(&json!(2)));
+    assert_eq!(coplay_record(&effects).get("seeds"), Some(&json!(0)));
+    test.input(Input::Gsi {
+        post: match_post(1, "de_nuke", "competitive"),
+        lines: Vec::new(),
+    });
+    let effects = test.input(Input::Coplay(vec![
+        coplay_entry(10, 730, 150),
+        coplay_entry(11, 730, 150),
+    ]));
+    assert!(seed_asks(&effects).is_empty(), "another mode");
+}
+
 /// The one footer question asked for.
 fn offer_check(effects: &[Effect]) -> u64 {
     match asks(effects).as_slice() {

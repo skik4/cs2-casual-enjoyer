@@ -207,6 +207,14 @@ impl Test {
         self.drain();
     }
 
+    /// Players of Steam's coplay file become seeds (08, B3); says how many did.
+    fn coplay_seeds(&mut self, ids: &[SteamId64]) -> usize {
+        let (added, commands) = self.finder.add_seeds(&ctx!(self), ids);
+        self.queue.extend(commands);
+        self.drain();
+        added
+    }
+
     fn read_lists(&mut self, source: Source) -> bool {
         let (started, commands) = self.finder.read_lists(source, &ctx!(self));
         self.queue.extend(commands);
@@ -239,11 +247,10 @@ fn a_round_asks_friends_seeds_and_the_pool_most_recent_first_never_the_user() {
     assert_eq!(test.asked[0], vec![id(10), id(11), id(30), id(21), id(20)]);
 }
 
-// spec: 04 §5.1, 08 B3
+// spec: 08 B3, 04 §4.3, 04 §4.4
 #[test]
-fn coplay_candidates_are_asked_right_after_the_seeds_and_before_the_pool() {
+fn coplay_players_are_seeds_asked_about_once_and_only_official_ones_join_the_pool() {
     let mut test = Test::new();
-    test.friends = vec![id(10)];
     test.finder.store.pool.insert(
         id(20),
         PoolEntry {
@@ -251,53 +258,26 @@ fn coplay_candidates_are_asked_right_after_the_seeds_and_before_the_pool() {
             map: String::new(),
         },
     );
-    test.finder.seeds.push(id(30));
-    assert_eq!(
-        test.finder.add_candidates(at(-5_000), &[id(41)]),
-        1,
-        "found first"
-    );
-    assert_eq!(
-        test.finder.add_candidates(at(0), &[id(40), id(20), id(41)]),
-        1,
-        "a pool player or a waiting candidate is no new candidate"
-    );
-    test.round();
-    assert_eq!(
-        test.asked[0],
-        vec![id(10), id(30), id(40), id(41), id(20)],
-        "the newest candidate first"
-    );
-}
-
-// spec: 08 B3
-#[test]
-fn a_candidate_seen_on_an_official_server_joins_the_pool_and_one_unseen_goes_after_a_day() {
-    let mut test = Test::new();
-    test.finder.add_candidates(at(0), &[id(40), id(41)]);
     test.accounts.insert(
         id(40),
         official("de_dust2", "[ 2 : 1 ]", true, SERVER_A, false),
     );
     test.accounts.insert(id(41), in_menu());
-    test.round();
-    assert!(test.finder.store.pool.contains_key(&id(40)));
-    assert!(!test.finder.store.coplay.contains_key(&id(40)));
-    assert!(
-        test.finder.store.coplay.contains_key(&id(41)),
-        "still waiting"
+    assert_eq!(
+        test.coplay_seeds(&[id(40), id(41), id(20)]),
+        2,
+        "a pool player is no seed"
     );
-    let record = test
-        .journal
-        .iter()
-        .find(|record| record.event == "coplay-pooled")
-        .unwrap();
-    assert_eq!(record.get("pooled"), Some(&serde_json::json!(1)));
-    assert_eq!(record.get("waiting"), Some(&serde_json::json!(1)));
-    test.now = at(crate::maps::coplay::CANDIDATE_DAY_MS + 1);
-    test.round();
-    assert!(test.finder.store.coplay.is_empty(), "a day unseen");
+    assert_eq!(test.asked, vec![vec![id(40), id(41)]], "asked at once");
+    assert!(test.finder.store.pool.contains_key(&id(40)));
     assert!(!test.finder.store.pool.contains_key(&id(41)));
+    assert_eq!(test.journal[0].event, "seeds");
+    assert_eq!(
+        test.coplay_seeds(&[id(40), id(41)]),
+        0,
+        "answered once, not asked again this run"
+    );
+    assert_eq!(test.asked.len(), 1);
 }
 
 // spec: 04 §5.1
