@@ -100,6 +100,7 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
      - the release files and the feed by script tests, now part of `npm run check`;
      - the signature check against a real signature of the Tauri CLI, made with a throwaway key.
    - Left, each on the owner's word: the first build with the signing key; the spare Windows user; the release.
+   - The owner built 1.0.0 with the signing key on 2026-11-08, at commit `b7050a3`. The setup weighs 3.7 MB. `scripts/release-files.mjs` checked its signature against the config's key and version, and wrote and checked the three release files.
 
 ## In-game checks along the way
 
