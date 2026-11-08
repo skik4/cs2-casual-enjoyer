@@ -86,7 +86,7 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - Before the release: the in-game checks with the owner and the whole path from 0.9.7. Then, at the owner's word, `v1` becomes `master`.
    - Decided by the owner on 2026-11-08:
      - Tauri's own installer pages, with the desktop shortcut chosen on the finish page and the Start menu shortcut always made (07 P1);
-     - the uninstaller's "Delete app data" also deletes `%APPDATA%\cs2-casual-enjoyer` (07 P5).
+     - the uninstaller's "Delete app data" also deletes the app's data folder (07 P5).
    - Built the same day, without building an installer:
      - the bundle's settings: one NSIS setup, for the current user, in English or Russian by the system's language (07 P1, P2);
      - the uninstall hook for the data folder (07 P5);
@@ -102,6 +102,7 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - Left, each on the owner's word: the first build with the signing key; the spare Windows user; the release.
    - The owner built 1.0.0 with the signing key on 2026-11-08, at commit `b7050a3`. The setup weighs 3.7 MB. `scripts/release-files.mjs` checked its signature against the config's key and version, and wrote and checked the three release files.
    - The same day the switch from 0.9.7 went through on the owner's own account, through a local feed, in place of a spare Windows user ([migration](migration.md), "Removing 0.9"). It left 0.9's empty install folder and its updater cache of about 120 MB. Still to try: the answer No, an install of 0.9 for all users, CS2 posting across the switch, and the install at 0.9's quit.
+   - Decided by the owner later that day: everything in one folder, `%LOCALAPPDATA%\Casual Enjoyer`, with `data` and `webview` beside the program. 0.9's folder is brought over on the first start and then removed (07 P13). Built the same day, with tests on folders of their own. It needs a new build, and the move is not yet met on a real start.
 
 ## In-game checks along the way
 

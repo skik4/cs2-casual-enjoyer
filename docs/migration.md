@@ -20,6 +20,7 @@ Users of 0.9.x should land on 1.0 by themselves, with their settings, their key,
 ## What 1.0 must do on its first start
 
 1. Use the same data folder, or import from it once. Simplest: point 1.0's data directory at `%APPDATA%\cs2-casual-enjoyer`. In Tauri the default is a folder named after the app identifier, so this has to be set on purpose.
+   - **Changed by the owner on 2026-11-08:** 1.0 keeps everything in one folder, `%LOCALAPPDATA%\Casual Enjoyer`. On its first start it moves its files over from 0.9's folder into `data`, brings 0.9's settings over when it has none, then removes 0.9's folder ([07](spec/07-ui-shell-security-and-updates.md), P13). The GSI token and port move unchanged, so the cfg keeps its text. Going back to 0.9 then starts from nothing.
 2. Read `settings.json`.
    - Decrypt `auth` and `fof_api_key` the 0.x way.
    - A token in `auth` may be skipped, since it expires within a day anyway. A key in either field must come over.
@@ -93,7 +94,7 @@ Decided by the owner on 2026-11-08: **1.0's installer removes 0.9**, through 0.9
 ## Decided by the owner, 2026-11-07
 
 - The same repository, rebuilt from scratch with a fresh history; 0.x is kept in the branch `legacy/electron` and its tags.
-- 1.0 is "Casual Enjoyer", app identifier `io.github.skik4.cs2casualenjoyer`, installed per user in Tauri's default folder, never in 0.9's, with its data in `%APPDATA%\cs2-casual-enjoyer` ([README](README.md)).
+- 1.0 is "Casual Enjoyer", app identifier `io.github.skik4.cs2casualenjoyer`, installed per user in Tauri's default folder, never in 0.9's, with its data in `%APPDATA%\cs2-casual-enjoyer` ([README](README.md)). **Changed on 2026-11-08:** the data is in that same default folder, under `data` (step 1 above).
 - 1.0 removes 0.9 by itself, silently, through 0.9's own uninstaller, keeping the data folder and the GSI cfg, and only once 0.9's data has come over. Whether 1.0's installer or its first start does it is settled after the test on a spare Windows user. **Settled by the owner on 2026-11-08, before that test:** the installer does it ("Removing 0.9", above).
 
 - 1.0 writes a settings file of its own and reads 0.9's `settings.json` only to bring it over, so that going back to 0.9 still works: 0.9 could not read 1.0's encrypted values and would lose the token and the key.

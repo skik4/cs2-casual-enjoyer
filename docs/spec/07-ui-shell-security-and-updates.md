@@ -1051,11 +1051,13 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
     - the identifier is `io.github.skik4.cs2casualenjoyer`.
 - P5. Uninstalling keeps the app's data folder (`%APPDATA%\cs2-casual-enjoyer`), with the settings, the key file and the journal.
   - In electron-builder 26 the assisted uninstaller removes that folder only when run with `--delete-app-data`. `deleteAppDataOnUninstall: false` is a one-click-only option, so it changes nothing here.
-  - **1.0, decided by the owner on 2026-11-08:** the folder stays unless the user ticks "Delete app data" on the uninstaller's first page. The box is unticked by default.
-    - Ticked, the folder goes: the settings with the sealed token and key, the journal, the pool, and what 0.9 left there. Tauri's own folders named after the identifier go too, with the WebView's data.
+  - **1.0, decided by the owner on 2026-11-08:** the data, in `%LOCALAPPDATA%\Casual Enjoyer\data` (P13), stays unless the user ticks "Delete app data" on the uninstaller's first page. The box is unticked by default.
+    - Ticked, the data goes: the settings with the sealed token and key, the journal and the pool. So does 0.9's old folder, when 1.0 never started to bring it over.
+    - The `webview` folder beside it goes on every uninstall, ticked or not: it is a cache of the window's page.
+    - The app's folder goes once nothing is left in it.
     - An update never deletes anything.
     - The GSI cfg in CS2's folder stays either way.
-    - The installer's hooks add the data folder to the box (`NSIS_HOOK_POSTUNINSTALL`). Left alone, Tauri's box deleted only the folders named after the identifier.
+    - The installer's hooks do this (`NSIS_HOOK_POSTUNINSTALL`). Left alone, Tauri's uninstaller removes only its own files, and its box only the folders named after the identifier, which 1.0 does not use.
 - P6. The installer and the program are unsigned.
   - SmartScreen warns on the first install. README: "More info", then "Run anyway".
   - With no publisher configured, the updater skips its signature check, so an update is verified only against the sha512 in latest.yml.
@@ -1099,6 +1101,18 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - Before writing them, the script checks the setup as Tauri's updater will (U2): signed by the key in the config, for this version.
   - After writing them, it checks the folder as it will be uploaded: these three files only, and both manifests matching the setup.
   - Every 1.x release carries `latest.yml`, so a 0.9 that skipped releases still moves to the newest 1.x.
+- P13. **1.0, decided by the owner on 2026-11-08:** everything 1.0 keeps is in one folder, `%LOCALAPPDATA%\Casual Enjoyer`, Tauri's default install folder (`adapters/src/data_dir.rs`):
+  - the program, `casual-enjoyer.exe` and `uninstall.exe`;
+  - `data\`: the settings, `gsi.json`, the pool, the journal and the app's log;
+  - `webview\`: the WebView2 data of the window's page, a cache. Tauri would put it in a folder named after the identifier.
+  - The data's folder is fixed. A user who installs the program elsewhere keeps the data in `%LOCALAPPDATA%\Casual Enjoyer` all the same.
+  - Every start that finds 0.9's folder, `%APPDATA%\cs2-casual-enjoyer`, brings it over before anything opens a file in the data folder (`adapters/src/data_move.rs`):
+    - the files 1.0 uses move over, and a file 1.0 already has stays as it is;
+    - the GSI token and port move with `gsi.json`, so the cfg in CS2's folder keeps its text and a running CS2 keeps posting;
+    - when 1.0 has no settings yet, 0.9's are brought over, credentials opened (S11);
+    - then the old folder goes, with what 0.9 alone used: its settings and Electron's files. Going back to 0.9 then starts from nothing, which the owner accepted.
+  - The old folder stays, for the next start to try again, when a file cannot be moved, 0.9's settings cannot be read or written, a credential cannot be opened, or the folder cannot be removed. The app's log says which.
+  - A check run keeps a folder of its own and brings nothing over.
 
 **Stored**
 

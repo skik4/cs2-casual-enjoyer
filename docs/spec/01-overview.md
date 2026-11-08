@@ -52,6 +52,7 @@ CS2 Casual Enjoyer ("Casual Enjoyer") is a Windows app for Counter-Strike 2's ca
 - **Credentials stay local and encrypted** with the operating system's facilities. They are sent only to Steam.
 - **The window never navigates away.** Only allowed external links open, in the OS.
 - **Data lives in `%APPDATA%\cs2-casual-enjoyer`**. Uninstalling keeps it.
+  - **1.0:** in `%LOCALAPPDATA%\Casual Enjoyer\data`, the app's one folder, brought over from 0.9's on the first start ([07](07-ui-shell-security-and-updates.md), P13). The paths `%APPDATA%\cs2-casual-enjoyer\…` in the area documents are 0.9's; 1.0 keeps the same files under `data`.
 
 ## The rest of the specification
 
@@ -123,3 +124,4 @@ The owner's decisions that shaped the app. Areas documents hold the details.
   - 1.0's installer removes 0.9, before its own shortcuts go in, rather than 1.0's first start ([07](07-ui-shell-security-and-updates.md), 11, P10; [migration](../migration.md)).
   - Later the same day: the installer asks before it removes 0.9, for an install for this user or for all users. No stops the install, so 1.0 is never installed beside 0.9 (07, 11, P10).
   - 1.0's installer keeps Tauri's own pages. The uninstaller's "Delete app data" also deletes the data folder ([07](07-ui-shell-security-and-updates.md), 11, P1 and P5).
+  - Everything in one folder, `%LOCALAPPDATA%\Casual Enjoyer`: the program, `data` and `webview`. 0.9's folder is brought over on the first start and then removed; going back to 0.9 starts from nothing (07, 11, P13).

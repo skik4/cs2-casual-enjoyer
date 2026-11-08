@@ -301,19 +301,28 @@ fn the_bundle_is_one_installer_for_this_user_in_english_or_russian_with_the_prog
     assert!(bundle.get("fileAssociations").is_none());
 }
 
-// spec: 07 P5
+// spec: 07 P5, 07 P13
 #[test]
-fn the_uninstallers_delete_app_data_box_also_takes_the_data_folder_and_an_update_never_does() {
-    let folder = format!(
-        r#"RmDir /r "$APPDATA\{}""#,
-        casual_adapters::data_dir::FOLDER_NAME
-    );
+fn uninstalling_takes_the_webview_cache_and_the_data_only_when_asked_and_an_update_nothing() {
+    use casual_adapters::data_dir::{
+        APP_FOLDER_NAME, DATA_FOLDER_NAME, LEGACY_FOLDER_NAME, WEBVIEW_FOLDER_NAME,
+    };
+    // The folders the app itself uses (data_dir.rs), so the two cannot drift apart
+    let app = format!(r"$LOCALAPPDATA\{APP_FOLDER_NAME}");
+    let webview = format!(r#"RmDir /r "{app}\{WEBVIEW_FOLDER_NAME}""#);
+    let data = format!(r#"RmDir /r "{app}\{DATA_FOLDER_NAME}""#);
+    let legacy = format!(r#"RmDir /r "$APPDATA\{LEGACY_FOLDER_NAME}""#);
+    let folder = format!(r#"RmDir "{app}""#);
     assert_eq!(
         macro_body("NSIS_HOOK_POSTUNINSTALL"),
         [
-            "${If} $DeleteAppDataCheckboxState = 1",
-            "${AndIf} $UpdateMode <> 1",
+            "${If} $UpdateMode <> 1",
             "SetShellVarContext current",
+            webview.as_str(),
+            "${If} $DeleteAppDataCheckboxState = 1",
+            data.as_str(),
+            legacy.as_str(),
+            "${EndIf}",
             folder.as_str(),
             "${EndIf}",
         ]

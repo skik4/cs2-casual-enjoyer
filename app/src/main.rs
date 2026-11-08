@@ -12,7 +12,7 @@ mod updates;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use casual_adapters::app_log::AppLog;
-use casual_adapters::data_dir;
+use casual_adapters::{data_dir, data_move};
 use casual_core::app::Input;
 use tauri::webview::PageLoadEvent;
 use tauri::{Emitter, Manager, RunEvent, WebviewWindowBuilder, WindowEvent};
@@ -64,13 +64,23 @@ fn main() {
         .setup(move |app| {
             let dirs = data_dir::resolve(
                 std::env::var_os(data_dir::OVERRIDE_VAR),
+                app.path().local_data_dir().ok(),
                 app.path().data_dir().ok(),
             )?;
             std::fs::create_dir_all(&dirs.app)?;
+            // 0.9's folder comes over before anything opens a file in the data folder,
+            // the app's log included (07 P13)
+            let moved = dirs
+                .legacy
+                .as_deref()
+                .map(|legacy| data_move::bring_over(legacy, &dirs.app));
             if AppLog::new(&dirs.app).install().is_err() {
                 eprintln!("the app log could not be installed");
             }
             log::info!("the app starts, version {}", env!("CARGO_PKG_VERSION"));
+            if let Some(outcome) = &moved {
+                data_move::log(outcome);
+            }
             let hidden = run_mode::hidden(std::env::var_os(run_mode::HIDDEN_VAR));
 
             let latest = Arc::new(Mutex::new(None));
@@ -113,12 +123,13 @@ fn main() {
         });
 }
 
-/// Builds the main window: declared in tauri.conf.json and built here, so that a check
-/// run can give the webview a data folder of its own. It shows once its page has loaded
-/// (07 W2), and its minimize, restore and focus go to the loop (02 AR-7, 04 §6.2).
+/// Builds the main window: declared in tauri.conf.json and built here, so that its webview
+/// keeps its data in the app's own folder, or in a check run's (07 P13). It shows once its
+/// page has loaded (07 W2), and its minimize, restore and focus go to the loop (02 AR-7,
+/// 04 §6.2).
 fn build_window(
     app: &tauri::App,
-    webview_dir: Option<std::path::PathBuf>,
+    webview_dir: std::path::PathBuf,
     hidden: bool,
     events: mpsc::UnboundedSender<Event>,
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -130,11 +141,8 @@ fn build_window(
         .find(|window| window.label == "main")
         .cloned()
         .ok_or("tauri.conf.json declares no main window")?;
-    let mut window = WebviewWindowBuilder::from_config(app.handle(), &config)?;
-    if let Some(dir) = webview_dir {
-        window = window.data_directory(dir);
-    }
-    let window = window
+    let window = WebviewWindowBuilder::from_config(app.handle(), &config)?
+        .data_directory(webview_dir)
         .on_navigation(own_page)
         .on_page_load(move |window, payload| {
             // W2 (docs/spec/07): the window shows only once its page has loaded,

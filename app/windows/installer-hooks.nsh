@@ -160,16 +160,24 @@
   ${EndIf}
 !macroend
 
-; 07 P5, decided by the owner on 2026-11-08. Tauri's uninstaller offers "Delete app data",
-; unticked, and with it deletes only the folders named after the identifier: the app's
-; data is not there but in %APPDATA%\cs2-casual-enjoyer, 0.9's folder (data_dir.rs). So
-; the box takes that folder too: the settings with the sealed token and key, the journal,
-; the pool, and what 0.9 left there. Unticked, or in an update, everything stays. The GSI
-; cfg in CS2's folder stays either way, as 0.9's uninstaller left it.
+; 07 P5 and P13, decided by the owner on 2026-11-08. 1.0 keeps everything in one folder,
+; %LOCALAPPDATA%\Casual Enjoyer (data_dir.rs): the program, "data" and "webview". Tauri's
+; uninstaller removes only its own files, and the folder when it is empty. So, unless this
+; is an update:
+; - "webview" goes, a cache of the window's page;
+; - with "Delete app data" ticked, "data" goes too, the settings with the sealed token and
+;   key, the journal and the pool, and so does 0.9's old folder, when 1.0 never started to
+;   bring it over. Unticked, the data stays for the next install;
+; - then the app's folder goes if nothing is left in it.
+; The GSI cfg in CS2's folder stays either way, as 0.9's uninstaller left it.
 !macro NSIS_HOOK_POSTUNINSTALL
-  ${If} $DeleteAppDataCheckboxState = 1
-  ${AndIf} $UpdateMode <> 1
+  ${If} $UpdateMode <> 1
     SetShellVarContext current
-    RmDir /r "$APPDATA\cs2-casual-enjoyer"
+    RmDir /r "$LOCALAPPDATA\Casual Enjoyer\webview"
+    ${If} $DeleteAppDataCheckboxState = 1
+      RmDir /r "$LOCALAPPDATA\Casual Enjoyer\data"
+      RmDir /r "$APPDATA\cs2-casual-enjoyer"
+    ${EndIf}
+    RmDir "$LOCALAPPDATA\Casual Enjoyer"
   ${EndIf}
 !macroend

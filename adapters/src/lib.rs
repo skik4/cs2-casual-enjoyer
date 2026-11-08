@@ -6,6 +6,7 @@ pub mod app_log;
 pub mod atomic_file;
 pub mod coplay_file;
 pub mod data_dir;
+pub mod data_move;
 pub mod dpapi;
 pub mod game_log;
 pub mod gsi_cfg;
