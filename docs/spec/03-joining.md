@@ -922,7 +922,7 @@ From `CHANGELOG.md`, for tracing when a behaviour came in:
 - **The 0.9.4 token rule in real joins.** By 2026-11-07 13:00 it had not met one. The `connect.why`, `skip` and `steam-log` records are to be read after the owner plays.
 - **The `cs2-closed` end in game.** Met on 2026-11-07, and it failed: a connect sent while CS2 was closing started it again (4.6). Which signal tells that CS2 is closing before its process ends is open.
 - **Joins under Electron 45 (0.9.2 and later).** None in the journal yet, background throttling included. The throttling was measured on 2026-11-03, before the upgrade.
-- **A refused connect from inside a match.** Does Steam log a "Game server change" for leaving the old server? If so, the next token would be wrongly skipped as the user's arrival. This follows from the rule, not from a measurement: the 5 refusals of 2026-11-05/06 logged no change, but whether any of them was sent from inside a match is not known.
+- **A refused connect from inside a match.** Checked by the owner in game, 2026-11-08: the user stays on their server, and CS2 shows a notice during the match, which the owner finds harmless. Still open: does Steam log a "Game server change" for it? If so, the next token would be wrongly skipped as the user's arrival. A user who stays has no server to change, but the log was not read after such a refusal: the 5 refusals of 2026-11-05/06 logged no change, and whether any of them was sent from inside a match is not known.
 - **Slots without a visible change, and resending.**
   - Can a slot open with no visible change? On 2026-11-04 the owner's friends said slots opened while Steam showed no change in 38 s.
   - Would resending the same token catch short-lived slots? Untested.
