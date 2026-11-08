@@ -504,8 +504,13 @@ impl MapFinder {
         }
     }
 
-    /// A sign of Prime is remembered for good (04 §8.2).
-    fn remember_prime(&mut self, players: &[(SteamId64, Presence)], now: UnixMs) -> usize {
+    /// A sign of Prime is remembered for good (04 §8.2), from the rounds, the seeds and the
+    /// friend check's answers alike.
+    pub(super) fn remember_prime(
+        &mut self,
+        players: &[(SteamId64, Presence)],
+        now: UnixMs,
+    ) -> usize {
         players
             .iter()
             .filter(|(_, player)| player.prime_sign)

@@ -619,6 +619,7 @@ Rules (`src/game/map-finder.js:392-411`, `:1335-1341`):
 - A player counts as Prime with a sign now, or when remembered.
 - Up to 20,000 are kept (`PRIME_MAX_IDS`), with no expiry. Over the cap, those seen longest ago go first. They are stored (13).
 - Friends seen only by the friend check are not remembered (a test asserts it; no reason is recorded).
+  - **1.0, decided by the owner on 2026-11-08:** they are. The check asks Steam where every friend of a Prime player is (8.5), and a friend who shows a sign there is remembered like anyone else, on that server or elsewhere. It costs no request.
 
 Tests: `map-finder.test.js:1023` "a player once seen with a sign of Prime keeps it after the sign fades", `:1073` "Prime players are saved and loaded with the pool", `:1098` "over the limit the players seen longest ago are forgotten", `:1113`.
 

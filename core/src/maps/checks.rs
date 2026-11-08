@@ -365,6 +365,11 @@ impl MapFinder {
         else {
             return Vec::new();
         };
+        // A friend's sign of Prime is remembered like any other (owner's decision of
+        // 2026-11-08; 0.9.7 left these out, with no reason recorded).
+        if self.remember_prime(presences, ctx.now) > 0 {
+            self.changed_store(ctx.now);
+        }
         let there: Vec<&(SteamId64, Presence)> = presences
             .iter()
             .filter(|(_, friend)| friend.server_id == Some(server))

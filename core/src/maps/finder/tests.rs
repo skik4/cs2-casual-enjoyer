@@ -583,6 +583,32 @@ fn friends_there_with_a_sign_mark_it_prime_friends() {
     );
 }
 
+// spec: 04 §8.2, 04 §8.5
+#[test]
+fn a_friends_sign_of_prime_seen_by_the_check_is_remembered_wherever_the_friend_plays() {
+    let mut test = Test::new();
+    prime_on_a(&mut test, Ok(vec![id(50), id(51), id(52)]));
+    // With a sign on the same server, with a sign elsewhere, and with none
+    test.accounts.insert(
+        id(50),
+        official("de_dust2", "[ 1 : 1 ]", false, SERVER_A, true),
+    );
+    test.accounts.insert(
+        id(51),
+        official("de_inferno", "[ 2 : 0 ]", false, SERVER_B, true),
+    );
+    test.accounts.insert(
+        id(52),
+        official("de_dust2", "[ 1 : 1 ]", false, SERVER_A, false),
+    );
+    test.round();
+    assert_eq!(check_of(&test).map(|c| c.verdict), Some(Verdict::Friend));
+    let prime = &test.finder.store.prime;
+    assert!(prime.contains_key(&id(50)));
+    assert!(prime.contains_key(&id(51)));
+    assert!(!prime.contains_key(&id(52)));
+}
+
 // spec: 04 §8.5, 04 §14
 #[test]
 fn a_closed_list_is_unknown_for_a_day_and_a_failed_read_is_checked_again() {
