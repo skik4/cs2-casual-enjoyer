@@ -102,7 +102,10 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - Left, each on the owner's word: the first build with the signing key; the spare Windows user; the release.
    - The owner built 1.0.0 with the signing key on 2026-11-08, at commit `b7050a3`. The setup weighs 3.7 MB. `scripts/release-files.mjs` checked its signature against the config's key and version, and wrote and checked the three release files.
    - The same day the switch from 0.9.7 went through on the owner's own account, through a local feed, in place of a spare Windows user ([migration](migration.md), "Removing 0.9"). It left 0.9's empty install folder and its updater cache of about 120 MB. Still to try: the answer No, an install of 0.9 for all users, CS2 posting across the switch, and the install at 0.9's quit.
-   - Decided by the owner later that day: everything in one folder, `%LOCALAPPDATA%\Casual Enjoyer`, with `data` and `webview` beside the program. 0.9's folder is brought over on the first start and then removed (07 P13). Built the same day, with tests on folders of their own. It needs a new build, and the move is not yet met on a real start.
+   - Decided by the owner later that day: everything in one folder, `%LOCALAPPDATA%\Casual Enjoyer`, with `data` and `webview` beside the program. 0.9's folder is brought over on the first start and then removed (07 P13). Built the same day, with tests on folders of their own. Met that evening on the owner's account, with a new signed build installed over 1.0.0:
+     - the app's log says 0.9's folder came over and is gone, `settings-v1.json`, `gsi.json`, `map-finder.json`, `join-journal.log` and `app.log` moved;
+     - the GSI cfg kept its text, untouched since 2026-10-25;
+     - the webview's data is in `webview`. The old folder named after the identifier went to the Recycle Bin by hand, since the owner's copy had used it.
 
 ## In-game checks along the way
 
