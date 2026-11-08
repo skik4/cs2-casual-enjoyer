@@ -69,7 +69,7 @@ Decided by the owner on 2026-11-08: **1.0's installer removes 0.9**, through 0.9
 - **The data.** The data folder and the GSI cfg stay. 0.9 is gone before 1.0 brings the data over, which changes the decision of 2026-11-07, "only once 0.9's data has come over": the data is still in place when 1.0 first starts. Going back to 0.9 means installing 0.9.7 again, and it finds its data where it was.
 - **Checked:**
   - On the owner's 0.9.7, read-only on 2026-11-08: the entry's name matches the derived UUID.
-  - The hooks compile with makensis, inside the headers and macros of Tauri's template (NSIS 3.0.4.1 from electron-builder's cache, in a scratch harness).
+  - Both hooks compile with makensis, inside the headers and macros of Tauri's template (NSIS 3.0.4.1 from electron-builder's cache, in a scratch harness). For that, the one call into Tauri's own plugin, the start after a Yes, was swapped for a stand-in, since the plugin comes only with the NSIS Tauri downloads. That line is the one Tauri's own finish page uses.
   - The harness runs the quoted-path parsing on sample entries.
   - Rust tests pin the key, the flags and the start after a Yes (`app/src/installer.rs`).
   - The rest waits for the spare Windows user. Nothing was installed or removed on the owner's machine.

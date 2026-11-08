@@ -75,7 +75,7 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - Built the same day: the installer's hooks (`app/windows/installer-hooks.nsh`, 07 P10 and P11).
      - They remove 0.9 through a copy of its own uninstaller, with the data folder and the GSI cfg kept.
      - They start 1.0 after a Yes in 0.9's update offer.
-     - Rust tests pin the key and the flags. The hooks compile with makensis in a scratch harness.
+     - Rust tests pin the key and the flags. The hooks compile with makensis in a scratch harness, with Tauri's own plugin call swapped for a stand-in.
    - Left: the whole path on a spare Windows user, with the installer of step 9.
 9. **Packaging and release** (07 §11).
    - A per-user NSIS installer with the decided name, identifier and folders; shortcuts; uninstalling keeps the data.
