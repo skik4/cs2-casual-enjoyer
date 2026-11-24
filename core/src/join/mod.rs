@@ -324,6 +324,20 @@ struct Pending {
     join_as: SteamId64,
     name: Option<String>,
     prime: Option<Value>,
+    /// The server Steam showed the user on in the answer that found the connect (03 §5.2).
+    user_server: Option<GameServerId>,
+}
+
+/// What a player's new token is, by Steam's game log and where the user is (03 §5.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Arrival {
+    /// The user's own arrival, which renewed it: no connect.
+    Own,
+    /// Someone else's doing, or the log cannot tell: a connect.
+    Other,
+    /// The log has a server change, but it was the user's own move, not an arrival: a
+    /// connect, and the journal names the move.
+    Moved(&'static str),
 }
 
 #[derive(Debug, Clone)]
@@ -355,6 +369,8 @@ pub struct Joins {
     account: Option<SteamId64>,
     used_tokens: Vec<(String, Used)>,
     last_sent_at: Option<UnixMs>,
+    /// Whether CS2 showed the user in a match when the last connect went out (03 §5.2).
+    last_sent_in_match: bool,
     join_to_check: Option<(UnixMs, UnixMs)>,
     log_noted: Option<ArrivalLog>,
     next_number: u64,
@@ -517,6 +533,7 @@ impl Joins {
         }
         self.used_tokens.clear();
         self.last_sent_at = None;
+        self.last_sent_in_match = false;
         self.join_to_check = None;
         self.log_noted = None;
         log.reset_arrivals();

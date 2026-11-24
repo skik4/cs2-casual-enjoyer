@@ -198,6 +198,96 @@ fn only_the_first_new_token_after_a_connect_can_be_the_users_own_arrival() {
     assert_eq!(sim.urls(), vec![url(FRIEND, CONNECT), url(FRIEND, third)]);
 }
 
+// spec: 03 §5.2
+#[test]
+fn a_server_change_after_the_user_left_the_match_the_connect_went_out_from_is_not_their_arrival() {
+    let mut sim = sim(Some(OTHER_SERVER), Some(CONNECT));
+    sim.model.gsi = Some(gsi_match("de_dust2", "casual", "gameover", at(-60_000)));
+    sim.start(friend());
+    // Turned away, the user stays; at the match's end they leave for the menu.
+    sim.run_until(10_000);
+    sim.model.gsi = Some(gsi_menu());
+    set_user(&mut sim, in_cs2("", None));
+    logs_change(&mut sim, 10_000);
+    sim.run_until(20_000);
+    set_friend(&mut sim, casual(Some(CONNECT_B), FRIEND_SERVER));
+    sim.run_until(21_000);
+    assert_eq!(
+        sim.urls(),
+        vec![url(FRIEND, CONNECT), url(FRIEND, CONNECT_B)]
+    );
+    assert_eq!(sim.records("skip").len(), 0, "no skip");
+    let connects = sim.records("connect");
+    assert_eq!(connects[0].get("change"), None);
+    assert_eq!(connects[1].get("change"), Some(&json!("left")));
+}
+
+// spec: 03 §5.2
+#[test]
+fn a_server_change_after_cs2_loaded_a_map_since_the_connect_is_not_the_users_arrival() {
+    let mut sim = sim(Some(OTHER_SERVER), Some(CONNECT));
+    sim.model.gsi = Some(gsi_match("de_dust2", "casual", "gameover", at(-60_000)));
+    sim.start(friend());
+    // Turned away, the user stays while the server loads its next map; then they leave it,
+    // and Steam still shows them there.
+    sim.run_until(5_000);
+    sim.model.gsi = Some(gsi_match("de_mirage", "casual", "warmup", at(5_000)));
+    sim.run_until(10_000);
+    sim.model.gsi = Some(UserState {
+        map_loaded_at: Some(at(5_000)),
+        ..gsi_menu()
+    });
+    logs_change(&mut sim, 10_000);
+    sim.run_until(12_000);
+    set_friend(&mut sim, casual(Some(CONNECT_B), FRIEND_SERVER));
+    sim.run_until(13_000);
+    assert_eq!(
+        sim.urls(),
+        vec![url(FRIEND, CONNECT), url(FRIEND, CONNECT_B)]
+    );
+    assert_eq!(sim.records("skip").len(), 0, "no skip");
+    assert_eq!(
+        sim.records("connect")[1].get("change"),
+        Some(&json!("map-loaded"))
+    );
+}
+
+// spec: 03 §5.2
+#[test]
+fn the_users_arrival_from_a_match_is_theirs_while_cs2_loads_and_steam_shows_the_server_left() {
+    let mut sim = sim(Some(OTHER_SERVER), Some(CONNECT));
+    sim.model.gsi = Some(gsi_match("de_inferno", "casual", "live", at(-60_000)));
+    sim.start(friend());
+    // Accepted: CS2 leaves its server and reports the menu while it loads the friend's.
+    sim.run_until(500);
+    sim.model.gsi = Some(UserState {
+        map_loaded_at: Some(at(-60_000)),
+        ..gsi_menu()
+    });
+    logs_change(&mut sim, 1_000);
+    sim.run_until(1_500);
+    set_friend(&mut sim, casual(Some(CONNECT_B), FRIEND_SERVER));
+    sim.run_until(3_000);
+    assert_eq!(sim.urls(), vec![url(FRIEND, CONNECT)]);
+    let skips = sim.records("skip");
+    assert_eq!(skips.len(), 1);
+    assert_eq!(skips[0].get("connect"), Some(&json!(CONNECT_B)));
+}
+
+// spec: 03 §5.2
+#[test]
+fn the_users_arrival_from_the_menu_is_theirs_though_steam_shows_them_on_no_server() {
+    let mut sim = sim(None, Some(CONNECT));
+    sim.model.gsi = Some(gsi_menu());
+    sim.start(friend());
+    logs_change(&mut sim, 1_000);
+    sim.run_until(1_500);
+    set_friend(&mut sim, casual(Some(CONNECT_B), FRIEND_SERVER));
+    sim.run_until(3_000);
+    assert_eq!(sim.urls(), vec![url(FRIEND, CONNECT)]);
+    assert_eq!(sim.records("skip").len(), 1);
+}
+
 // spec: 03 §5.1, 03 §10
 #[test]
 fn a_token_never_goes_out_twice_not_even_from_a_new_attempt() {

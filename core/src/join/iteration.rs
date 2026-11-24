@@ -5,12 +5,12 @@ use serde_json::Value;
 
 use super::target::{self, TargetView};
 use super::{
-    AttemptRef, CONNECT_PAUSE_MS, Command, EndReason, GSI_CONFIRM_MS, JOINED_DISPLAY_MS, JoinId,
-    Joins, LOAD_WINDOW_MS, LOOP_PAUSE_MS, MISSING_TIMEOUT_MS, Pending, Phase, Previous, Record,
-    SnapshotFacts, Status, USED_TOKENS_MAX, Used, Watch, World,
+    Arrival, AttemptRef, CONNECT_PAUSE_MS, Command, EndReason, GSI_CONFIRM_MS, JOINED_DISPLAY_MS,
+    JoinId, Joins, LOAD_WINDOW_MS, LOOP_PAUSE_MS, MISSING_TIMEOUT_MS, Pending, Phase, Previous,
+    Record, SnapshotFacts, Status, USED_TOKENS_MAX, Used, Watch, World,
 };
 use crate::gsi_state::UserState;
-use crate::steam::presence::Presence;
+use crate::steam::presence::{GameServerId, Presence};
 use crate::steam::rich_presence::Connect;
 use crate::steam_log::{ArrivalLog, SteamLog};
 use crate::time::UnixMs;
@@ -73,14 +73,21 @@ impl Joins {
             return out;
         }
         // 14. A new token may be the user's own arrival, renewing every token on the server.
-        let own_arrival = self.own_arrival(seen.as_ref(), world.log, now, &mut out);
+        let arrival = self.own_arrival(
+            seen.as_ref(),
+            world.log,
+            world.user_state,
+            pending.user_server,
+            now,
+            &mut out,
+        );
         // 15. Another attempt may have used it meanwhile.
         if self.used(&join, &pending.connect).is_some() {
             self.pause(&join, now, LOOP_PAUSE_MS);
             return out;
         }
         // 16. The user's own arrival: no connect.
-        if own_arrival {
+        if arrival == Arrival::Own {
             self.mark_used(&join, &pending.connect, now, false);
             out.push(Command::Journal(
                 Record::new(now, "skip")
@@ -101,11 +108,15 @@ impl Joins {
         let why = connect_reason(seen.as_ref(), attempt.first_connect_at);
         attempt.first_connect_at.get_or_insert(now);
         self.mark_used(&join, &pending.connect, now, true);
+        self.last_sent_in_match = world.user_state.is_some_and(UserState::in_match);
         let mut record = Record::new(now, "connect")
             .with("join", join.to_string())
             .with("joinAs", pending.join_as.to_string())
             .with("connect", pending.connect.as_str())
             .with("why", why);
+        if let Arrival::Moved(change) = arrival {
+            record = record.with("change", change);
+        }
         if let Some(prime) = pending.prime {
             record = record.with("prime", prime);
         }
@@ -216,6 +227,7 @@ impl Joins {
             join_as,
             name,
             prime: view.prime.clone(),
+            user_server: user.server_id,
         });
         out.push(Command::ReadSteamLog {
             attempt: AttemptRef {
@@ -348,18 +360,29 @@ impl Joins {
     /// Whether a new token is the user's own arrival (03 §5.2, §5.3): the player's first
     /// change of connect since the last connect of any attempt, with a server change in
     /// Steam's log from that connect's second on, no later than the token first showed.
+    ///
+    /// The change is the user's own move instead (owner's decision of 2026-11-25), and the
+    /// token gets its connect, when:
+    /// - CS2 showed the user in a match when that connect went out, and Steam's answer now
+    ///   has them on no server: they have left it, and the change was the leaving;
+    /// - CS2 has loaded a map since that connect: the connect has played out.
+    ///
+    /// While CS2 loads a server it reports the menu (05 §5.2), and Steam keeps showing the
+    /// server just left for seconds, so neither alone tells a leave from an arrival.
     fn own_arrival(
         &mut self,
         seen: Option<&Watch>,
         log: &mut SteamLog,
+        cs2: Option<&UserState>,
+        user_server: Option<GameServerId>,
         now: UnixMs,
         out: &mut Vec<Command>,
-    ) -> bool {
+    ) -> Arrival {
         let (Some(sent_at), Some(seen)) = (self.last_sent_at, seen) else {
-            return false;
+            return Arrival::Other;
         };
         if seen.before > sent_at {
-            return false;
+            return Arrival::Other;
         }
         if let Some((from, to)) = self.join_to_check.take() {
             log.check_join(from, to);
@@ -371,10 +394,19 @@ impl Joins {
                 Record::new(now, "steam-log").with("state", state.as_str()),
             ));
         }
-        state == ArrivalLog::Usable
+        let changed = state == ArrivalLog::Usable
             && log
                 .server_changes_since(sent_at)
-                .is_some_and(|changes| changes.iter().any(|at| *at <= seen.since))
+                .is_some_and(|changes| changes.iter().any(|at| *at <= seen.since));
+        if !changed {
+            Arrival::Other
+        } else if self.last_sent_in_match && user_server.is_none() {
+            Arrival::Moved("left")
+        } else if cs2.is_some_and(|cs2| cs2.map_loaded_at.is_some_and(|loaded| loaded > sent_at)) {
+            Arrival::Moved("map-loaded")
+        } else {
+            Arrival::Own
+        }
     }
 
     /// When a connect went out or was skipped: a join token by any attempt, another connect

@@ -445,6 +445,12 @@ Owner's decision, 2026-11-06; shipped in 0.9.4 (`34c9062`):
 
 - Only a player's first change of connect after the last connect of any attempt can be the arrival: the player's previous connect must have shown since that last connect or earlier. With no connect since the last reset, nothing is.
 - Steam's log is read up to now. The new token is the arrival when the log holds a server change in the second of the last connect or later, and no later than the moment the token first showed.
+- **The user's own move is not an arrival** (owner's decision, 2026-11-25). The change does not make the token the arrival, and the token gets its connect, when:
+  - CS2 showed the user in a match when the last connect went out, and Steam's answer that found the token has them on no server: they have left it, and the change was the leaving;
+  - CS2 has loaded a map since the last connect: the connect has played out, and the change came after it.
+
+  The connect record names the move, `change: "left"` or `"map-loaded"` (section 13). Neither source tells a leave from an arrival alone: CS2 reports the menu while it loads a server ([05](05-cs2-gsi-and-local-steam.md) §5.2), and right after an accepted connect from a match Steam still shows the server left.
+
 - A log that is unusable or untrusted (5.3) makes no token the arrival. So does an error while reading it.
 - A skip:
 
@@ -461,11 +467,24 @@ Owner's decision, 2026-11-06; shipped in 0.9.4 (`34c9062`):
 - Loop:
   - "the user's own arrival: Steam logs the change of server, and the token it renews gets no connect";
   - "without Steam's game log every new token gets a connect, the user's own arrival's too";
-  - "only the first new token after a connect can be the user's own arrival".
+  - "only the first new token after a connect can be the user's own arrival";
+  - "a server change after the user left the match the connect went out from is not their arrival";
+  - "a server change after CS2 loaded a map since the connect is not the user's arrival";
+  - "the user's arrival from a match is theirs while CS2 loads and Steam shows the server left";
+  - "the user's arrival from the menu is theirs though Steam shows them on no server".
 - Map: "the user's own arrival renews every token on the server: no connect through another player there".
 - Replay: "Steam logs the change of server, and no second connect goes out", "without Steam's log the renewed token gets a connect too, and the join still lands".
 
-**Known cost.** A server change that was not the join, such as the user leaving a match by hand, makes the next first change of a player be skipped. The change after that is connected (loop: "only the first new token after a connect can be the user's own arrival").
+**Measured on 1.0's journal and Steam's log, 2026-11-08 to 11-24**
+
+- 33 tokens were skipped as the user's arrival. 25 were followed by the join 0.5-4.4 s later.
+- The other 8 were skipped 7-107 s after the connect, each after the user had left their server at a match's end. One was at CS2's quit; the other 7 tokens went without a connect.
+- Replayed against that journal, the two exceptions above give all 8 a connect and still skip all 25:
+  - 23 of the 25 followed a connect from a match, and Steam still showed the server left; the other 2 followed a connect from the menu. No map had loaded since the connect in any of them;
+  - at 6 of the 8 Steam showed the user on no server; at the other 2 CS2 had loaded the server's next map before the user left it.
+- Rejected on the same data: taking the menu in CS2's state after the change for a leave would have skipped 2 of the 8 and connected 4 of the 25, since CS2 reports the menu while it loads; counting the leave and the join lines of a switch would have connected 13 of the 25, since the second line often comes after the renewed token.
+
+**Known cost.** A server change that was not the join still makes the next first change of a player be skipped when neither exception catches it: the user leaves their server while Steam still shows it, which lasts seconds (4.4), and no map has loaded since the connect. The change after that is connected (loop: "only the first new token after a connect can be the user's own arrival").
 
 ### 5.3 The self-check that distrusts the log
 
@@ -796,17 +815,17 @@ Owner's decision, 2026-11-06; shipped in 0.9.4 (`34c9062`):
 
 **Records.** Every record has `t`, epoch ms from the app's clock, and `event`.
 
-| Event           | Other fields                                                                                                                                                   | Written when                                                                                                         |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `attempt-start` | `join`                                                                                                                                                         | an attempt starts                                                                                                    |
-| `attempt-end`   | `join`, `reason` (section 8)                                                                                                                                   | an attempt ends; once per attempt                                                                                    |
-| `snapshot`      | `join`, and those of `userInCS2` (Steam's copy), `userServer`, `targetSupported`, `joinAs`, `connect`, `status` (the target's status key) that changed         | the attempt's first snapshot with all six, then each snapshot where any changed (`src/game/join-manager.js:961-989`) |
-| `connect`       | `join`, `joinAs`, `connect`, `why` (`start`, `link`, `token`, `player`), and `prime: {only, players, check?}` for map, server and pinned attempts              | a connect is handed to Steam                                                                                         |
-| `skip`          | `join`, `joinAs`, `connect`, `why: "own-arrival"`                                                                                                              | a token is taken for the user's own arrival                                                                          |
-| `steam-log`     | `state`: `usable`, `untrusted` or `missing`                                                                                                                    | what Steam's game log is good for changes; no `join`                                                                 |
-| `no-answer`     | `join`                                                                                                                                                         | the first failure of a streak                                                                                        |
-| `gsi`           | `map`, `mode`, `phase`, `round`, `activity`, `player` (the SteamID64 CS2 shows: the user or the player watched), `team`, `listed` (how many players CS2 lists) | see below (`src/game/join-journal.js:114-142`)                                                                       |
-| `seeds`         | `asked`, `answered`, `pooled`, `notInGame`, `other`                                                                                                            | written by the map finder about seeds ([04](04-maps.md); `src/game/map-finder.js:468-498`)                           |
+| Event           | Other fields                                                                                                                                                                                                                          | Written when                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `attempt-start` | `join`                                                                                                                                                                                                                                | an attempt starts                                                                                                    |
+| `attempt-end`   | `join`, `reason` (section 8)                                                                                                                                                                                                          | an attempt ends; once per attempt                                                                                    |
+| `snapshot`      | `join`, and those of `userInCS2` (Steam's copy), `userServer`, `targetSupported`, `joinAs`, `connect`, `status` (the target's status key) that changed                                                                                | the attempt's first snapshot with all six, then each snapshot where any changed (`src/game/join-manager.js:961-989`) |
+| `connect`       | `join`, `joinAs`, `connect`, `why` (`start`, `link`, `token`, `player`), `change` (`left`, `map-loaded`) when a server change was the user's own move (5.2), and `prime: {only, players, check?}` for map, server and pinned attempts | a connect is handed to Steam                                                                                         |
+| `skip`          | `join`, `joinAs`, `connect`, `why: "own-arrival"`                                                                                                                                                                                     | a token is taken for the user's own arrival                                                                          |
+| `steam-log`     | `state`: `usable`, `untrusted` or `missing`                                                                                                                                                                                           | what Steam's game log is good for changes; no `join`                                                                 |
+| `no-answer`     | `join`                                                                                                                                                                                                                                | the first failure of a streak                                                                                        |
+| `gsi`           | `map`, `mode`, `phase`, `round`, `activity`, `player` (the SteamID64 CS2 shows: the user or the player watched), `team`, `listed` (how many players CS2 lists)                                                                        | see below (`src/game/join-journal.js:114-142`)                                                                       |
+| `seeds`         | `asked`, `answered`, `pooled`, `notInGame`, `other`                                                                                                                                                                                   | written by the map finder about seeds ([04](04-maps.md); `src/game/map-finder.js:468-498`)                           |
 
 - The session notes list `waiting` among the `seeds` fields; the code has no such field.
 
