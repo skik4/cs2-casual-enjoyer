@@ -119,8 +119,8 @@ Never run as a whole on 0.x; in 1.0 these are end-to-end tests:
 
 Carried over from 0.9.7 and still unverified there:
 
-- A join waiting for a slot, then CS2 closed: the journal should show `cs2-closed` within about a second of Steam logging the exit, with no connect after it. Met in game on 2026-11-07 and failed: a connect went out while CS2 was closing and started it again ([03](spec/03-joining.md), 4.6).
-- Whether GSI in casual carries `map.team_ct.score` and `map.team_t.score`. The keeper's match-point polling depends on it.
-- The token rule of 0.9.4 in real joins: the journal's `connect.why`, `skip` and `steam-log` records.
+- A join waiting for a slot, then CS2 closed: the journal should show `cs2-closed` within about a second of Steam logging the exit, with no connect after it. Met in game on 2026-11-07 and failed: a connect went out while CS2 was closing and started it again ([03](spec/03-joining.md), 4.6). **In 1.0 it was met on 2026-11-14 and held:** the check of CS2's process before a connect ended the attempt a second before Steam's line, and CS2 was not started again ([03](spec/03-joining.md), 16).
+- Whether GSI in casual carries `map.team_ct.score` and `map.team_t.score`. The keeper's match-point polling depends on it. Still open: 1.0's `gsi` record carries no score, so its journal cannot answer it.
+- The token rule of 0.9.4 in real joins: the journal's `connect.why`, `skip` and `steam-log` records. **Read on 2026-11-25** for 2026-11-08 to 11-24 ([03](spec/03-joining.md), 16). It led to the change to the user's own arrival of that day (5.2), which is unverified in game: the journal's `connect.change` records will show it.
 - The "CS2 уже запущен" overlay, the "Prime?" tag, Maps polling while minimized, the restart badge on a first install.
-- When Steam writes the coplay file (`config\coplay_<steamid64>.vdf`): answered on 2026-11-08, during play, every 60 to 117 s in one casual match ([08](spec/08-coplay-candidates.md)). Still to see over more matches: how many coplay seeds Steam shows, from the journal's `coplay` and `seeds` records.
+- When Steam writes the coplay file (`config\coplay_<steamid64>.vdf`): answered on 2026-11-08, during play, every 60 to 117 s in one casual match ([08](spec/08-coplay-candidates.md)). Over more matches, read on 2026-11-25: about 17 coplay seeds a casual match, 2026-11-08 to 11-24 ([08](spec/08-coplay-candidates.md)).

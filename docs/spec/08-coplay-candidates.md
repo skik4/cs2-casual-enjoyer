@@ -51,6 +51,8 @@ A pool source decided on 2026-11-07, built in 1.0 only. It takes players of the 
 ## Open checks
 
 - How many coplay players Steam shows, over more matches than the one of 2026-11-08; the `seeds` records give it.
+  - **Read on 1.0's journal, 2026-11-08 to 11-24:** 1631 players became seeds through the coplay file in about 97 casual matches (counted by GSI's map changes), about 17 a match.
+  - The `seeds` records of those days count the coplay seeds and GSI's together: 1817 asked, all answered. 696 (38%) joined the pool, 1073 (59%) were not in a game, and 48 (3%) counted as `other`.
 - Whether a party's members, who leave together with the user, should be treated differently. Unknown; measure first.
 - Players who join in the last minute or so before the user leaves, after Steam's last write during the match, are missed. One match showed it as a minor loss; whether it matters is unmeasured.
 

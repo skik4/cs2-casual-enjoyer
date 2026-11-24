@@ -776,6 +776,9 @@ These figures are derived from the constants. Nobody has measured the total.
 - Does ResolveVanityURL accept a token? **Answered 2026-11-07:** no, it answers HTTP 400 (3.5).
 - What status does Steam give an expired token, as opposed to a made-up one, on GetPlayerLinkDetails? The code assumes 401 or 403. The only dated check is a made-up token on the friends list (401, 2026-11-03). Still open: the token at hand on 2026-11-07 had not expired.
 - Does the token have a daily limit, or a 429 at some rate? Neither is recorded.
+  - **Seen 2026-11-08 to 11-24** in 1.0's journal and app.log: up to 39,055 requests a day on the token (2026-11-21, a UTC day), and 25,310 on 11-14.
+  - Steam sent no 429 and turned nothing down. app.log has only three PlayerLinkDetails requests that timed out or could not reach Steam.
+  - A limit above those numbers is not ruled out.
 - Is the "empty response" to 101 to 200 ids an HTTP 200 without accounts? If so, the code would read it as "no account" for every id. **Answered 2026-11-07:** yes (section 4). 0.9.7 never sends more than 100 ids, and 1.0 reads such an answer as no answer.
 - Does GetPlayerLinkDetails' public data carry an avatar hash? Unverified: Steam's protobuf definitions name a `sha_digest_avatar` field there. If it is filled, avatars would need no summaries request at all. **Answered 2026-11-07:** it does, for every account, and 1.0 builds pictures from it (section 9).
 - Does `game:state` take values other than `game` and `lobby`, for instance while loading? None is recorded. The code takes any other value that is present as a running match.

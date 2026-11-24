@@ -938,10 +938,21 @@ From `CHANGELOG.md`, for tracing when a behaviour came in:
 
 ### Open questions and what is unverified in game
 
-- **The 0.9.4 token rule in real joins.** By 2026-11-07 13:00 it had not met one. The `connect.why`, `skip` and `steam-log` records are to be read after the owner plays.
+- **The 0.9.4 token rule in real joins.** By 2026-11-07 13:00 it had not met one. **Read on 1.0's journal and Steam's log, 2026-11-08 to 11-24:**
+  - 82 attempts, all of them map or pinned-maps ones; 71 joined.
+  - The connect that led to each join is the one Steam's log answered with a server change within 4 s. By `why`: `start` 28 of 78 (36%), `player` 17 of 51 (33%), `token` 26 of 59 (44%). No `link` went out.
+  - 33 tokens were skipped as the user's arrival. 25 skips were right; the 8 wrong ones led to the change of 2026-11-25 (5.2).
+  - In 9 joins the target's renewal showed before Steam's line, so a second connect went out on it 1.5-2.6 s after the first. All 9 joined, and the owner saw no "Game is full". Left as it is (owner, 2026-11-25).
 - **The `cs2-closed` end in game.** Met on 2026-11-07, and it failed: a connect sent while CS2 was closing started it again (4.6). Which signal tells that CS2 is closing before its process ends is open.
+  - **Met in 1.0 on 2026-11-14 at 23:13, and it held.** CS2 quit with exit code 0. app.log noted its process gone a second before Steam's line, and the attempt ended `cs2-closed` at its look before a connect. CS2 was not started again.
+  - **On 2026-11-24 at 21:58 CS2 ended with exit code 1, 3 s after a connect sent from a match.** The owner remembers closing it by hand. The attempt ended `cs2-closed` by Steam's line, and CS2's next start, 10 s later, carried no connect.
 - **Joins under Electron 45 (0.9.2 and later).** None in the journal yet, background throttling included. The throttling was measured on 2026-11-03, before the upgrade.
-- **A refused connect from inside a match.** Checked by the owner in game, 2026-11-08: the user stays on their server, and CS2 shows a notice during the match, which the owner finds harmless. Still open: does Steam log a "Game server change" for it? If so, the next token would be wrongly skipped as the user's arrival. A user who stays has no server to change, but the log was not read after such a refusal: the 5 refusals of 2026-11-05/06 logged no change, and whether any of them was sent from inside a match is not known.
+- **A refused connect from inside a match.** Checked by the owner in game, 2026-11-08: the user stays on their server, and CS2 shows a notice during the match, which the owner finds harmless.
+  - The open part was whether Steam logs a "Game server change" for it. If it did, the next token would be wrongly skipped as the user's arrival.
+  - **Answered on 1.0's journal and Steam's log, 2026-11-08 to 11-24: it logs nothing.**
+    - Of 40 connects sent from a match that the attempt followed with another connect, 32 had no line within 10 s.
+    - The other 8 had one 3-10 s later, which fits the user leaving at the match's end; they were not checked one by one.
+    - Joins from a match had their two lines 0-2 s after the connect, 11 of 11.
 - **Slots without a visible change, and resending.**
   - Can a slot open with no visible change? On 2026-11-04 the owner's friends said slots opened while Steam showed no change in 38 s.
   - Would resending the same token catch short-lived slots? Untested.

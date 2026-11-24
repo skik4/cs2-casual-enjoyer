@@ -116,3 +116,11 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
 ## In-game checks along the way
 
 After steps 3 to 5, when the owner plays: the token rule and the user's own arrival; `cs2-closed`; the team scores in casual GSI; when Steam writes the coplay file (answered 2026-11-08: during play, 08).
+
+Read on 2026-11-25 from 1.0's journal of 2026-11-08 to 11-24, against Steam's own log:
+
+- the token rule and the user's own arrival (03 §16). The wrong skips it showed led to the change of 03 §5.2 that day, which waits for the owner's next games;
+- `cs2-closed`: met once, and it held;
+- how many coplay seeds Steam gives (08).
+
+The team scores stay open: the journal does not record them.
