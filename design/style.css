@@ -1,0 +1,799 @@
+/* Variant 1: one colour for the whole window, no zone dividers, real buttons.
+   Every colour and translucent value occurs in Steam's sp.css (check-colors.mjs). */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: "Motiva Sans", Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background: #25282e;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.W {
+  --ground: #25282e;
+  --hair: rgba(255, 255, 255, 0.1);
+  --edge: rgba(255, 255, 255, 0.2);
+  --t1: #dcdedf;
+  --t2: #8b929a;
+  --t3: #67707b;
+  --blue: #1a9fff;
+  --online: #6dcff6;
+  --green: #59bf40;
+  --yellow: #ffc82c;
+  --red: #de3618;
+  --redt: #ef806c;
+  --gold: #d2b76a;
+  width: 850px;
+  height: 900px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--ground);
+  color: var(--t1);
+  position: relative;
+}
+.W .bar {
+  height: 40px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 8px 0 24px;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--t2);
+}
+.W .bar .sp {
+  flex: 1;
+}
+.W .wb {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--t2);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.W .foot {
+  height: 36px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 24px;
+  font-size: 12.5px;
+  color: var(--t2);
+}
+.W .foot .r {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+.W .foot .lk {
+  color: var(--blue);
+  font-weight: 500;
+}
+.W .foot .hi {
+  color: var(--t1);
+}
+.W .foot .gsi.press {
+  color: var(--t1);
+}
+.W .foot .pb {
+  width: 90px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--hair);
+  display: inline-block;
+  overflow: hidden;
+}
+.W .foot .pb i {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+}
+.W .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  background: var(--green);
+  flex: none;
+}
+.W .dot.y {
+  background: var(--yellow);
+}
+.W .dot.rd {
+  background: var(--red);
+}
+.W .dot.gr {
+  background: var(--t3);
+}
+
+.W .col {
+  width: 720px;
+  margin: 0 auto;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding-top: 14px;
+}
+.W .cap {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--t2);
+}
+.W .h1 {
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.W .sub {
+  font-size: 13.5px;
+  color: var(--t2);
+  line-height: 1.5;
+}
+.W .muted {
+  color: var(--t2);
+  font-size: 13.5px;
+}
+.W .lk {
+  color: var(--blue);
+  font-weight: 500;
+  font-size: 13.5px;
+}
+.W .sec {
+  font-size: 15px;
+  color: var(--t1);
+  font-weight: 500;
+}
+
+/* buttons: one long size (144 x 32, 07 V3), one square size (32 x 32) */
+.W .btn {
+  height: 32px;
+  width: 144px;
+  border-radius: 2px;
+  font-size: 13.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  background: #3d4450;
+  color: #dfe3e6;
+}
+.W .btn.pri {
+  background: linear-gradient(to right, #47bfff 0%, #1a44c2 60%);
+  background-size: 330% 100%;
+  background-position: 25% 0;
+  color: #fff;
+}
+.W .btn.off {
+  background: #2e3136;
+  color: rgba(255, 255, 255, 0.5);
+}
+.W .btn.sq {
+  width: 32px;
+}
+.W .btn.sq.on {
+  background: rgba(26, 159, 255, 0.22);
+  color: var(--online);
+}
+.W .btn .ic {
+  width: 16px;
+  height: 16px;
+}
+.W .btns {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+
+/* the state: no box, no line */
+.W .state {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.W .state .top {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.W .state .top .t {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.W .state .h1 .ic {
+  width: 22px;
+  height: 22px;
+}
+.W .steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.W .steps span {
+  padding-top: 8px;
+  border-top: 2px solid var(--hair);
+  font-size: 12px;
+  color: var(--t3);
+}
+.W .steps span.d {
+  border-top-color: var(--t2);
+  color: var(--t2);
+}
+.W .steps span.r {
+  border-top-color: var(--red);
+  color: var(--t1);
+}
+.W .steps span.y {
+  border-top-color: var(--yellow);
+  color: var(--t1);
+}
+.W .steps span.g {
+  border-top-color: var(--green);
+  color: var(--t1);
+}
+
+/* lobby settings: maps and the full-server mode */
+.W .lob {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.W .line {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.W .line > .muted {
+  padding-top: 5px;
+}
+.W .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.W .chip {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--hair);
+  font-size: 13px;
+  color: var(--t2);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.W .chip.on {
+  box-shadow: inset 0 0 0 1px rgba(26, 159, 255, 0.5);
+  color: var(--t1);
+}
+.W .chip.on .ic {
+  color: var(--blue);
+  width: 13px;
+  height: 13px;
+}
+.W .state .side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  flex: none;
+}
+.W .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--t2);
+}
+
+/* tabs */
+.W .tabs {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  margin-bottom: -12px;
+  min-height: 30px;
+}
+.W .tab {
+  font-size: 15px;
+  color: var(--t2);
+  padding-bottom: 6px;
+  border-bottom: 2px solid rgba(0, 0, 0, 0);
+}
+.W .tab i {
+  font-style: normal;
+  color: var(--t3);
+  margin-left: 4px;
+}
+.W .tab.on {
+  color: var(--t1);
+  border-bottom-color: var(--blue);
+}
+.W .tab.on i {
+  color: var(--t2);
+}
+.W .tabs .r {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--t2);
+}
+.W .field {
+  height: 32px;
+  width: 210px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--hair);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--t3);
+}
+.W .field.wide {
+  width: auto;
+  flex: 1;
+}
+.W .field.foc {
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.W .field.ok {
+  box-shadow: inset 0 0 0 1px var(--green);
+  color: var(--t1);
+  letter-spacing: 2px;
+}
+.W .cb {
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--blue);
+}
+.W .cb.on {
+  background: var(--blue);
+  box-shadow: none;
+  color: #fff;
+}
+.W .cb .ic {
+  width: 12px;
+  height: 12px;
+}
+
+/* rows: no lines, space only */
+.W .rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.W .row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 52px;
+  flex: none;
+}
+.W .row .av {
+  width: 34px;
+  height: 34px;
+  border-radius: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+  flex: none;
+}
+.W .row .t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.W .row .t b {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.W .row .t > span {
+  font-size: 12.5px;
+  color: var(--t2);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.W .row .t .m {
+  color: var(--t1);
+}
+.W .row .t .pt {
+  color: var(--online);
+}
+.W .row .t .why {
+  color: var(--t2);
+}
+.W .row .t .here {
+  color: var(--online);
+}
+.W .row.dim .t b {
+  color: var(--t2);
+}
+.W .row .num {
+  width: 80px;
+  flex: none;
+  text-align: right;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.W .row.srv {
+  padding-left: 30px;
+}
+.W .row .chev {
+  width: 16px;
+  color: var(--t2);
+  flex: none;
+  display: inline-flex;
+}
+.W .st {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.W .st .ic {
+  width: 14px;
+  height: 14px;
+}
+.W .st.wait {
+  color: var(--online);
+}
+.W .st.conn {
+  color: var(--blue);
+}
+.W .st.ok {
+  color: var(--green);
+}
+.W .st.pause {
+  color: var(--t2);
+}
+.W .spin {
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  border-top-color: currentColor;
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.W .h1 .spin {
+  width: 20px;
+  height: 20px;
+}
+.W .prime {
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--gold);
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+}
+.W .prime.doubt {
+  box-shadow: none;
+  outline: 1px dashed var(--gold);
+  outline-offset: -1px;
+}
+.W .empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 56px 0;
+  color: var(--t2);
+  font-size: 14px;
+  text-align: center;
+  line-height: 1.5;
+}
+.W .empty .ic {
+  width: 28px;
+  height: 28px;
+  color: var(--t3);
+}
+.W .empty b {
+  color: var(--t1);
+  font-weight: 500;
+  font-size: 15px;
+}
+
+/* a notice: icon, words and its action, on the same ground */
+.W .note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+}
+.W .note > .ic {
+  width: 20px;
+  height: 20px;
+}
+.W .note .t {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13.5px;
+  color: var(--t2);
+  line-height: 1.45;
+}
+.W .note .t b {
+  color: var(--t1);
+  font-weight: 500;
+  font-size: 14px;
+}
+.W .note.err > .ic {
+  color: var(--redt);
+}
+.W .note.warn > .ic {
+  color: var(--yellow);
+}
+.W .note.info > .ic {
+  color: var(--t2);
+}
+
+/* account and setup steps */
+.W .profile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.W .profile .av {
+  width: 56px;
+  height: 56px;
+  border-radius: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 22px;
+  color: #fff;
+  flex: none;
+}
+.W .profile .t {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.W .profile .t b {
+  font-size: 20px;
+  font-weight: 500;
+}
+.W .profile .t span {
+  font-size: 13px;
+  color: var(--t2);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.W .stepn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--edge);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--t2);
+  flex: none;
+}
+.W .stepn.on {
+  box-shadow: inset 0 0 0 1px var(--blue);
+  color: var(--t1);
+}
+.W .stepn.done {
+  box-shadow: inset 0 0 0 1px var(--green);
+  color: var(--green);
+}
+.W .stepn .ic {
+  width: 14px;
+  height: 14px;
+}
+.W .setup {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.W .setup .s {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.W .setup .s .t {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 3px;
+}
+.W .setup .s .t b {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.W .setup .s .t span {
+  font-size: 12.5px;
+  color: var(--t2);
+}
+.W .setup .s .t .field {
+  margin-top: 8px;
+  width: 100%;
+}
+.W .setup .end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 40px;
+}
+
+/* tutorial: the card is the window's own colour, lifted by Steam's menu shadow */
+.W .glow {
+  box-shadow: 0 0 0 2px rgba(26, 159, 255, 0.5);
+  border-radius: 2px;
+}
+.W .pop {
+  position: absolute;
+  width: 420px;
+  background: var(--ground);
+  border-radius: 4px;
+  box-shadow: 0 10px 32px 0px rgba(0, 0, 0, 0.6705882353);
+  padding: 20px 22px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.W .pop .cnt {
+  font-size: 12px;
+  color: var(--t2);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.W .pop .cnt .tr {
+  flex: 1;
+  height: 2px;
+  background: var(--hair);
+}
+.W .pop .cnt .tr i {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+}
+.W .pop h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+}
+.W .pop p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--t2);
+  line-height: 1.5;
+}
+.W .pop .keys {
+  font-size: 12px;
+  color: var(--t3);
+}
+.W .pop .btns {
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+/* sheets: fragments of the window on the same ground, with labels */
+.S {
+  width: 850px;
+  background: #25282e;
+  color: #dcdedf;
+  padding: 28px 65px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.S h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+.S .lead {
+  margin: -6px 0 6px;
+  font-size: 13.5px;
+  color: #8b929a;
+  line-height: 1.5;
+}
+.S .lab {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #67707b;
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+}
+.S .lab i {
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #67707b;
+  font-size: 12.5px;
+}
+.S .W {
+  width: 720px;
+  height: auto;
+  overflow: visible;
+}
+.S .W.foot-only {
+  width: 850px;
+  margin: 0 -65px;
+}
+.S .icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.S .icons span {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 64px;
+  font-size: 11px;
+  color: #8b929a;
+}
+.S .icons .ic {
+  width: 24px;
+  height: 24px;
+  color: #dcdedf;
+}
