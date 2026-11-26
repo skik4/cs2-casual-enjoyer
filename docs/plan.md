@@ -113,6 +113,10 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - Decided by the owner the same evening: 1.0's settings file is `settings.json`, without `-v1`. 0.9's file of that name is brought over with 0.9's folder and never moved or read as 1.0's, and a start reads 1.0's file alone (07 P13). No copy of 1.0 was out yet, so the one file under the old name, the owner's, is renamed by hand at the next install rather than by app code.
      - Done that evening: the owner closed the app, renamed the file and installed a build of `247abc6`. Its first start read `settings.json`: the app's log names no settings problem, and the journal shows the coplay file read for the saved account and 42 requests on the saved token in the 20 s it ran. The empty `fake_friend_ids` leaves the file at its next save.
 
+10. **The design of variant 1** ([design/plan.md](../design/plan.md)).
+    - Chosen by the owner on 2026-11-26 and corrected on 11-27, after the design round of 2026-11-24 to 11-27 ([design/README.md](../design/README.md)).
+    - Decided by the owner on 2026-11-27: all nine stages of that plan, the lobby included, come before the 1.0 release; the design's open questions go as it recommended.
+
 ## In-game checks along the way
 
 After steps 3 to 5, when the owner plays: the token rule and the user's own arrival; `cs2-closed`; the team scores in casual GSI; when Steam writes the coplay file (answered 2026-11-08: during play, 08).

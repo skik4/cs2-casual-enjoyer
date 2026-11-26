@@ -200,6 +200,8 @@ Draft rules for a new spec file, `09-lobby.md`. IDs are proposals.
 
 ## Open questions
 
-1. **Lobby members outside casual (LB-8).** The owner decided that friends outside casual are not listed. Keeping lobby members listed is the design's assumption, so that they can be taken out of the lobby. Recommended: keep them.
-2. **Several running attempts.** 03 §10 allows several, and the join bar listed each (decided 2026-11-07). The state block shows one. Recommended: the one started last; every running row keeps its Cancel.
-3. **Is the lobby kept across restarts?** Pins last the run (decided 2026-11-07). Recommended: keep the lobby's maps and the check box in the settings, and keep the members for the run only.
+Answered by the owner on 2026-11-27, who took each recommendation:
+
+1. **Lobby members outside casual (LB-8).** The owner decided that friends outside casual are not listed. Lobby members stay listed, so that they can be taken out of the lobby.
+2. **Several running attempts.** 03 §10 allows several, and the join bar listed each (decided 2026-11-07). The state block shows the one started last; every running row keeps its Cancel.
+3. **Is the lobby kept across restarts?** Pins last the run (decided 2026-11-07). The lobby's maps and the check box are kept in the settings; the members last the run only.

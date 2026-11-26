@@ -33,10 +33,9 @@ Made by the owner during the design rounds of 2026-11-25 to 11-27:
 - **Plain, impersonal copy.** In Russian: no "мы", "ты" or "вы", no imperative in hints or the tutorial. The lobby's server is "сервер лобби". The words "сбор" and "точка сбора" are not used.
 - **Steam's styles** bind: colours from Steam's `steamui/css/sp.css` (`stand/check-colors.mjs` checks every value), Motiva Sans with Russian in Arial, no emoji, drawn signs.
 
-Two points are the design's own assumptions, not yet confirmed by the owner (see [spec-changes.md](spec-changes.md), "Open questions"):
+The design's open questions were answered on 2026-11-27, each as recommended (see [spec-changes.md](spec-changes.md), "Open questions"): a lobby member who leaves casual stays listed; the state block shows the attempt started last; the lobby's maps and check box are kept across restarts, its members for the run only.
 
-- a lobby member who leaves casual stays listed;
-- which attempt the state block shows when several run.
+Also decided on 2026-11-27: the whole of [plan.md](plan.md), the lobby included, comes before the 1.0 release, so 0.9's users move once, to this design, and the pins never ship.
 
 ## Screens
 

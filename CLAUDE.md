@@ -18,6 +18,7 @@ How the owner of this project wants work done. The rules are collected from many
 - Closing a pull request without merging is the owner's click.
 - Some items have been declined. Don't offer them again unless the owner brings them up:
   - Steam QR login and window automation to fetch the token;
+  - a session of the app's own in Steam's network (CM), signed in with the web token, a refresh token, a password or a QR code, even as a one-off test (2026-11-27);
   - other fonts than Steam's;
   - restyling old releases v0.3.0 to v0.5.2;
   - code signing;
