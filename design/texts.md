@@ -200,6 +200,15 @@ The capital line is "CS2". The hints of today's overlay go.
 
 English is kept for all but `gsi.launchLink`, which is new: the waiting label is no longer the button itself.
 
+The footer's tooltips keep their texts, but two (stage 3 review):
+
+| Key           | English                                                                                                                   | Russian                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `gsi.restart` | CS2 Game State Integration was just set up, and the open CS2 reads it only after a restart: one restart of CS2 is needed. | CS2 Game State Integration только что настроена, а открытая CS2 прочитает её только после перезапуска: нужен один перезапуск CS2. |
+| `gsi.active`  | CS2 Game State Integration is connected: the app gets the game state straight from CS2.                                   | kept: CS2 Game State Integration подключена: приложение получает состояние игры прямо из CS2.                                     |
+
+All the footer's links are weight 500, the update notice's included.
+
 ## Tutorial
 
 | #   | Title (EN / RU)                                  | Text (EN / RU)                                                                                                                                                                                                                                                                                                                   |

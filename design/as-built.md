@@ -24,3 +24,14 @@ Reviewed on 2026-11-27.
   - `joinState.missingServer` and `joinState.mapOne` ([texts.md](texts.md));
   - a map join names the map alone while connecting;
   - every row with Join off has its name in `text-2`, the joined friend and the user's map included (the renders 07 and 08 were redrawn to match).
+
+## Stage 3: the CS2 launch in the state block (02feb62)
+
+Reviewed on 2026-11-27.
+
+- Matches: the five phases in the state block (title, sentence, buttons; the spinner and the warning sign before the title; no steps), the overlay gone, "Ожидание CS2" with the link "Запустить CS2" in the footer.
+- Decided in the review:
+  - the spinner's track is `hair`, a token, in place of the stand's 15% white (the stand now draws the same);
+  - the update notice's links are weight 500, like every footer link;
+  - `gsi.restart` without the imperative, and "the game state" in `gsi.active` ([texts.md](texts.md)).
+- Left to the owner: whether Close or Launch takes the focus when a launch phase opens.
