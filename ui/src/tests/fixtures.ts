@@ -11,7 +11,6 @@ export function friend(overrides: Partial<FriendRow> = {}): FriendRow {
     avatar: null,
     placeholder: false,
     casual: true,
-    free: true,
     here: false,
     map: "Dust II",
     score: "3 : 1",

@@ -272,7 +272,7 @@ fn friends_in_casual_are_listed_with_their_map_and_score() {
     assert_eq!(snapshot.friends.len(), 1, "out of casual");
     let row = &snapshot.friends[0];
     assert_eq!(row.steam_id, id(2).to_string());
-    assert!(row.free && row.casual && !row.here);
+    assert!(row.casual && !row.here);
     assert_eq!(row.map.as_deref(), Some("Dust II"));
     assert_eq!(row.score.as_deref(), Some("3 : 1"));
 }
@@ -510,6 +510,38 @@ fn every_running_join_is_in_the_bar_and_an_id_reads_back() {
     assert_eq!(test.snapshot().joins.len(), 0);
 }
 
+// spec: 03 §10, 03 §11
+#[test]
+fn the_joins_come_in_the_order_they_started_a_start_after_a_cancel_last() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2, 3]), log_open());
+    test.input(Input::Join(JoinRequest::Friend(id(2))));
+    test.input(Input::Join(JoinRequest::Map("de_dust2".to_owned())));
+    test.input(Input::Cancel(JoinId::Friend(id(2))));
+    test.input(Input::Join(JoinRequest::Friend(id(2))));
+    let server = crate::steam::presence::GameServerId::parse(SERVER).unwrap();
+    test.input(Input::Join(JoinRequest::Server {
+        server,
+        map: "de_dust2".to_owned(),
+        label: "Dust II 3 : 1".to_owned(),
+    }));
+    let joins = test.snapshot().joins;
+    let friend = id(2).to_string();
+    let server_join = format!("srv-{SERVER}");
+    assert_eq!(
+        joins
+            .iter()
+            .map(|join| join.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["map-de_dust2", friend.as_str(), server_join.as_str()],
+        "the friend's new start comes after the map's"
+    );
+    assert_eq!(
+        joins[2].target.as_deref(),
+        Some(SERVER),
+        "the block finds the server's row by it"
+    );
+}
+
 /// A player on an official casual server, with a sign of Prime.
 fn on_official(map: &str, server: &str) -> Option<SteamAccount> {
     Some(SteamAccount {
@@ -525,7 +557,7 @@ fn on_official(map: &str, server: &str) -> Option<SteamAccount> {
 
 // spec: 04 §10.2, 04 §10.4, 04 §10.5, 04 §8.3
 #[test]
-fn the_maps_tab_lists_maps_with_their_servers_and_their_slot_facts() {
+fn the_maps_tab_lists_maps_with_their_servers_and_their_facts() {
     let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_closed());
     let effects = test.input(Input::SetView(View::Maps));
     let Some((request, _)) = asks(&effects)
@@ -550,16 +582,16 @@ fn the_maps_tab_lists_maps_with_their_servers_and_their_slot_facts() {
         (row.map.as_str(), row.label.as_str()),
         ("de_mirage", "Mirage")
     );
-    assert_eq!((row.servers, row.free, row.prime_servers), (1, 1, 1));
+    assert_eq!((row.servers, row.prime_servers), (1, 1));
     let [server] = row.rows.as_slice() else {
         panic!("one server");
     };
     assert_eq!(server.score, Some([3, 1]));
-    assert!(server.free && !server.over && !server.here);
+    assert!(!server.over && !server.here);
     assert_eq!(server.prime_players, 1);
     test.input(Input::TogglePin("de_mirage".to_owned()));
     let pinned = test.snapshot().maps.pinned.unwrap();
-    assert_eq!((pinned.label.as_str(), pinned.free), ("Mirage", 1));
+    assert_eq!(pinned.label.as_str(), "Mirage");
 }
 
 /// The user in CS2's menu, as Steam shows them.

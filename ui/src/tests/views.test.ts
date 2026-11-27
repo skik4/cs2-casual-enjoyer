@@ -1,67 +1,51 @@
 import { describe, expect, it } from "vitest";
 
 import { savedPlaceholder, statusLine } from "../views/account";
-import { joinName } from "../views/bars";
 import { filterRows, tabCount } from "../views/lists";
 import { emptyText, serverTitle, statusText } from "../views/maps";
 import { notificationText, privacyWarning } from "../views/notifications";
-import { joinButtonLook, statusLabel } from "../views/rows";
+import { buttonLook, matchOver, rowLook, sameServer } from "../views/rows";
+import { joinName } from "../views/state";
 import { friend, snapshot } from "./fixtures";
 
 const HOUR = 60 * 60 * 1000;
 
-describe("a row's label and button", () => {
-  // spec: 03 §11, 02 RW-5
-  it("show a running join first, with Cancel", () => {
-    const facts = { free: true, casual: true };
-    expect(statusLabel("connecting", facts)).toEqual({
-      kind: "busy",
-      text: "connecting…",
-    });
-    expect(statusLabel("waiting", facts).text).toBe("waiting for a slot");
-    expect(statusLabel("missing", facts)).toEqual({
-      kind: "missing",
-      text: "not in casual",
-    });
-    expect(statusLabel("joined", facts)).toEqual({
-      kind: "done",
-      text: "on the server",
-    });
-    for (const status of ["connecting", "waiting", "missing"] as const) {
-      expect(joinButtonLook(status, facts)).toEqual({
+describe("a row's one button", () => {
+  // spec: 03 §11, 04 §10.6, 02 §14
+  it("cancels while its join runs, with no word, whatever the row says", () => {
+    for (const status of ["waiting", "connecting", "missing"] as const) {
+      const look = rowLook(status, sameServer(), sameServer());
+      expect(look, status).toEqual({ button: "cancel", reason: null });
+      expect(buttonLook(look)).toEqual({
         text: "Cancel",
         className: "action-btn cancel-btn",
         disabled: false,
       });
     }
-    expect(joinButtonLook("joined", facts).disabled).toBe(true);
   });
 
-  // spec: 02 RW-7, 04 §10.5, 04 §10.6
-  it("block a row where the user is or whose match is over, and wait on a full one", () => {
-    expect(
-      joinButtonLook(null, { free: true, casual: true, here: true }).disabled
-    ).toBe(true);
-    expect(
-      joinButtonLook(null, { free: true, casual: true, over: true }).disabled
-    ).toBe(true);
-    expect(
-      statusLabel(null, { free: true, casual: true, over: true }).text
-    ).toBe("match over");
-    expect(joinButtonLook(null, { free: false, casual: true }).text).toBe(
-      "Wait for a slot"
-    );
-    expect(joinButtonLook(null, { free: false, casual: false })).toEqual({
+  // spec: 03 §11, 02 RW-7, 04 §10.5, 04 §10.6
+  it("is Join off with its reason once joined or where it cannot be joined, else Join", () => {
+    expect(rowLook("joined", null, sameServer())).toEqual({
+      button: "off",
+      reason: { text: "same server", here: true },
+    });
+    expect(rowLook(null, matchOver(), sameServer())).toEqual({
+      button: "off",
+      reason: { text: "match over", here: false },
+    });
+    expect(buttonLook(rowLook(null, matchOver(), sameServer()))).toEqual({
       text: "Join",
       className: "action-btn",
-      disabled: false,
+      disabled: true,
     });
-    expect(
-      statusLabel(null, { free: false, casual: false, idleText: "" }).kind
-    ).toBe("none");
+    expect(rowLook(null, null, sameServer())).toEqual({
+      button: "join",
+      reason: null,
+    });
+    expect(buttonLook(rowLook(null, null, sameServer())).disabled).toBe(false);
   });
 });
-
 describe("the account bar", () => {
   const account = snapshot().account;
   const now = 1_762_500_000_000;
@@ -179,7 +163,6 @@ describe("the Maps tab", () => {
       score: [3, 1] as [number, number],
       rounds: 4,
       over: false,
-      free: true,
       here: false,
       primePlayers: 0,
       check: null,

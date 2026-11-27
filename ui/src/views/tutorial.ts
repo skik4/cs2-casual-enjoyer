@@ -8,7 +8,7 @@ import { h, rich } from "../dom";
 import { t } from "../i18n";
 import type { Lists } from "./lists";
 
-/** A real public Steam profile, in casual on Dust II at 7 : 0 with a free slot (07 T5). */
+/** A real public Steam profile, in casual on Dust II at 7 : 0 (07 T5). */
 export const MOCK_FRIEND: FriendRow = {
   steamId: "76561197960287930",
   name: "Rabscuttle",
@@ -16,7 +16,6 @@ export const MOCK_FRIEND: FriendRow = {
     "https://avatars.steamstatic.com/c5d56249ee5d28a07db4ac9f7f60af961fab5426_full.jpg",
   placeholder: false,
   casual: true,
-  free: true,
   here: false,
   map: "Dust II",
   score: "7 : 0",
@@ -24,7 +23,7 @@ export const MOCK_FRIEND: FriendRow = {
   join: null,
 };
 
-/** The step 9 label's cycle, one state each (07 T5). Display only. */
+/** The step 9 row's cycle, one state each (07 T5). Display only. */
 export const CYCLE_MS = 1200;
 
 /** How long the copy's answer shows on the last step (07 T6). Display only. */
@@ -46,7 +45,9 @@ const TARGETS: (string | null)[] = [
   "#friend-filter-input",
   "#friends",
   "#friends .friend:first-child [data-action=join]",
-  "#friends .friend:first-child .status-label",
+  // Step 9: the row's second line, where its label was (07 §5); the row's status words
+  // went with the state block (03 §11)
+  "#friends .friend:first-child .game-line",
   null,
 ];
 
@@ -302,7 +303,7 @@ export class Tutorial {
     return selector ? document.querySelector(selector) : null;
   }
 
-  /** 07 T4: the target glows, except step 9's label. */
+  /** 07 T4: the target glows, except step 9's second line. */
   private highlight(): void {
     this.unhighlight();
     const target = this.target();
@@ -332,7 +333,7 @@ export class Tutorial {
     modal.style.top = `${String(spot.top)}px`;
   }
 
-  /** 07 T5: on step 9 the made-up row shows Cancel, its label cycling. */
+  /** 07 T5: on step 9 the made-up row cycles: Cancel, then Join off on the same server. */
   private startCycle(): void {
     const states: JoinStatus[] = ["waiting", "connecting", "joined"];
     let index = 0;

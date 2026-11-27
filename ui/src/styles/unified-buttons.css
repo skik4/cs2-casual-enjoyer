@@ -89,15 +89,13 @@
 }
 
 /* ===== SECONDARY ===== */
-/* Grey for waiting, cancelling and the rest, so blue means "join now" */
-.action-btn.wait-btn,
+/* Grey for cancelling and the rest, so blue means "join now" */
 .action-btn.cancel-btn,
 .tutorial-btn-secondary {
   background: var(--button);
   color: var(--button-text);
 }
 
-.action-btn.wait-btn:hover:not(:disabled),
 .action-btn.cancel-btn:hover:not(:disabled),
 .tutorial-btn-secondary:hover:not(:disabled) {
   background: var(--button-hover);

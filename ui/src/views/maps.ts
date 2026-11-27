@@ -1,11 +1,20 @@
 // The Maps tab (04 §10): the status line, Prime only, the pinned row, the map rows with
 // their servers, the sources and the key line. The list is rewritten only when what it
-// shows changed, so rows stay steady under the mouse (04 §10.7).
+// shows changed, so rows stay steady under the mouse (04 §10.7). Each row has one long
+// button, as a friend's row has (04 §10.6, rows.ts).
 
 import type { MapRow, MapsView, ServerRow, Shell, Snapshot } from "../contract";
 import { byId, h, show } from "../dom";
 import { formatCount, t, tPlural } from "../i18n";
-import { isRunning, joinButtonLook, statusLabel, type SlotFacts } from "./rows";
+import {
+  buttonLook,
+  currentMap,
+  currentServer,
+  matchOver,
+  rowLook,
+  secondLine,
+  type RowLook,
+} from "./rows";
 
 /** The window for the confirming second click of a clear (04 §10.3, `CLEAR_CONFIRM_MS`). */
 export const CLEAR_CONFIRM_MS = 3000;
@@ -46,25 +55,40 @@ export function serverTitle(server: ServerRow): string {
   return t("mapFinder.noScore");
 }
 
-function label(status: MapRow["join"], facts: SlotFacts): HTMLElement {
-  const look = statusLabel(status, facts);
-  return h("span", { class: `status-label status-${look.kind}` }, look.text);
+/** A map row's look (04 §10.4): Join off on the map the user plays, "текущая карта". */
+export function mapLook(map: MapRow): RowLook {
+  return rowLook(map.join, map.here ? currentMap() : null, currentMap());
 }
 
-function joinButton(
-  status: MapRow["join"],
-  facts: SlotFacts,
-  data: Record<string, string>
-): HTMLElement {
-  const look = joinButtonLook(status, facts);
+/**
+ * A server row's look (04 §10.5): Join off on a finished match, "матч завершён", and on
+ * the user's own server, "текущий сервер". A finished match says so first, as 0.9.7's
+ * label did: the server is about to load another map.
+ */
+export function serverLook(server: ServerRow): RowLook {
+  const blocked = server.over
+    ? matchOver()
+    : server.here
+      ? currentServer()
+      : null;
+  return rowLook(server.join, blocked, currentServer());
+}
+
+function joinButton(look: RowLook, data: Record<string, string>): HTMLElement {
+  const drawn = buttonLook(look);
   const props: Record<string, string | boolean> = {
-    class: look.className,
-    disabled: look.disabled,
-    "data-running": isRunning(status) ? "1" : "0",
+    class: drawn.className,
+    disabled: drawn.disabled,
+    "data-running": look.button === "cancel" ? "1" : "0",
   };
   for (const [name, value] of Object.entries(data))
     props[`data-${name}`] = value;
-  return h("button", props, look.text);
+  return h("button", props, drawn.text);
+}
+
+/** A row's class: a row whose Join is off has its name in the secondary grey. */
+function rowClass(base: string, look: RowLook): string {
+  return look.button === "off" ? `${base} off` : base;
 }
 
 function primeTag(server: ServerRow): HTMLElement | null {
@@ -163,20 +187,22 @@ export class MapsTab {
     this.drawKey(view);
   }
 
+  /**
+   * The pinned row (04 §12.2), until the lobby replaces it (design/plan.md, stage 8): its
+   * one button as the map rows' own, off with "текущая карта" while the user plays a
+   * pinned map.
+   */
   private pinnedRow(view: MapsView): HTMLElement {
     const pinned = view.pinned;
     if (!pinned) return h("div");
-    const facts: SlotFacts = {
-      free: pinned.free > 0,
-      casual: true,
-      here: pinned.here,
-    };
-    if (pinned.here) facts.idleText = t("join.onPinnedMap");
-    else if (pinned.free > 1)
-      facts.idleText = t("mapFinder.freeServers", { count: pinned.free });
+    const look = rowLook(
+      pinned.join,
+      pinned.here ? currentMap() : null,
+      currentMap()
+    );
     return h(
       "div",
-      { class: "friend pinned-row" },
+      { class: rowClass("friend pinned-row", look) },
       h(
         "div",
         { class: "friend-info" },
@@ -184,8 +210,10 @@ export class MapsTab {
         h(
           "span",
           { class: "game-line" },
-          h("span", { class: "game-where" }, pinned.label),
-          label(pinned.join, facts)
+          ...secondLine(
+            [h("span", { class: "game-where" }, pinned.label)],
+            look.reason
+          )
         )
       ),
       h(
@@ -193,20 +221,13 @@ export class MapsTab {
         { class: "link-btn unpin-all-btn", "data-unpin-all": "1" },
         t("mapFinder.unpinAll")
       ),
-      joinButton(pinned.join, facts, { kind: "pinned", id: "maps-pinned" })
+      joinButton(look, { kind: "pinned", id: "maps-pinned" })
     );
   }
 
   private mapCard(map: MapRow, primeOnly: boolean): HTMLElement {
     const open = this.expanded.has(map.map);
-    const facts: SlotFacts = {
-      free: map.free > 0,
-      casual: true,
-      here: map.here,
-    };
-    if (map.here) facts.idleText = t("join.onThisMap");
-    else if (map.free > 0 && map.servers > 1)
-      facts.idleText = t("mapFinder.freeServers", { count: map.free });
+    const look = mapLook(map);
     const tag =
       !primeOnly && map.primeServers > 0
         ? h(
@@ -235,7 +256,10 @@ export class MapsTab {
       { class: `map-card${open ? " expanded" : ""}`, "data-map": map.map },
       h(
         "div",
-        { class: "friend map-row", "data-toggle-map": map.map },
+        {
+          class: rowClass("friend map-row", look),
+          "data-toggle-map": map.map,
+        },
         h("span", { class: "map-expander", "aria-hidden": "true" }),
         h(
           "div",
@@ -244,17 +268,21 @@ export class MapsTab {
           h(
             "span",
             { class: "game-line" },
-            h(
-              "span",
-              { class: "game-where" },
-              tPlural("mapFinder.servers", map.servers)
-            ),
-            tag,
-            label(map.join, facts)
+            ...secondLine(
+              [
+                h(
+                  "span",
+                  { class: "game-where" },
+                  tPlural("mapFinder.servers", map.servers)
+                ),
+                ...(tag ? [tag] : []),
+              ],
+              look.reason
+            )
           )
         ),
         keep,
-        joinButton(map.join, facts, {
+        joinButton(look, {
           kind: "map",
           id: `map-${map.map}`,
           map: map.map,
@@ -271,15 +299,11 @@ export class MapsTab {
   }
 
   private serverRow(map: MapRow, server: ServerRow): HTMLElement {
-    const facts: SlotFacts = {
-      free: server.free,
-      casual: true,
-      here: server.here,
-      over: server.over,
-    };
+    const look = serverLook(server);
+    const tag = primeTag(server);
     return h(
       "div",
-      { class: "friend server-row" },
+      { class: rowClass("friend server-row", look) },
       h(
         "div",
         { class: "friend-info" },
@@ -287,11 +311,10 @@ export class MapsTab {
         h(
           "span",
           { class: "game-line" },
-          primeTag(server),
-          label(server.join, facts)
+          ...secondLine(tag ? [tag] : [], look.reason)
         )
       ),
-      joinButton(server.join, facts, {
+      joinButton(look, {
         kind: "server",
         id: `srv-${server.server}`,
         server: server.server,

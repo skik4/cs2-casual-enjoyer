@@ -1,95 +1,9 @@
-// The join bar (03 §11; owner's decision of 2026-11-07: every join on its own line, each
-// with its Cancel), the footer's GSI indicator (05 §6), and the launch overlay (03 §3).
+// The footer's GSI indicator (05 §6) and the launch overlay (03 §3). The join bar became
+// the state block (state.ts).
 
-import type {
-  GsiIndicator,
-  JoinView,
-  LaunchView,
-  Shell,
-  Snapshot,
-} from "../contract";
+import type { GsiIndicator, LaunchView, Shell } from "../contract";
 import { byId, h, setText, show } from "../dom";
 import { t } from "../i18n";
-
-/** The name of a join (03 §11): its own, the friend's row, the map, else its id. */
-export function joinName(join: JoinView, snapshot: Snapshot): string {
-  if (join.name) return join.name;
-  if (join.kind === "friend") {
-    const row = snapshot.friends.find((r) => r.steamId === join.target);
-    if (row) return row.name;
-  }
-  if (join.kind === "pinned" && snapshot.maps.pinned)
-    return snapshot.maps.pinned.label;
-  return join.target ?? join.id;
-}
-
-export class JoinBar {
-  private readonly bar = byId("join-bar");
-  private readonly lines = new Map<string, HTMLElement>();
-
-  constructor(private readonly shell: Shell) {
-    this.bar.addEventListener("click", (event) => {
-      const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
-        "button[data-id]"
-      );
-      const id = button?.dataset.id;
-      if (id) this.shell.send({ type: "cancel", id });
-    });
-  }
-
-  /**
-   * Draws every join's line. A line stays while its join runs and only its texts change, so
-   * its spinner turns on instead of starting over with each snapshot.
-   */
-  update(snapshot: Snapshot): void {
-    const lines = snapshot.joins.map((join) => {
-      const line = this.lines.get(join.id) ?? this.line(join.id);
-      line.dataset.status = join.status;
-      setText(
-        line.querySelector(".join-bar-title"),
-        t("joinBar.title", { name: joinName(join, snapshot) })
-      );
-      setText(
-        line.querySelector(".join-bar-detail"),
-        t(`joinBar.${join.status}`)
-      );
-      const cancel = line.querySelector<HTMLButtonElement>("button[data-id]");
-      if (cancel) {
-        setText(cancel, t("common.cancel"));
-        show(cancel, join.status !== "joined");
-      }
-      return line;
-    });
-    for (const id of this.lines.keys()) {
-      if (!snapshot.joins.some((join) => join.id === id)) this.lines.delete(id);
-    }
-    const drawn = [...this.bar.children];
-    if (
-      drawn.length !== lines.length ||
-      drawn.some((line, index) => line !== lines[index])
-    ) {
-      this.bar.replaceChildren(...lines);
-    }
-    show(this.bar, lines.length > 0);
-  }
-
-  private line(id: string): HTMLElement {
-    const line = h(
-      "div",
-      { class: "join-bar" },
-      h("span", { class: "join-bar-spinner", "aria-hidden": "true" }),
-      h(
-        "div",
-        { class: "join-bar-text" },
-        h("span", { class: "join-bar-title" }),
-        h("span", { class: "join-bar-detail" })
-      ),
-      h("button", { class: "action-btn cancel-btn", "data-id": id })
-    );
-    this.lines.set(id, line);
-    return line;
-  }
-}
 
 const GSI_TITLES: Record<GsiIndicator, string> = {
   active: "gsi.active",

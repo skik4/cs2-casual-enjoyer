@@ -301,6 +301,8 @@ The user sees the "Friends" tab with a count, a nickname filter beside the tabs,
 
 A row holds the avatar, the name, a game line (where the friend plays, then a status label) and the join button; fake friends' rows add a remove button (`src/ui/friend-row-template.js:25-50`).
 
+**1.0, variant 1 (owner, 2026-11-26; design/components.md, "Friend row"):** the parts are the avatar, 34 px with no status frame; the name; the second line; one long button. The lobby's square joins them with the lobby (design/plan.md, stage 8). The second line is where the friend plays, then at most one word after a middle dot, the reason Join is off; there is no status label. A running join's status is in the state block ([03](03-joining.md), 11).
+
 Content:
 
 - **RW-1 Avatar:** Steam's full-size avatar, else the small or medium one; a placeholder shows a drawn silhouette (`src/ui/friends-renderer.js:198-199`, `src/ui/fake-friends-manager.js:7-11`). Pictures load only from the app itself, `data:` and Steam's avatar hosts (`*.steamstatic.com`, `steamcdn-a.akamaihd.net`) (`index.html:6-16`).
@@ -315,6 +317,7 @@ Slot facts of a friend row (`src/ui/friends-renderer.js:170-181`):
 - here: in casual, the user's server is known (UL-2) and equals the friend's server;
 - over: never set for friends (map rows use it);
 - note: `join.together` when here, nothing otherwise.
+- **1.0, variant 1:** the snapshot carries casual and here; free went with the Wait button, and the note with the labels. The table below is 0.9.7's.
 
 Label and button (`src/ui/join-status.js:80-129`). A running or just-finished join decides first:
 
@@ -329,16 +332,28 @@ Label and button (`src/ui/join-status.js:80-129`). A running or just-finished jo
 | none, free                       | `join.freeSlot` (hidden in friend rows, RW-6) | Join                                  |
 | none, in casual, not free        | `join.noSlot` (hidden in friend rows)         | `join.waitButton` ("Wait for a slot") |
 
+- **1.0, variant 1:** the row's look by state, as [03](03-joining.md) 11 has it for every row:
+
+  | Row                                                      | Button    | Second line ends with           |
+  | -------------------------------------------------------- | --------- | ------------------------------- |
+  | joinable                                                 | Join      | nothing                         |
+  | a join to this friend runs: waiting, connecting, missing | Cancel    | nothing                         |
+  | its join shows that it landed                            | Join, off | "same server" ("тот же сервер") |
+  | the user is on this friend's server                      | Join, off | "same server" ("тот же сервер") |
+
+  The lobby adds "сервер лобби" and a lobby member outside casual, with "вне casual" (stage 8).
+
 - **RW-5 Status between refreshes.** A row keeps its slot facts on its label and button, so a join status change, and the end of an attempt, redraws the row from them without waiting for a round; after an attempt the row shows its slot again (`src/ui/status-manager.js:17-40`, `src/ui/join-status.js:40-71`). Tests: `friend-rows.test.js` "a status update shows the join, then falls back to the row's slot", "after an attempt the row goes back to showing the user beside the friend".
-- **RW-6 Look.** Friend rows do not show the words for a free or a full slot: the avatar frame and the game line in Steam's in-game green say a slot is free, and the Wait button says the server is full; a note of its own, such as "вы вместе", stays (`css/status.css:54-58`). The avatar frame is green when free or joined, Steam's online blue while joining or when here, purple when missing (`css/friends.css:43-57`). Since commit `4d45e9c` (2026-11-03, the Steam look).
-- **RW-7 "вы вместе": show but block.** A friend on the user's own server is listed, labelled `join.together`, and cannot be joined; once the user leaves that server the friend is joinable again. The row follows the user's location at its next redraw (a round, the filter, a language switch). **Decision** 2026-11-03: show but block, not hide (`casual-map-finder-research.md`; commit `0d1bdd3`). Tests: `friend-rows.test.js` "is shown together with the user and cannot be joined", "can be joined again once the user leaves the server".
+- **RW-6 Look.** Friend rows do not show the words for a free or a full slot: the avatar frame and the game line in Steam's in-game green say a slot is free, and the Wait button says the server is full; a note of its own, such as "вы вместе", stays (`css/status.css:54-58`). The avatar frame is green when free or joined, Steam's online blue while joining or when here, purple when missing (`css/friends.css:43-57`). Since commit `4d45e9c` (2026-11-03, the Steam look). **1.0, variant 1:** RW-6 goes: no free-slot words, no Wait button and no frame colour. The row's one word, "same server", is in Steam's online blue, the rest of the line in the secondary grey and the map in plain text; a row with Join off has its name in the secondary grey. Status colours live only in the state block's steps. _Test_: `ui/src/tests/rows.test.ts` "never shows a free-slot word, a status word or Wait for a slot"; `ui/src/tests/style.test.ts` "turns nothing else a status colour: not the title, the names, the avatars or the rows".
+- **RW-7 "вы вместе": show but block.** A friend on the user's own server is listed, labelled `join.together`, and cannot be joined; once the user leaves that server the friend is joinable again. The row follows the user's location at its next redraw (a round, the filter, a language switch). **Decision** 2026-11-03: show but block, not hide (`casual-map-finder-research.md`; commit `0d1bdd3`). Tests: `friend-rows.test.js` "is shown together with the user and cannot be joined", "can be joined again once the user leaves the server". **1.0, variant 1:** Join is off, and the second line ends with "same server" ("тот же сервер"). _Test_: `ui/src/tests/rows.test.ts` "has one button: Join, Cancel while its join runs, Join off with the reason".
 - **RW-8 Updated in place.** Rows are matched by SteamID: rows of entries no longer listed go, new ones are created, the order follows the list, and only changed parts are touched. A refresh never touches the remove button, so a removal waiting for its second click survives it (`src/ui/friends-renderer.js:117-160`, `220-265`). Test: `friend-rows.test.js` "a refresh updates a row in place, keeping a remove waiting for its second click".
-- **RW-9 What "free" means.** Free is Steam showing the friend's `connect` link, the signal behind Steam's own Join Game. It lags the server: **measured** 2026-11-04, a link stayed at least 68 s on a full server through four refusals; on 2026-11-06 the labels were found right apart from that lag. The join spec owns how links are followed.
+- **RW-9 What "free" means.** Free is Steam showing the friend's `connect` link, the signal behind Steam's own Join Game. It lags the server: **measured** 2026-11-04, a link stayed at least 68 s on a full server through four refusals; on 2026-11-06 the labels were found right apart from that lag. The join spec owns how links are followed. **1.0, variant 1:** rows no longer say whether a slot is free; the join still follows the links ([03](03-joining.md)).
 
 ## 14. Join and Cancel on a row
 
 - **JC-1** One click handler per list (Friends, Fake Friends) serves every row, whatever drew it; redraws add no handlers (`src/ui/friends-view.js:43-87`). Test: `friends-view-clicks.test.js` "one listener serves the rows however many refreshes render them".
 - **JC-2** The button of a row whose attempt runs (Cancel) cancels that attempt and starts nothing. Otherwise (Join, Wait for a slot) it first lets go of any kept map, then starts a join for that SteamID (`src/ui/friends-view.js:79-85`, `src/ui/fake-friends-view.js:87-96`). Tests: "Join on a row lets go of the kept map, then starts the join", "Cancel on a row cancels its attempt and starts nothing", "the Fake Friends tab joins and cancels the same way".
+  - **1.0, variant 1 (design/components.md, "Friend row"):** a row has Join or Cancel. "Wait for a slot" goes: Join waits for a slot by itself, as "Wait for a slot" did, since both started the same join. A row whose attempt runs shows Cancel in place of Join, with no status word. A row whose attempt has joined shows Join off with "same server" ("тот же сервер") while the JOINED display lasts. _Test_: `ui/src/tests/rows.test.ts` "is updated in place: the same row and button as its join starts, runs and lands".
 - **JC-3 Tutorial.** On the tutorial's join step a click in the Friends tab moves the tutorial on and joins nothing; on its friends-list, connection and done steps a click does nothing (`src/ui/friends-view.js:54-77`). Tests: "on the tutorial's join step a click moves it on and joins nothing", "on tutorial step index %i a click does nothing".
 - What a started join does belongs to the join spec.
 

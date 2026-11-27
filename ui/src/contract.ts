@@ -35,7 +35,6 @@ export interface FriendRow {
   avatar: string | null;
   placeholder: boolean;
   casual: boolean;
-  free: boolean;
   here: boolean;
   map: string | null;
   score: string | null;
@@ -46,6 +45,7 @@ export interface FriendRow {
 export interface JoinView {
   id: string;
   kind: "friend" | "map" | "server" | "pinned";
+  /** The friend's id, the map's code or the server's id; none for the pinned maps. */
   target: string | null;
   name: string | null;
   status: JoinStatus;
@@ -73,7 +73,6 @@ export interface ServerRow {
   score: [number, number] | null;
   rounds: number | null;
   over: boolean;
-  free: boolean;
   here: boolean;
   primePlayers: number;
   check: { verdict: string; reason: string | null } | null;
@@ -84,7 +83,6 @@ export interface MapRow {
   map: string;
   label: string;
   servers: number;
-  free: number;
   primeServers: number;
   here: boolean;
   pinned: boolean;
@@ -94,7 +92,6 @@ export interface MapRow {
 
 export interface PinnedRow {
   label: string;
-  free: number;
   here: boolean;
   join: JoinStatus | null;
 }

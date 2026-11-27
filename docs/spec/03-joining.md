@@ -584,6 +584,7 @@ Owner's decision, 2026-11-06; shipped in 0.9.4 (`34c9062`):
 - While the token offered was used, sent or skipped, the attempt shows CONNECTING.
 - Once `JOIN_LOAD_WINDOW_MS` (15 s) have passed since then with no map loaded, it shows WAITING: "waiting for a slot" on the row, "The server is full: joining as soon as a slot opens" on the bar.
 - Only the label depends on this window. The next connect still waits for a new token (owner's rule, 2026-11-06).
+- **1.0, variant 1:** the row shows Cancel and no word; the state block shows the status on its steps and in its sentence (section 11).
 - A token used by another attempt counts from that attempt's use.
 
 **Tests**
@@ -639,7 +640,7 @@ Owner's decision, 2026-11-06; shipped in 0.9.4 (`34c9062`):
 
 ## 8. Cancelling
 
-**What the user can do.** Cancel on the attempt's row (Friends, Fake Friends, a map, a server, the pinned row) or in the join bar.
+**What the user can do.** Cancel on the attempt's row (Friends, Fake Friends, a map, a server, the pinned row) or in the join bar. **1.0, variant 1:** or in the state block, for the join it shows (section 11).
 
 **Rules** (`cancelJoin`, `src/game/join-manager.js:757-772`)
 
@@ -705,9 +706,62 @@ Owner's decision, 2026-11-06; shipped in 0.9.4 (`34c9062`):
 - The first attempt to see the user joined cancels all others with `other-joined` (competitive: "joining one friend cancels the other attempts"). The fixture's "three servers at once" recording has three server attempts, one connect, and two `other-joined` ends.
 - A protected match, or CS2 closing, ends each attempt on its own next snapshot.
 - A second start for a join id that is running, or in its JOINED display, is ignored (section 2).
-- The join bar shows one attempt, the first running one (section 11).
+- The join bar shows one attempt, the first running one (section 11). **1.0, variant 1:** the state block shows the one started last, and every running row keeps its own Cancel (section 11; owner, 2026-11-27).
 
 ## 11. The join bar and the status labels
+
+**1.0, variant 1 (owner, 2026-11-26 and 11-27; design/README.md, design/components.md "State block", "Steps" and "Friend row"):** the join bar becomes the state block, and the rows lose their status labels. 0.9.7's bar and labels, after this part, stay as history.
+
+### 1.0, variant 1: the state block
+
+- What the app does now, under the title bar and a notice, above the tabs. Until the lobby exists (design/plan.md, stage 8), it shows a join only: while one runs or shows that it joined. Otherwise it is hidden.
+- It is a polite live region with role `status` (07 L7). Its parts stay while it shows, and only their texts and classes change.
+- Its parts:
+  - the capital line "Joining" ("Подключение");
+  - the title: the target's name, as for 0.9.7's bar below;
+  - one sentence by status;
+  - the three steps "Waiting", "Connecting", "On the server" ("Ожидание", "Подключение", "На сервере"), the same as the lobby's;
+  - Cancel at the right, and none once joined. It cancels the join shown.
+- Status to step and sentence (texts of design/texts.md, "State block: a join"):
+
+  | Status                                      | Current step  | Its line | Sentence (English / Russian)                                                                                                                                                                                                                                              |
+  | ------------------------------------------- | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | waiting                                     | Waiting       | red      | "Waiting for a free slot on the server: {map}, {score}." / "Ожидание свободного места на сервере: {map}, {score}." A map or the pinned maps: "Waiting for a free slot on any of {count} {map} servers." / "Ожидание свободного места на любом из {count} серверов {map}." |
+  | missing, a friend                           | Waiting       | red      | "{name} is not in casual now. The attempt ends if there is no return within a minute." / "{name} сейчас не в casual. Если возвращения не будет в течение минуты, попытка закончится."                                                                                     |
+  | missing, a map, a server or the pinned maps | Waiting       | red      | "No server to join now. The attempt ends if none opens within a minute." / "Сервера для подключения сейчас нет. Если он не появится в течение минуты, попытка закончится." This text is not the design's, which words "missing" for a friend only.                        |
+  | connecting                                  | Connecting    | yellow   | "Connecting to the server: {map}, {score}." / "Подключение к серверу: {map}, {score}."                                                                                                                                                                                    |
+  | joined                                      | On the server | green    | "On the server: {map}, {score}." / "На сервере: {map}, {score}."                                                                                                                                                                                                          |
+  - "Missing" differs from "waiting" only in the sentence.
+  - "{map}, {score}" is where the target's server is: the friend's map and score, or the server row's. For a map or the pinned maps it is the user's own server once the join has landed there, and the join's name before: until then the user's own server is the one being left. Without a known score it is the map alone, and without a map the join's name.
+  - {count} is how many servers the map's row lists, or the pinned maps' rows. With none listed, the sentence of a server join is used, with the map's name.
+
+- The steps:
+  - the steps before the current one are done: a grey track and a grey name;
+  - the steps after it are not reached: the hair track and the placeholder grey;
+  - the current step's track takes its colour, and its name is plain text.
+  - Nothing else turns a colour: not the title, the names or the rows (07 V7).
+- Several joins (10): the block shows the one started last, and every running row keeps its own Cancel (owner, 2026-11-27, answering the design's open question). The core lists the joins in the order they started; a new start for an id whose attempt was cancelled comes last, though the engine keeps it in the old one's place (`core/src/app/snapshot.rs`).
+- A join that landed shows as long as its JOINED display lasts (`JOIN_SUCCESS_DISPLAY_MS`, 1.5 s, section 4.3). Then the core drops it, and the block goes.
+- _Test_: `ui/src/tests/state.test.ts` "draws every status of a join: its step, the line's colour, the sentence and Cancel", "says the same in Russian, as the design words it", "shows the join started last; its Cancel cancels that one, and every running row keeps its own", "is a live status region, hidden with no join, that keeps its elements and goes after the joined display", "names a map or server join and its place from their rows, and says when there is nothing to join"; `ui/src/tests/style.test.ts` "draws the steps' tracks: not reached on hair, done grey, the current one red, yellow or green"; `core/src/app/tests.rs` "the_joins_come_in_the_order_they_started_a_start_after_a_cancel_last".
+
+### 1.0, variant 1: one button on a row
+
+- Friend, map, server and pinned rows have one long button each:
+
+  | Row                                                   | Button              | Second line ends with                                                        |
+  | ----------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------- |
+  | joinable                                              | Join (Steam's blue) | nothing                                                                      |
+  | a join to this row runs: waiting, connecting, missing | Cancel (grey)       | nothing: no status word                                                      |
+  | its join shows that it landed (the JOINED display)    | Join, off           | the user's place: "same server" on a friend, "current server", "current map" |
+  | the user is on this friend's server (02 RW-7)         | Join, off           | "same server" ("тот же сервер")                                              |
+  | the map the user plays ([04](04-maps.md) 10.4)        | Join, off           | "current map" ("текущая карта")                                              |
+  | the user's own server ([04](04-maps.md) 10.5)         | Join, off           | "current server" ("текущий сервер")                                          |
+  | a finished match ([04](04-maps.md) 10.5)              | Join, off           | "match over" ("матч завершён")                                               |
+
+- The reason is the second line's last word, after a middle dot. The user's own place is in Steam's online blue, a finished match in the line's grey. A row with Join off has its name in the secondary grey.
+- "Wait for a slot" goes. Join waits for a slot by itself, as "Wait for a slot" already did: both started the same join.
+- The free-slot words ("free slot", "no free slot", "{count} with a free slot"), the status words, the avatar frame and the label colours of 07 V7 go. The snapshot no longer carries a row's free slot.
+- _Test_: `ui/src/tests/rows.test.ts`; `ui/src/tests/views.test.ts` "cancels while its join runs, with no word, whatever the row says", "is Join off with its reason once joined or where it cannot be joined, else Join"; `ui/src/tests/style.test.ts` "turns nothing else a status colour: not the title, the names, the avatars or the rows".
 
 ### The join bar
 
@@ -715,7 +769,7 @@ Owner's decision, 2026-11-06; shipped in 0.9.4 (`34c9062`):
 
 - One line above the tabs about a running attempt, whatever tab it started from, with a Cancel of its own. It is a polite live region with role `status`.
 - It shows the first running attempt, in the order the join ids were first used. With none running it shows the first one in its JOINED display, and otherwise it is hidden.
-  - **Decision (owner, 2026-11-07), 1.0:** the bar lists every running attempt and every one in its JOINED display, one line each, in the order they started, each with its own Cancel.
+  - **Decision (owner, 2026-11-07), 1.0:** the bar lists every running attempt and every one in its JOINED display, one line each, in the order they started, each with its own Cancel. **1.0, variant 1:** replaced by the state block, which shows the one started last (above).
 - Title "Joining {name}" ("Подключаемся: {name}"). The name, in order of preference:
   - the attempt's own name: the friend's Steam name, or the label of a map, server or pinned attempt;
   - the name on the friend's row;
@@ -909,9 +963,9 @@ From `CHANGELOG.md`, for tracing when a behaviour came in:
 - **The 400 ms pause after a connect has no measurement.** With the token rule nothing can be resent, so the extra 200 ms only delays the next look.
 - **`JOIN_GSI_CONFIRM_MS` has no measurement either.** Its 15 s equals `JOIN_LOAD_WINDOW_MS` and GSI's freshness window, perhaps by chance.
 - **Friend-only texts on other targets.**
-  - For a map, server or pinned attempt, missing means no known player left, yet the bar says "Left casual: waiting a minute for a return".
+  - For a map, server or pinned attempt, missing means no known player left, yet the bar says "Left casual: waiting a minute for a return". **1.0, variant 1:** the state block names the target, and says "No server to join now" for these (section 11).
   - The launch overlay speaks of "joining your friend's game" for map joins too.
-- **The bar shows one attempt even when several run**, and its Cancel reaches only that one. Its choice depends on the order ids were first used, since cancelled states keep their place. **1.0:** every attempt has its own line and Cancel (section 11).
+- **The bar shows one attempt even when several run**, and its Cancel reaches only that one. Its choice depends on the order ids were first used, since cancelled states keep their place. **1.0:** every attempt has its own line and Cancel (section 11). **1.0, variant 1:** the state block shows the one started last, in the order the core lists them by start, and every running row keeps its own Cancel.
 - **The opener's answer is ignored.** A URL the host refuses, or that fails to open, is still journaled as a connect, and its token is marked used. The host answers "allowed" before the OS has opened anything.
 - **A rejected credential keeps polling.** The loop does not consult the rejected-credential state that other pollers honour (`src/steam/credential-state.js`). An expired token costs a failed request every few hundred milliseconds, for a minute, per attempt. **1.0:** a turned-down credential ends its attempts at once (section 9).
 - **Checks skipped during an outage.** While Steam fails, the CS2-closed and protected-match checks do not run. Nothing is sent, but an attempt outlives a closed CS2 until Steam answers or the budget ends, though the log needs no Steam.

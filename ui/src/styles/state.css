@@ -1,0 +1,95 @@
+/* The state block (design/components.md, "State block" and "Steps"): what
+   the app does now, on the window's ground with no box. At the left the
+   capital line, the title and one sentence; at the right the block's
+   button; under both, the three steps */
+
+.state-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.state-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.state-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.state-cap {
+  font-size: 11.5px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+/* The target's name: plain text, never a status colour */
+.state-title {
+  font-size: 24px;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.2px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.state-sentence {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.state-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  flex: none;
+}
+
+/* Three equal steps, each a 2 high track over its name. Not reached: the
+   hair track and the placeholder grey; done: grey; the current step's track
+   in its state's colour, its name in plain text. Only the steps carry a
+   status colour */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.step {
+  padding-top: 8px;
+  border-top: 2px solid var(--hair);
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.step.step-done {
+  border-top-color: var(--text-2);
+  color: var(--text-2);
+}
+
+/* Waiting, and a target out of casual */
+.step.step-red {
+  border-top-color: var(--red);
+  color: var(--text);
+}
+
+/* Connecting */
+.step.step-yellow {
+  border-top-color: var(--yellow);
+  color: var(--text);
+}
+
+/* On the server */
+.step.step-green {
+  border-top-color: var(--green);
+  color: var(--text);
+}

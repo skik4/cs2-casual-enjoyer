@@ -69,6 +69,35 @@
         <div class="container">
           <div id="notifications"></div>
 
+          <!-- The state block (03 §11): what the app does now. A live status region (07 L7);
+               until the lobby exists it shows a join only, and is hidden otherwise. -->
+          <div
+            id="state-block"
+            class="state-block hidden"
+            role="status"
+            aria-live="polite"
+          >
+            <div class="state-top">
+              <div class="state-text">
+                <span class="state-cap"></span>
+                <span class="state-title"></span>
+                <span class="state-sentence"></span>
+              </div>
+              <div class="state-side">
+                <button
+                  type="button"
+                  class="action-btn cancel-btn"
+                  data-action="cancel"
+                ></button>
+              </div>
+            </div>
+            <div class="steps">
+              <span class="step"></span>
+              <span class="step"></span>
+              <span class="step"></span>
+            </div>
+          </div>
+
           <div id="account-bar" class="account-bar hidden">
             <span
               id="account-avatar"
@@ -199,13 +228,6 @@
               </button>
             </div>
           </div>
-
-          <div
-            id="join-bar"
-            class="join-bar-list hidden"
-            role="status"
-            aria-live="polite"
-          ></div>
 
           <div class="view-tabs" id="view-tabs" role="tablist">
             <button

@@ -225,7 +225,7 @@ describe("the PR #16 checklist", () => {
   });
 
   // spec: 03 §11, 03 §8
-  it("1. Cancel from the join bar ends the attempt and repaints its row", async () => {
+  it("1. Cancel from the state block ends the attempt and repaints its row", async () => {
     app = await launch({
       accounts: { [USER]: user(true), [FRIEND]: friendInCasual },
       friends: [FRIEND],
@@ -233,17 +233,17 @@ describe("the PR #16 checklist", () => {
     await signIn(app);
     await app.session.click("#friends .friend [data-action=join]");
     await waitFor(
-      async () => (await app.session.count("#join-bar .join-bar")) === 1,
-      "the join in the bar"
+      () => app.session.shown("#state-block"),
+      "the join in the state block"
     );
     assert.equal(
       await app.session.text("#friends .friend [data-action=join]"),
       "Cancel"
     );
-    await app.session.click("#join-bar button[data-id]");
+    await app.session.click("#state-block button[data-action=cancel]");
     await waitFor(
-      async () => !(await app.session.shown("#join-bar")),
-      "the bar gone"
+      async () => !(await app.session.shown("#state-block")),
+      "the block gone"
     );
     assert.equal(
       await app.session.text("#friends .friend [data-action=join]"),
@@ -269,7 +269,7 @@ describe("the PR #16 checklist", () => {
       async () => (await app.session.count(".cs2-launch-content")) === 0,
       "the overlay gone"
     );
-    assert.equal(await app.session.shown("#join-bar"), false, "no join");
+    assert.equal(await app.session.shown("#state-block"), false, "no join");
 
     await app.session.click("#friends .friend [data-action=join]");
     await waitFor(
@@ -296,10 +296,7 @@ describe("the PR #16 checklist", () => {
       async () => (await app.session.count(".cs2-launch-content")) === 0,
       "the overlay gone at the menu"
     );
-    await waitFor(
-      async () => (await app.session.count("#join-bar .join-bar")) === 1,
-      "the join started"
-    );
+    await waitFor(() => app.session.shown("#state-block"), "the join started");
   });
 
   // spec: 07 T7, 07 T8, 07 T5

@@ -1,6 +1,6 @@
-//! The Friends tab's rows (02 §12 to §14): who is listed, and the slot facts each row draws
-//! its label and button from. The page orders the rows by name and filters them (02 FL-2,
-//! FL-4), and maps the facts to labels and buttons (02 RW table).
+//! The Friends tab's rows (02 §12 to §14): who is listed, and the facts each row draws its
+//! second line and button from. The page orders the rows by name and filters them (02 FL-2,
+//! FL-4), and maps the facts to the button and its reason (02 RW table).
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -18,7 +18,7 @@ use crate::steam_id::SteamId64;
 #[serde(rename_all = "camelCase")]
 #[allow(
     clippy::struct_excessive_bools,
-    reason = "each flag is one slot fact of 02 §13, read on its own"
+    reason = "each flag is one fact of 02 §13, read on its own"
 )]
 pub struct FriendRow {
     /// The account id, as text.
@@ -31,8 +31,6 @@ pub struct FriendRow {
     pub placeholder: bool,
     /// In casual (02, Terms).
     pub casual: bool,
-    /// A free slot: in casual with a checked connect (02, Terms).
-    pub free: bool,
     /// On the user's own server: shown, but not joinable (02 RW-7).
     pub here: bool,
     /// The map's name, in casual with a map (02 RW-3).
@@ -136,7 +134,6 @@ impl Roster {
                     None => placeholder(*id, joins.view(&join).and_then(|view| view.name), joins),
                 };
                 kept.casual = false;
-                kept.free = false;
                 kept.here = false;
                 Some(kept)
             })
@@ -144,7 +141,7 @@ impl Roster {
     }
 }
 
-/// A row from Steam's answer (02 RW-1 to RW-3, §13 slot facts).
+/// A row from Steam's answer (02 RW-1 to RW-3, §13's facts).
 fn row(id: SteamId64, account: Option<&Account>, location: &Location, joins: &Joins) -> FriendRow {
     let Some(account) = account else {
         return placeholder(id, None, joins);
@@ -163,7 +160,6 @@ fn row(id: SteamId64, account: Option<&Account>, location: &Location, joins: &Jo
         avatar: account.avatar.map(|avatar| avatar.url(AvatarSize::Full)),
         placeholder: false,
         casual,
-        free: casual && presence.connect.is_some(),
         here,
         map: presence.map.as_deref().filter(|_| in_map).map(map_label),
         score: presence.score.as_deref().filter(|_| in_map).map(|score| {
@@ -189,7 +185,6 @@ fn placeholder(id: SteamId64, name: Option<String>, joins: &Joins) -> FriendRow 
         avatar: None,
         placeholder: true,
         casual: false,
-        free: false,
         here: false,
         map: None,
         score: None,

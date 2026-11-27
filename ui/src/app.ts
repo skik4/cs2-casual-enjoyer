@@ -11,10 +11,11 @@ import {
   t,
 } from "./i18n";
 import { AccountPanel } from "./views/account";
-import { GsiStatus, JoinBar, LaunchOverlay } from "./views/bars";
+import { GsiStatus, LaunchOverlay } from "./views/bars";
 import { Lists } from "./views/lists";
 import { MapsTab } from "./views/maps";
 import { Notifications } from "./views/notifications";
+import { StateBlock } from "./views/state";
 import { Tutorial } from "./views/tutorial";
 import { UpdateNotice } from "./views/update";
 
@@ -60,7 +61,7 @@ export class App {
   readonly maps: MapsTab;
   readonly tutorial: Tutorial;
   private readonly updates: UpdateNotice;
-  private readonly joinBar: JoinBar;
+  private readonly state: StateBlock;
   private readonly gsi: GsiStatus;
   private readonly launch: LaunchOverlay;
 
@@ -71,7 +72,7 @@ export class App {
     });
     this.lists = new Lists(shell);
     this.maps = new MapsTab(shell);
-    this.joinBar = new JoinBar(shell);
+    this.state = new StateBlock(shell);
     this.gsi = new GsiStatus(shell);
     this.launch = new LaunchOverlay(shell);
     this.updates = new UpdateNotice(shell);
@@ -153,7 +154,7 @@ export class App {
     this.account.update(snapshot.account);
     this.lists.update(snapshot);
     this.maps.update(snapshot);
-    this.joinBar.update(snapshot);
+    this.state.update(snapshot);
     this.gsi.update(snapshot.gsi, snapshot.launchOfferBusy);
     this.launch.update(snapshot.launch);
     this.updates.update(snapshot.update);
@@ -168,7 +169,7 @@ export class App {
     this.maps.draw(true);
     this.gsi.draw();
     this.launch.draw();
-    if (this.snapshot) this.joinBar.update(this.snapshot);
+    this.state.draw();
     this.tutorial.redraw();
     this.updates.draw();
   }

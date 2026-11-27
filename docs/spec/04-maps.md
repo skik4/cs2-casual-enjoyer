@@ -931,6 +931,13 @@ Behaviour:
   - else "{count} with a free slot", when more than one server is listed and some joinable one has a free slot;
   - else "free slot" or "no free slot".
 - The button: Join; "Wait for a slot" when no joinable server shows a free slot; disabled while the user is on this map.
+- **1.0, variant 1 (design/components.md, "Map and server rows"):** the label goes, and the row has one long button:
+  - Join, which waits for a slot by itself; "Wait for a slot" goes;
+  - Cancel while the map's join runs, with no status word;
+  - Join off while the user plays this map, or while the map's join shows that it landed, with "current map" ("текущая карта") as the second line's last word, in Steam's online blue.
+  - The second line is "N servers" and the Prime tag. The words "{count} with a free slot", "free slot" and "no free slot" go, and so does the map row's count of free servers in the snapshot.
+  - The row's name is in the secondary grey while its Join is off.
+  - _Test_: `ui/src/tests/rows.test.ts` "have Join, Cancel while running, and Join off on the user's map and server and a finished match".
 - Map names: a fixed table of 13 maps (Dust II, Mirage, Inferno and the rest). Any other code is shown without its two-letter prefix, capitalised (`src/shared/map-labels.js:5-32`). Test: `map-labels.test.js:7` "mapLabel names known maps and tidies unknown ones".
 
 ### 10.5 Server rows
@@ -952,6 +959,16 @@ The label while no join runs:
 
 The button: disabled on the user's server and when the match is over; "Wait for a slot" without a free slot; Join otherwise.
 
+**1.0, variant 1 (design/components.md, "Map and server rows"):** the label goes, and the row has one long button:
+
+- Join, which waits for a slot by itself; "Wait for a slot" goes;
+- Cancel while the server's join runs, with no status word;
+- Join off with the reason as the second line's last word, after the Prime tag and a middle dot:
+  - a finished match: "match over" ("матч завершён"), in the line's grey. It comes first, as 0.9.7's label did: the server is about to load another map;
+  - the user's own server, or the server's join showing that it landed: "current server" ("текущий сервер"), in Steam's online blue.
+- The words "free slot" and "no free slot" go, and so does the server's free slot in the snapshot. The row's title is in the secondary grey while its Join is off.
+- _Test_: `ui/src/tests/rows.test.ts` "have Join, Cancel while running, and Join off on the user's map and server and a finished match", "say it in Russian, the pinned row too".
+
 ### 10.6 Labels and buttons
 
 A running attempt decides first (`src/ui/join-status.js:80-129`):
@@ -966,6 +983,15 @@ A running attempt decides first (`src/ui/join-status.js:80-129`):
 
 - Rows keep their slot facts (free, here, over, the idle text) on the label and the button, so a status update needs nothing but the status.
 - In 1.0 the UI gets these from the core's snapshot instead.
+- **1.0, variant 1:** the table above is 0.9.7's. Rows have one long button, as friend rows do, and no status label; [03](03-joining.md) 11 has the table for every row:
+
+  | Attempt status               | Button                 | Second line ends with           |
+  | ---------------------------- | ---------------------- | ------------------------------- |
+  | connecting, waiting, missing | Cancel                 | nothing                         |
+  | joined                       | Join, off              | "current map", "current server" |
+  | none                         | as 10.4, 10.5 and 12.2 | as there                        |
+
+  The status of a running join is in the state block ([03](03-joining.md) 11). A click on Join or Cancel works as before (11.1). _Test_: `ui/src/tests/rows.test.ts` "join and cancel through their one button"; `ui/src/tests/views.test.ts` "cancels while its join runs, with no word, whatever the row says".
 
 ### 10.7 Rendering
 
@@ -1077,6 +1103,7 @@ The pinned row stands above the map rows while maps are pinned (`src/ui/map-find
   - else "{count} with a free slot" when there is more than one;
   - else "free slot" or "no free slot".
 - The count adds up the free joinable servers of the pinned maps that are listed, with "Prime only" applied.
+- **1.0, variant 1, until the lobby replaces this row (design/plan.md, stage 8):** the label and the count go, and the row's button is a map row's (10.4, 10.6): Join, Cancel while the pinned-maps join runs, Join off with "current map" while the user plays a pinned map.
 
 The pinned-maps join (`src/game/map-keeper.js:101-113`):
 

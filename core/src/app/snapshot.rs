@@ -35,7 +35,7 @@ pub struct Snapshot {
     /// A round has answered with a friends list loaded, so an empty list says so (02 FL-6).
     pub friends_loaded: bool,
     /// Every running attempt and every one in its JOINED display, in the order they started
-    /// (03 §11; owner's decision of 2026-11-07).
+    /// (03 §10). The state block shows the last (03 §11; owner's answer of 2026-11-27).
     pub joins: Vec<JoinView>,
     /// The launch overlay (03 §3).
     pub launch: Option<LaunchView>,
@@ -122,7 +122,7 @@ pub struct Keyed {
     pub value: String,
 }
 
-/// One attempt in the join bar (03 §11).
+/// One attempt, as the state block shows it (03 §11).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct JoinView {
@@ -130,7 +130,8 @@ pub struct JoinView {
     pub id: String,
     /// `friend`, `map`, `server` or `pinned`.
     pub kind: &'static str,
-    /// The friend's id or the map's code, for the name's fallbacks.
+    /// The friend's id, the map's code or the server's id: the row the block reads the
+    /// name's fallbacks and the place from.
     pub target: Option<String>,
     /// The attempt's own name: the friend's Steam name, or the label.
     pub name: Option<String>,
@@ -357,16 +358,20 @@ impl App {
         }
     }
 
+    /// The attempts the window shows, in the order they started: a new start for an id
+    /// whose attempt was cancelled comes after the others, though the engine keeps it in
+    /// the old one's place.
     fn join_views(&self) -> Vec<JoinView> {
-        self.joins
-            .views()
+        let mut views = self.joins.views();
+        views.sort_by_key(|view| view.number);
+        views
             .into_iter()
             .filter_map(|view| {
                 let status = JoinStatus::of(view.status)?;
                 let (kind, target) = match &view.join {
                     JoinId::Friend(id) => ("friend", Some(id.to_string())),
                     JoinId::Map(map) => ("map", Some(map.clone())),
-                    JoinId::Server(_) => ("server", None),
+                    JoinId::Server(server) => ("server", Some(server.to_string())),
                     JoinId::PinnedMaps => ("pinned", None),
                 };
                 Some(JoinView {

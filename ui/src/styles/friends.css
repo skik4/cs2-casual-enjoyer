@@ -21,9 +21,8 @@
   margin-bottom: var(--row-gap);
 }
 
-/* The frame says what the row offers: green for a free slot, as Steam
-   paints a friend in game; blue while joining or where the user already is,
-   as Steam paints a friend online */
+/* The picture alone, with no frame: a row's state is in the state block
+   and its button, never in a colour of the row (03 §11) */
 .friend-avatar {
   width: 34px;
   height: 34px;
@@ -31,24 +30,6 @@
   border-radius: var(--radius-control);
   object-fit: cover;
   background: var(--button-off);
-  box-shadow: 0 0 0 2px var(--button);
-}
-
-.friend:has(.status-free, .status-done) .friend-avatar {
-  box-shadow: 0 0 0 2px var(--green);
-}
-
-.friend:has(.status-busy, .status-here) .friend-avatar {
-  box-shadow: 0 0 0 2px var(--online);
-}
-
-.friend:has(.status-missing) .friend-avatar {
-  box-shadow: 0 0 0 2px var(--yellow);
-}
-
-.friend:has(.status-free) .game-line,
-.friend:has(.status-free) .game-map {
-  color: var(--green);
 }
 
 .friend-info {
@@ -69,11 +50,17 @@
   text-overflow: ellipsis;
 }
 
-/* Where the friend plays and the status label */
+/* A row whose Join is off has its name in the secondary grey */
+.friend.off .personaname {
+  color: var(--text-2);
+}
+
+/* The second line: where the friend plays, or what a map or server row
+   shows, then at most one word after a middle dot: why Join is off */
 .game-line {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   font-size: 12.5px;
   color: var(--text-2);
@@ -82,11 +69,23 @@
 .game-where {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.row-dot,
+.row-reason {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* The user's own place, in Steam's online blue: same server, current
+   server, current map. Other reasons, as a finished match, stay grey */
+.row-reason.here {
+  color: var(--online);
 }
 
 .game-map {

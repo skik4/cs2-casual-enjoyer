@@ -72,37 +72,6 @@ describe("the page", () => {
     );
   });
 
-  // spec: 03 §11
-  it("lists every running join in the bar, each with its own Cancel", () => {
-    shell.push(
-      snapshot({
-        joins: [
-          {
-            id: ID,
-            kind: "friend",
-            target: ID,
-            name: "Gabe",
-            status: "waiting",
-          },
-          {
-            id: "map-de_dust2",
-            kind: "map",
-            target: "de_dust2",
-            name: "Dust II",
-            status: "connecting",
-          },
-        ],
-      })
-    );
-    const lines = document.querySelectorAll("#join-bar .join-bar");
-    expect(lines).toHaveLength(2);
-    expect(lines[1]?.querySelector(".join-bar-title")?.textContent).toBe(
-      "Joining Dust II"
-    );
-    click("#join-bar button[data-id='map-de_dust2']");
-    expect(shell.sent.at(-1)).toEqual({ type: "cancel", id: "map-de_dust2" });
-  });
-
   // spec: 02 AP-1, 02 §2
   it("forces the panel while the account cannot work, its token field empty", () => {
     const base = snapshot();
@@ -287,32 +256,6 @@ describe("the page", () => {
     expect(document.querySelector(".cs2-launch-content")).toBeNull();
   });
 
-  // spec: 03 §11
-  it("keeps each join's line through snapshots, so its spinner turns on", () => {
-    const join = {
-      id: ID,
-      kind: "friend" as const,
-      target: ID,
-      name: "Gabe",
-      status: "waiting" as const,
-    };
-    shell.push(snapshot({ joins: [join] }));
-    const line = document.querySelector("#join-bar .join-bar");
-    shell.push(snapshot({ joins: [{ ...join, status: "connecting" }] }));
-    expect(document.querySelector("#join-bar .join-bar")).toBe(line);
-    expect(line?.querySelector(".join-bar-detail")?.textContent).toBe(
-      "Connect sent, waiting for CS2"
-    );
-    shell.push(snapshot({ joins: [{ ...join, status: "joined" }] }));
-    expect(line?.querySelector("button")?.classList.contains("hidden")).toBe(
-      true
-    );
-    shell.push(snapshot());
-    expect(
-      document.getElementById("join-bar")?.classList.contains("hidden")
-    ).toBe(true);
-  });
-
   // spec: 03 §3
   it("shows the launch overlay the core asks for, and its buttons answer it", () => {
     shell.push(snapshot({ launch: { phase: "offer", forJoin: true } }));
@@ -338,7 +281,6 @@ describe("the page", () => {
       score: [3, 1] as [number, number],
       rounds: 4,
       over: false,
-      free: true,
       here: false,
       primePlayers: 1,
       check: null,
@@ -353,7 +295,6 @@ describe("the page", () => {
               map: "de_dust2",
               label: "Dust II",
               servers: 1,
-              free: 1,
               primeServers: 1,
               here: false,
               pinned: false,

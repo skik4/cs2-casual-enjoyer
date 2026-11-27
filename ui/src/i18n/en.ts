@@ -165,32 +165,45 @@ export const en = {
   },
 
   join: {
-    freeSlot: "free slot",
-    noSlot: "no free slot",
-    connecting: "connecting…",
-    waitingForSlot: "waiting for a slot",
-    missing: "not in casual",
-    joined: "on the server",
-    waitButton: "Wait for a slot",
     notInCS2: "Not in CS2",
-    youAreHere: "you're here",
-    together: "you're together",
-    onThisMap: "you're on this map",
     matchOver: "match over",
-    onPinnedMap: "you're on a pinned map",
   },
 
-  joinBar: {
-    title: "Joining {name}",
-    connecting: "Connect sent, waiting for CS2",
-    waiting: "The server is full: joining as soon as a slot opens",
-    missing: "Left casual: waiting a minute for a return",
-    joined: "You are on the server",
+  // The last word of a row's second line, when its Join is off (design/texts.md, "Rows")
+  rows: {
+    sameServer: "same server",
+    currentServer: "current server",
+    currentMap: "current map",
+  },
+
+  // The state block while a join runs (03 §11; design/texts.md, "State block: a join").
+  // {place} is a server's map and score, "Dust II, 2 : 2", or the map alone while its score
+  // is not known: texts.md's "{map}, {score}" as one value.
+  joinState: {
+    cap: "Joining",
+    waiting: "Waiting for a free slot on the server: {place}.",
+    connecting: "Connecting to the server: {place}.",
+    joined: "On the server: {place}.",
+    missing:
+      "{name} is not in casual now. The attempt ends if there is no return within a minute.",
+    map: {
+      one: "Waiting for a free slot on {count} {map} server.",
+      other: "Waiting for a free slot on any of {count} {map} servers.",
+    },
+    // A map, server or pinned-maps join with nothing to join (03 §4.3): not in texts.md,
+    // which words "missing" for a friend only
+    missingServer:
+      "No server to join now. The attempt ends if none opens within a minute.",
+  },
+
+  steps: {
+    waiting: "Waiting",
+    connecting: "Connecting",
+    onServer: "On the server",
   },
 
   mapFinder: {
     servers: { one: "{count} server", other: "{count} servers" },
-    freeServers: "{count} with a free slot",
     round: "Round {round} · {score}",
     finalScore: "Final score {score}",
     keep: "Pin this map. A row above the list then joins any pinned map, and when a match ends the app joins one of them by itself",

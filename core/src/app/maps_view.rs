@@ -1,5 +1,5 @@
 //! The Maps tab as the page draws it (04 §10): the status, the pinned row, the map rows and
-//! their servers with their slot facts, the sources and the key line. Labels and buttons
+//! their servers with their facts, the sources and the key line. Buttons and their reasons
 //! come from these facts in the page (04 §10.4 to §10.6).
 
 use serde::Serialize;
@@ -9,7 +9,6 @@ use super::friends::JoinStatus;
 use crate::credential::Credential;
 use crate::join::JoinId;
 use crate::location::Location;
-use crate::maps::finder::joinable;
 use crate::maps::labels::map_label;
 use crate::maps::lists::{ReadState, Source};
 use crate::maps::servers::Server;
@@ -54,8 +53,6 @@ pub struct MapsView {
 pub struct PinnedRow {
     /// The pinned maps' names joined by " / ".
     pub label: String,
-    /// Free joinable servers of the pinned maps.
-    pub free: usize,
     /// The user plays a pinned map.
     pub here: bool,
     /// The pinned-maps join.
@@ -72,8 +69,6 @@ pub struct MapRow {
     pub label: String,
     /// Servers shown.
     pub servers: usize,
-    /// Joinable servers with a free slot.
-    pub free: usize,
     /// Servers with a player who counts as Prime (04 §8.3).
     pub prime_servers: usize,
     /// The user plays this map.
@@ -98,8 +93,6 @@ pub struct ServerRow {
     pub rounds: Option<u32>,
     /// The match is over.
     pub over: bool,
-    /// A free slot.
-    pub free: bool,
     /// The user's own server.
     pub here: bool,
     /// Players who count as Prime (04 §8.3).
@@ -179,7 +172,6 @@ fn server_row(app: &App, server: &Server, location: &Location, has_key: bool) ->
             .map(|(ct, t)| [ct, t]),
         rounds: server.rounds,
         over: server.over,
-        free: server.free_slot,
         here: Some(server.server_id) == location.server,
         prime_players: server.prime_players,
         check: app
@@ -203,7 +195,6 @@ impl App {
             .map(|entry| MapRow {
                 label: map_label(&entry.map),
                 servers: entry.servers,
-                free: entry.free_servers,
                 prime_servers: entry.prime_servers,
                 here: location.map_to_block.as_deref() == Some(entry.map.as_str()),
                 pinned: self.keeper.is_pinned(&entry.map),
@@ -219,11 +210,6 @@ impl App {
         let pins = self.keeper.pins();
         let pinned = (!pins.is_empty()).then(|| PinnedRow {
             label: self.keeper.label(),
-            free: shown
-                .iter()
-                .filter(|server| pins.contains(&server.map))
-                .filter(|server| server.free_slot && joinable(server, location))
-                .count(),
             here: location
                 .map_to_block
                 .as_ref()

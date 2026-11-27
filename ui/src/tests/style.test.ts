@@ -171,7 +171,7 @@ describe("the window's style", () => {
       ".friend",
       ".account-bar",
       ".account-panel",
-      ".join-bar",
+      ".state-block",
       ".notification-content",
       ".view-tabs",
       ".fof-line",
@@ -252,6 +252,68 @@ describe("the window's style", () => {
         ]);
       }
     }
+  });
+});
+
+describe("the state block and the rows", () => {
+  /** The declarations of the one rule whose selector is `selector`. */
+  function rule(selector: string): Map<string, string> {
+    const found = rules().filter((each) => each.selectors.includes(selector));
+    expect(
+      found.map((each) => each.sheet),
+      selector
+    ).toHaveLength(1);
+    return found[0]?.declarations ?? new Map<string, string>();
+  }
+
+  // spec: 03 §11, 07 V7
+  it("draws the steps' tracks: not reached on hair, done grey, the current one red, yellow or green", () => {
+    const step = rule(".step");
+    expect(step.get("border-top")).toBe("2px solid var(--hair)");
+    expect(step.get("color")).toBe("var(--text-3)");
+    const done = rule(".step.step-done");
+    expect(done.get("border-top-color")).toBe("var(--text-2)");
+    expect(done.get("color")).toBe("var(--text-2)");
+    for (const [tone, colour] of [
+      ["red", "var(--red)"],
+      ["yellow", "var(--yellow)"],
+      ["green", "var(--green)"],
+    ] as const) {
+      const current = rule(`.step.step-${tone}`);
+      expect(current.get("border-top-color"), tone).toBe(colour);
+      expect(current.get("color"), tone).toBe("var(--text)");
+    }
+    expect(spelled(tokens().get("--red") ?? "")).toBe("#de3618");
+    expect(spelled(tokens().get("--yellow") ?? "")).toBe("#ffc82c");
+    expect(spelled(tokens().get("--green") ?? "")).toBe("#59bf40");
+  });
+
+  // spec: 03 §11, 02 RW-6, 07 V7
+  it("turns nothing else a status colour: not the title, the names, the avatars or the rows", () => {
+    const status = /var\(--(red|yellow|green)\)/;
+    const touched = rules().filter((each) =>
+      each.selectors.some((selector) =>
+        /\.(friend|personaname|game-|row-|state-|status-)/.test(selector)
+      )
+    );
+    expect(touched.length).toBeGreaterThan(5);
+    for (const each of touched) {
+      const coloured = [...each.declarations].filter(([, value]) =>
+        status.test(value)
+      );
+      expect(coloured, `${each.selectors.join(", ")} in ${each.sheet}`).toEqual(
+        []
+      );
+    }
+    // No frame on the picture: 0.9's frame said the slot in green, blue or yellow.
+    for (const each of rulesFor(".friend-avatar")) {
+      expect(each.declarations.has("box-shadow"), each.sheet).toBe(false);
+      expect(each.declarations.has("border"), each.sheet).toBe(false);
+    }
+    // A row whose Join is off has its name in the secondary grey; the word for the
+    // user's own place is in Steam's online blue.
+    expect(rule(".friend.off .personaname").get("color")).toBe("var(--text-2)");
+    expect(rule(".row-reason.here").get("color")).toBe("var(--online)");
   });
 });
 

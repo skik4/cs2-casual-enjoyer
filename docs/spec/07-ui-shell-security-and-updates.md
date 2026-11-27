@@ -107,7 +107,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
    2. The account bar or the account panel.
       - The bar shows the avatar, the name, the token status, a square refresh button and "Account". It is shown while the credentials work.
       - The panel, "Connect to Steam", has three steps and is shown otherwise, or while the user is editing.
-   3. The join bar. It shows the running join attempt from any tab, with Cancel, and is hidden when no attempt runs.
+   3. The join bar. It shows the running join attempt from any tab, with Cancel, and is hidden when no attempt runs. **1.0, variant 1:** the state block, under the notices and above the account bar until stage 6 of design/plan.md moves the account into a tab ([03](03-joining.md) 11).
    4. The tabs, in this order: **Friends, Maps, Fake Friends**. Each tab has a count badge.
       - The active tab's tool sits at the right of the tabs: the nickname filter for Friends, the search status for Maps. Fake Friends has no tool.
       - **1.0:** two tabs, Friends and Maps. There is no Fake Friends tab ([02](02-account-and-friends.md), 15).
@@ -131,7 +131,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - Switching notifies listeners with the new view and the previous one. The Maps view polls only while it is shown.
 - L5. A tab's count badge shows how many entries the tab holds, and nothing at zero.
 - L6. Each tab tool is visible only with its own tab. The Maps status is cut short with an ellipsis rather than pushing the tabs aside.
-- L7. The tab strip is announced as a tab list, and each tab as a tab with its selected state. The join bar and the update notice are live status regions.
+- L7. The tab strip is announced as a tab list, and each tab as a tab with its selected state. The join bar and the update notice are live status regions. **1.0, variant 1:** the state block takes the join bar's place as a polite live status region (_Test_: `ui/src/tests/state.test.ts` "is a live status region, hidden with no join, that keeps its elements and goes after the joined display").
 - L8. Every word in the footer is 13 px (**1.0, variant 1:** 12.5 px, in the secondary grey, with no dimmed group). The GSI indicator is a coloured dot and a label:
 
   | State         | Dot    | Label (en)             | Label (ru)             |
@@ -250,6 +250,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - grey for full;
   - dimmed for a finished match.
   - The avatar frame repeats the row's colour.
+  - **1.0, variant 1 (design/spec-changes.md, 07 §3):** status colours live only in the state block's steps: red waiting, yellow connecting, green on the server. Rows carry no status word and no frame. Steam's online blue marks the user's own place: "same server", "current server", "current map". A finished match is in the line's grey (_Test_: `ui/src/tests/style.test.ts` "draws the steps' tracks: not reached on hair, done grey, the current one red, yellow or green", "turns nothing else a status colour: not the title, the names, the avatars or the rows").
 - V8. Text fields are a 25% black shade with no border, and take a Steam-blue border on focus.
   - Valid, invalid and expired-token fields get green, red and yellow borders.
   - **1.0, variant 1:** fields are outlined, 1 px in `--hair` on the ground, blue on focus; valid, invalid and expired keep green, red and yellow outlines with no tint.
@@ -462,6 +463,8 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 | 9   | CONNECTION (8)   | Connection Process        | the row's status label, not glowing         | The made-up row shows Cancel; its label cycles               |
 | 10  | DONE (9)         | Tutorial Complete!        | nothing: centred                            | "GitHub Releases" copies the releases page address           |
 
+**1.0, variant 1:** step 9 points at the made-up row's second line, since the row's status label went with the state block ([03](03-joining.md) 11). Its button cycles: Cancel, Cancel, then Join off with "same server". Stage 9 of design/plan.md rewrites the steps.
+
 **Rules**
 
 - T1. A start from the Tutorial button shows the Friends tab first. Starting opens the account panel, because the first steps point into it. A start while the tutorial runs does nothing.
@@ -548,7 +551,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
      - When the offer comes from the GSI badge, the keyboard goes to Launch, or to Close when CS2 already runs.
      - When the overlay closes, the keyboard returns to the element that had it before.
      - Its flow has its own spec.
-  3. **The join bar** (Part 2), a polite live status region.
+  3. **The join bar** (Part 2), a polite live status region. **1.0, variant 1:** the state block ([03](03-joining.md) 11).
   4. **The footer**: the GSI indicator and the update notice (Parts 2 and 10).
   5. **In place**: field borders, the fake friend's error line, the account status line (clickable while it warns), tab counts and the empty-view texts.
   6. **Native tooltips** (V18).

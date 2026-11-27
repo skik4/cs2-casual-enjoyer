@@ -1,26 +1,27 @@
-// Friend rows (02 §13) and the labels and buttons every joinable row shares (03 §11,
-// 04 §10.6): a running join decides first, then the row's slot facts.
+// Friend rows (02 §13) and the one long button every joinable row has, friend, map, server
+// and pinned rows alike (03 §11, 04 §10.6; design/components.md, "Friend row"). A running
+// join shows Cancel and no word: its status is in the state block. A row that cannot be
+// joined shows Join off and says why as the last word of its second line. Every other row
+// shows Join, which waits for a slot by itself.
 
 import type { FriendRow, JoinStatus } from "../contract";
 import { h } from "../dom";
 import { t } from "../i18n";
 
-/** What a row knows of its target while no join runs (02 §13, 04 §10.6). */
-export interface SlotFacts {
-  free: boolean;
-  casual: boolean;
-  here?: boolean;
-  over?: boolean;
-  /** The label's text instead of the plain slot text. */
-  idleText?: string;
-}
-
-export interface Label {
-  kind:
-    "busy" | "missing" | "done" | "none" | "over" | "here" | "free" | "full";
+/** Why a row's Join is off: the last word of its second line. */
+export interface Reason {
   text: string;
+  /** The user's own place, in Steam's online blue (07 V7): same server, current map. */
+  here: boolean;
 }
 
+/** A row's one button, and the reason when it is off. */
+export interface RowLook {
+  button: "join" | "cancel" | "off";
+  reason: Reason | null;
+}
+
+/** A row's button as it is drawn. */
 export interface ButtonLook {
   text: string;
   className: string;
@@ -33,85 +34,127 @@ export const PLACEHOLDER_AVATAR =
 
 const RUNNING: (JoinStatus | null)[] = ["waiting", "connecting", "missing"];
 
-/** The label of a row (03 §11, `statusLabel`). */
-export function statusLabel(
-  status: JoinStatus | null,
-  facts: SlotFacts
-): Label {
-  switch (status) {
-    case "connecting":
-      return { kind: "busy", text: t("join.connecting") };
-    case "waiting":
-      return { kind: "busy", text: t("join.waitingForSlot") };
-    case "missing":
-      return { kind: "missing", text: t("join.missing") };
-    case "joined":
-      return { kind: "done", text: t("join.joined") };
-    default:
-      if (!facts.casual) return { kind: "none", text: facts.idleText ?? "" };
-      if (facts.over) return { kind: "over", text: t("join.matchOver") };
-      if (facts.here)
-        return { kind: "here", text: facts.idleText ?? t("join.youAreHere") };
-      return {
-        kind: facts.free ? "free" : "full",
-        text:
-          facts.idleText ??
-          (facts.free ? t("join.freeSlot") : t("join.noSlot")),
-      };
-  }
+/** Whether a row's join runs, so its button cancels it (03 §1). */
+export function isRunning(status: JoinStatus | null): boolean {
+  return RUNNING.includes(status);
 }
 
-/** The join button: Cancel while a join runs; Join, or Wait for a slot (03 §11). */
-export function joinButtonLook(
+/** "тот же сервер": the user on a friend's server (02 RW-7). */
+export function sameServer(): Reason {
+  return { text: t("rows.sameServer"), here: true };
+}
+
+/** "текущий сервер": the user's own server (04 §10.5). */
+export function currentServer(): Reason {
+  return { text: t("rows.currentServer"), here: true };
+}
+
+/** "текущая карта": the map the user plays (04 §10.4). */
+export function currentMap(): Reason {
+  return { text: t("rows.currentMap"), here: true };
+}
+
+/** "матч завершён": the server is about to load another map (04 §10.5). */
+export function matchOver(): Reason {
+  return { text: t("join.matchOver"), here: false };
+}
+
+/**
+ * A row's look (03 §11, 04 §10.6): Cancel while its join runs, with no word; Join off
+ * while its join shows that it landed, as `landed` says, since the user is there now;
+ * Join off with `blocked` when the row cannot be joined; Join otherwise, whether a slot
+ * shows or not.
+ */
+export function rowLook(
   status: JoinStatus | null,
-  facts: SlotFacts
-): ButtonLook {
-  if (RUNNING.includes(status)) {
+  blocked: Reason | null,
+  landed: Reason
+): RowLook {
+  if (isRunning(status)) return { button: "cancel", reason: null };
+  if (status === "joined") return { button: "off", reason: landed };
+  if (blocked) return { button: "off", reason: blocked };
+  return { button: "join", reason: null };
+}
+
+/** The button of a look: Join in Steam's blue, Cancel in grey, Join off (07 V3). */
+export function buttonLook(look: RowLook): ButtonLook {
+  if (look.button === "cancel") {
     return {
       text: t("common.cancel"),
       className: "action-btn cancel-btn",
       disabled: false,
     };
   }
-  if (facts.casual && (facts.here || facts.over)) {
-    return { text: t("common.join"), className: "action-btn", disabled: true };
-  }
-  const waits = facts.casual && !facts.free;
   return {
-    text: waits ? t("join.waitButton") : t("common.join"),
-    className: waits ? "action-btn wait-btn" : "action-btn",
-    disabled: status === "joined",
+    text: t("common.join"),
+    className: "action-btn",
+    disabled: look.button === "off",
   };
 }
 
-/** Whether a row's button now cancels its join. */
-export function isRunning(status: JoinStatus | null): boolean {
-  return RUNNING.includes(status);
+/** A friend's look (02 §13, §14): Join off on the user's own server (02 RW-7). */
+export function friendLook(row: FriendRow): RowLook {
+  return rowLook(
+    row.join,
+    row.casual && row.here ? sameServer() : null,
+    sameServer()
+  );
 }
 
-/** A friend's slot facts (02 §13): "вы вместе" when on the user's server. */
-export function friendFacts(row: FriendRow): SlotFacts {
-  const facts: SlotFacts = {
-    free: row.free,
-    casual: row.casual,
-    here: row.here,
-  };
-  if (!row.casual) facts.idleText = "";
-  else if (row.here) facts.idleText = t("join.together");
-  return facts;
+/**
+ * A second line: what the row shows, then the reason after a middle dot, if any. The word
+ * is the user's place in Steam's online blue, or a plain fact in the line's grey.
+ */
+export function secondLine(where: Node[], reason: Reason | null): Node[] {
+  if (!reason) return where;
+  const word = h(
+    "span",
+    { class: `row-reason${reason.here ? " here" : ""}` },
+    reason.text
+  );
+  if (where.length === 0) return [word];
+  return [
+    ...where,
+    h("span", { class: "row-dot", "aria-hidden": "true" }, "·"),
+    word,
+  ];
 }
 
 function whereNodes(row: FriendRow): Node[] {
   if (row.casual && row.map) {
     return [
-      h("span", { class: "game-map" }, row.map),
-      row.score ? h("span", { class: "game-score" }, row.score) : "",
-    ].filter((node): node is HTMLElement => node !== "");
+      h(
+        "span",
+        { class: "game-where" },
+        h("span", { class: "game-map" }, row.map),
+        row.score ? h("span", { class: "game-score" }, row.score) : null
+      ),
+    ];
   }
-  return [h("span", { class: "game-text" }, row.status ?? t("join.notInCS2"))];
+  return [
+    h(
+      "span",
+      { class: "game-where" },
+      h("span", { class: "game-text" }, row.status ?? t("join.notInCS2"))
+    ),
+  ];
 }
 
-/** One friend row (02 §13): avatar, name, where they play with the label, the button. */
+/** Puts a look's button on `button`, touching only what changed (02 RW-8). */
+export function applyButton(
+  button: HTMLButtonElement,
+  look: RowLook,
+  extraClass = ""
+): void {
+  const drawn = buttonLook(look);
+  const className = [drawn.className, extraClass].filter(Boolean).join(" ");
+  if (button.className !== className) button.className = className;
+  if (button.textContent !== drawn.text) button.textContent = drawn.text;
+  if (button.disabled !== drawn.disabled) button.disabled = drawn.disabled;
+  button.dataset.running = look.button === "cancel" ? "1" : "0";
+}
+
+/** One friend row (02 §13): avatar, name, where they play, the one button. */
 export function friendElement(row: FriendRow): HTMLElement {
   const element = h(
     "div",
@@ -121,12 +164,7 @@ export function friendElement(row: FriendRow): HTMLElement {
       "div",
       { class: "friend-info" },
       h("span", { class: "personaname" }),
-      h(
-        "span",
-        { class: "game-line" },
-        h("span", { class: "game-where" }),
-        h("span", { class: "status-label" })
-      )
+      h("span", { class: "game-line" })
     ),
     h(
       "div",
@@ -143,38 +181,27 @@ export function updateFriendElement(
   element: HTMLElement,
   row: FriendRow
 ): void {
-  const facts = friendFacts(row);
+  const look = friendLook(row);
+  element.classList.toggle("off", look.button === "off");
   const avatar = element.querySelector<HTMLImageElement>(".friend-avatar");
   const src = row.avatar ?? PLACEHOLDER_AVATAR;
   if (avatar && avatar.getAttribute("src") !== src)
     avatar.setAttribute("src", src);
   const name = element.querySelector(".personaname");
   if (name && name.textContent !== row.name) name.textContent = row.name;
-  const where = element.querySelector(".game-where");
-  const nodes = whereNodes(row);
-  const text = nodes.map((node) => node.textContent).join("\u0000");
-  if (where && where.getAttribute("data-text") !== text) {
-    where.replaceChildren(...nodes);
-    where.setAttribute("data-text", text);
+  const line = element.querySelector(".game-line");
+  const nodes = secondLine(whereNodes(row), look.reason);
+  // The line is redrawn only when what it says changed, the word's colour included.
+  const text = JSON.stringify([
+    nodes.map((node) => node.textContent),
+    look.reason?.here ?? null,
+  ]);
+  if (line && line.getAttribute("data-text") !== text) {
+    line.replaceChildren(...nodes);
+    line.setAttribute("data-text", text);
   }
-  const label = statusLabel(row.join, facts);
-  const labelElement = element.querySelector<HTMLElement>(".status-label");
-  if (labelElement) {
-    const className = `status-label status-${label.kind}`;
-    if (labelElement.className !== className)
-      labelElement.className = className;
-    if (labelElement.textContent !== label.text)
-      labelElement.textContent = label.text;
-  }
-  const look = joinButtonLook(row.join, facts);
   const button = element.querySelector<HTMLButtonElement>("[data-action=join]");
-  if (button) {
-    const className = `${look.className} join-btn`;
-    if (button.className !== className) button.className = className;
-    if (button.textContent !== look.text) button.textContent = look.text;
-    if (button.disabled !== look.disabled) button.disabled = look.disabled;
-    button.dataset.running = isRunning(row.join) ? "1" : "0";
-  }
+  if (button) applyButton(button, look, "join-btn");
 }
 
 /** Brings a list to `rows`, in order, keeping the rows that stay (02 RW-8). */

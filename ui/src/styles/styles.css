@@ -21,8 +21,11 @@
 /* Form components */
 @import url("./forms.css");
 
-/* Account bar, account panel and join bar */
+/* Account bar and account panel */
 @import url("./account.css");
+
+/* The state block and its steps */
+@import url("./state.css");
 
 /* Friend list component */
 @import url("./friends.css");
@@ -30,7 +33,7 @@
 /* View tabs and the map finder */
 @import url("./views.css");
 
-/* Status indicators and animations */
+/* The spinner and its turn */
 @import url("./status.css");
 
 /* Notifications */

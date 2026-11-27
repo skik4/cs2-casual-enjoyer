@@ -270,6 +270,10 @@ pub struct AttemptView {
     pub status: Status,
     /// Its name: the friend's Steam name, or the label.
     pub name: Option<String>,
+    /// Its start: a later start has a higher number, also where a new start took the place
+    /// of a cancelled attempt for the same id. Read only by the window, which shows the
+    /// attempt started last (owner's answer of 2026-11-27).
+    pub number: u64,
 }
 
 /// A connect that went out, or was skipped as the user's own arrival.
@@ -549,6 +553,7 @@ impl Joins {
                 join: join.clone(),
                 status: attempt.status,
                 name: attempt.name.clone(),
+                number: attempt.number,
             })
             .collect()
     }
@@ -560,6 +565,7 @@ impl Joins {
             join: join.clone(),
             status: attempt.status,
             name: attempt.name.clone(),
+            number: attempt.number,
         })
     }
 
