@@ -45,7 +45,9 @@ export const ru: Messages = {
     },
     tokenExpired: {
       line: "Токен Steam истёк",
-      sentence: "Подключение и лобби недоступны до нового токена.",
+      // Until stage 8 of design/plan.md, which brings the lobby: it then reads "Подключение
+      // и лобби недоступны до нового токена." (design session, review of stage 4).
+      sentence: "Подключение недоступно до нового токена.",
       action: "Новый токен",
     },
     tokenRejected: {
@@ -55,7 +57,7 @@ export const ru: Messages = {
     },
     rateLimited: {
       line: "Steam просит подождать",
-      sentence: "Слишком много запросов. Повтор — чуть позже.",
+      sentence: "Слишком много запросов сразу. Список друзей не загружен.",
     },
     privacy: {
       line: "Steam не вернул список друзей",
@@ -66,44 +68,45 @@ export const ru: Messages = {
 
   help: {
     steamId: {
-      title: "Как получить свой SteamID64",
-      option1Title: "Вариант 1: Быстрая ссылка (рекомендуется)",
-      openProfileLinkText: "Открыть твой профиль в клиенте Steam",
-      openProfileLinkTitle: "Открыть твой профиль в клиенте Steam.",
+      title: "SteamID64: где взять",
+      option1Title: "По ссылке на профиль (рекомендуется)",
+      openProfileLinkText: "Открыть профиль в Steam",
+      openProfileLinkTitle:
+        "Открывает профиль текущего аккаунта в клиенте Steam.",
       option1Body:
-        "Профиль откроется в клиенте Steam. Кликни по адресу в адресной строке сверху — он скопируется автоматически. Затем вставь его в поле **SteamID64** ниже.",
-      option1Bullet1: "Быстро и автоматически",
-      option1Bullet2: "Работает с любым форматом ссылки профиля",
-      option1Bullet3: "Приложение само сконвертирует URL в SteamID64",
-      option2Title: "Вариант 2: Ввести вручную",
-      option2Body:
-        "Если ты знаешь свой **SteamID64** (17-значный номер), можешь ввести его напрямую.",
-      note: "Твой SteamID64 используется для идентификации аккаунта в запросах Steam Web API.",
+        "Щелчок по адресу вверху окна Steam копирует его; скопированная ссылка вставляется в поле **SteamID64**.",
+      option1Bullet1: "Быстро, без ручного ввода",
+      option1Bullet2: "Подходит любая ссылка на профиль Steam",
+      option1Bullet3: "Ссылка сама превращается в SteamID64",
+      option2Title: "Вручную",
+      option2Body: "Известный **SteamID64** (17 цифр) вводится прямо в поле.",
+      note: "SteamID64 указывает аккаунт в запросах к Steam Web API.",
     },
     apiKey: {
-      title: "Как получить токен или ключ Steam API",
-      option1Title: "Вариант 1: Токен (рекомендуется)",
-      getTokenLinkText: "Получить свой токен Steam Web API в клиенте Steam",
-      getTokenLinkTitle: "Получить свой токен Steam Web API в клиенте Steam.",
+      title: "Токен или ключ Steam API: как получить",
+      option1Title: "Токен (рекомендуется)",
+      getTokenLinkText: "Открыть страницу токена в Steam",
+      getTokenLinkTitle: "Открывает страницу токена в клиенте Steam.",
       option1Body:
-        "На открытой странице (она может быть чёрной / пустой) нажми **Ctrl+A**, затем **Ctrl+C**, а потом вставь в поле Токен (**Ctrl+V**).",
-      option1Bullet1: "Приложение автоматически извлечёт токен и SteamID",
-      option1Bullet2: "Список друзей может оставаться приватным",
+        "Страница может открыться чёрной или пустой. **Ctrl+A** и **Ctrl+C** на ней, затем **Ctrl+V** в поле токена.",
+      option1Bullet1: "Токен и SteamID берутся со страницы",
+      option1Bullet2: "Список друзей может оставаться закрытым",
       option1Bullet3: "Токен действует около 24 часов",
-      option2Title: "Вариант 2: API Key",
-      getApiKeyLinkText: "Получить свой ключ Steam Web API в клиенте Steam",
-      getApiKeyLinkTitle: "Получить свой ключ Steam Web API в клиенте Steam.",
+      option2Title: "Ключ Steam Web API",
+      getApiKeyLinkText: "Открыть страницу ключа API в Steam",
+      getApiKeyLinkTitle: "Открывает страницу ключа API в клиенте Steam.",
       option2Body1:
-        "Зарегистрируй новый ключ, указав домен **localhost**, прими условия и скопируй ключ.",
+        "Ключ регистрируется с доменом **localhost** после принятия условий и копируется в поле.",
       option2Body2:
-        "Нажми на метку поля **SteamID64** ниже, чтобы открыть свой профиль в Steam, скопируй URL профиля и вставь его в поле SteamID64.",
+        "Ключ не указывает аккаунт, поэтому нужен и **SteamID64**: ссылка «SteamID64» рядом с его полем объясняет, где его взять.",
       option2Bullet1:
-        "Возможно, потребуется подтверждение через Steam Guard или по почте",
-      option2Bullet2: "Один раз сделай список друзей публичным для кэширования",
+        "Steam может запросить подтверждение через Steam Guard или почту",
+      option2Bullet2:
+        "Список друзей должен хотя бы раз быть открытым, чтобы его можно было сохранить",
       option2Bullet3:
-        "Если нужно обновить список друзей, временно сделай его снова публичным",
-      note1: "Твои учётные данные хранятся только локально.",
-      note2: "Все запросы выполняются только через официальный Steam Web API.",
+        "Чтобы обновить его позже, его снова нужно на время открыть",
+      note1: "Токен и ключ хранятся только на этом компьютере.",
+      note2: "Все запросы идут только в официальный Steam Web API.",
     },
   },
 
@@ -363,14 +366,16 @@ export const ru: Messages = {
   },
 
   joinBlocked: {
-    credential: "Сначала вставь токен Steam или ключ API.",
+    credential: "Сначала нужен токен Steam или ключ API.",
     steamId: {
-      line: "Сначала введи свой SteamID64",
-      sentence: "Ключ API не называет аккаунт.",
+      line: "Нужен SteamID64",
+      sentence: "Ключ API не указывает аккаунт.",
+      action: "Аккаунт",
     },
     turnedDown: {
       line: "Steam отклонил токен или ключ",
-      sentence: "Сначала получи новый.",
+      sentence: "Сначала нужен новый.",
+      action: "Новый токен",
     },
   },
 
@@ -379,17 +384,27 @@ export const ru: Messages = {
   },
 
   errors: {
-    pleaseEnterSteamIdAndApiKey: "Введи свой SteamID64 и API Key",
-    noFriendsFound: "В твоём списке друзей никого не найдено.",
-    tokenRejected: { line: "Steam не принял токен", sentence: "Получи новый." },
-    keyRejected: { line: "Steam не принял ключ", sentence: "Проверь его." },
+    pleaseEnterSteamIdAndApiKey: "Нужны SteamID64 и ключ API",
+    noFriendsFound: "Список друзей пуст.",
+    tokenRejected: {
+      line: "Steam отклонил токен",
+      sentence: "Нужен новый токен.",
+      action: "Новый токен",
+    },
+    keyRejected: {
+      line: "Steam отклонил ключ",
+      sentence: "Ключ нужно проверить.",
+      action: "Ввести ключ",
+    },
     steamUnavailable: {
       line: "Steam сейчас недоступен",
-      sentence: "Попробуй позже.",
+      sentence: "Список друзей не загружен.",
+      action: "Повторить",
     },
     steamError: {
       line: "Steam ответил ошибкой {status}",
-      sentence: "Попробуй позже.",
+      sentence: "Список друзей не загружен.",
+      action: "Повторить",
     },
     unexpected: { line: "Что-то пошло не так", sentence: "{message}" },
   },
@@ -398,14 +413,13 @@ export const ru: Messages = {
     urlMustBeString: "URL должен быть строкой",
     notSteamCommunityUrl: "Это не URL сообщества Steam",
     unrecognizedSteamUrl: "Неизвестный формат ссылки Steam",
-    validSteamIdRequired: "Требуется корректный SteamID64",
-    validAuthRequired: "Требуется корректный API Key или токен",
-    vanityNeedsAuth:
-      "Сначала введи токен или API-ключ, чтобы распознать ссылку на профиль",
+    validSteamIdRequired: "Нужен правильный SteamID64",
+    validAuthRequired: "Нужен правильный ключ API или токен",
+    vanityNeedsAuth: "Ссылки на профиль читаются с токеном или ключом",
     vanityResolving: "Распознаю ссылку на профиль...",
     vanityNotResolved: {
-      line: "Не удалось распознать ссылку на профиль",
-      sentence: "Введи SteamID64 вручную.",
+      line: "Ссылка на профиль не распознана",
+      sentence: "SteamID64 тогда вводится вручную.",
     },
     vanityError: "Ошибка при распознавании ссылки на профиль: ",
   },

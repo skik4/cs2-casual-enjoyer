@@ -117,7 +117,7 @@ describe("the notice", () => {
           tone: "error",
           icon: "warning",
           line: "Steam token expired",
-          sentence: "Joins and the lobby are off until a new token.",
+          sentence: "Joins are off until a new token.",
           action: "New token (join)",
         },
       ],
@@ -139,7 +139,7 @@ describe("the notice", () => {
           tone: "error",
           icon: "warning",
           line: "Steam asks to wait",
-          sentence: "Too many requests. Retrying a bit later.",
+          sentence: "Too many requests at once. The friends list did not load.",
           action: null,
         },
       ],
@@ -165,6 +165,11 @@ describe("the notice", () => {
     }
     // 02 smell 27: the privacy notice no longer asks for an "Update Friend List" click.
     expect(area().textContent).not.toMatch(/Update Friend List/);
+    // The close's sign is the title bar's own cross, at the same size.
+    const cross = area().querySelector(".notice-close img");
+    const windowCross = document.querySelector("#window-close img");
+    expect(cross?.getAttribute("src")).toBe(windowCross?.getAttribute("src"));
+    expect(cross?.className).toBe(windowCross?.className);
   });
 
   // spec: 02 §17, 07 N3, 07 I9
@@ -180,7 +185,7 @@ describe("the notice", () => {
       [
         error(["notice.tokenExpired"]),
         "Токен Steam истёк",
-        "Подключение и лобби недоступны до нового токена.",
+        "Подключение недоступно до нового токена.",
         "Новый токен (join)",
       ],
       [
@@ -192,7 +197,7 @@ describe("the notice", () => {
       [
         error(["notice.rateLimited"]),
         "Steam просит подождать",
-        "Слишком много запросов. Повтор — чуть позже.",
+        "Слишком много запросов сразу. Список друзей не загружен.",
         null,
       ],
       [
@@ -209,8 +214,8 @@ describe("the notice", () => {
     }
   });
 
-  // spec: 02 NT-2, 07 N3, 02 LD-3
-  it("tells every other error by its key: two parts as a line over a sentence, one part as a line, red, with no action", () => {
+  // spec: 02 NT-2, 07 N3, 02 LD-3, 02 LD-7
+  it("tells every other error by its key: two parts as a line over a sentence, one part as a line, red with the warning sign", () => {
     const told = (
       keys: string[],
       params: Record<string, string> = {}
@@ -223,23 +228,60 @@ describe("the notice", () => {
     expect(told(["errors.steamError"], { status: "418" })).toEqual({
       ...red,
       line: "Steam answered with error 418",
-      sentence: "Try again later.",
+      sentence: "The friends list did not load.",
+      action: "Retry (grey)",
+    });
+    expect(told(["errors.steamUnavailable"])).toEqual({
+      ...red,
+      line: "Steam is unavailable right now",
+      sentence: "The friends list did not load.",
+      action: "Retry (grey)",
     });
     expect(told(["errors.tokenRejected"])).toEqual({
       ...red,
       line: "Steam turned the token down",
-      sentence: "Get a new one.",
+      sentence: "A new token is needed.",
+      action: "New token (join)",
     });
-    expect(told(["errors.noFriendsFound"])).toEqual({
+    expect(told(["errors.keyRejected"])).toEqual({
       ...red,
-      line: "No friends found in your friends list.",
-      sentence: null,
+      line: "Steam turned the key down",
+      sentence: "The key needs checking.",
+      action: "Enter key (grey)",
     });
+    expect(told(["joinBlocked.steamId"])).toEqual({
+      ...red,
+      line: "SteamID64 needed",
+      sentence: "An API key does not name the account.",
+      action: "Account (grey)",
+    });
+    expect(told(["joinBlocked.turnedDown"])).toEqual({
+      ...red,
+      line: "Steam turned the token or key down",
+      sentence: "A new one is needed first.",
+      action: "New token (join)",
+    });
+    expect(told(["validation.vanityNotResolved"])).toEqual({
+      ...red,
+      line: "The profile link did not resolve",
+      sentence: "The SteamID64 is entered by hand then.",
+    });
+    // One line each, with no sentence and no action.
+    for (const [key, line] of [
+      ["joinBlocked.credential", "A Steam token or API key is needed first."],
+      ["errors.pleaseEnterSteamIdAndApiKey", "SteamID64 and API key needed"],
+      [
+        "validation.vanityNeedsAuth",
+        "Profile links are read with a token or key",
+      ],
+      ["errors.noFriendsFound", "The friends list is empty."],
+    ] as const)
+      expect(told([key]), key).toEqual({ ...red, line, sentence: null });
     expect(
       told(["validation.validSteamIdRequired", "validation.validAuthRequired"])
     ).toEqual({
       ...red,
-      line: "Valid SteamID64 is required. Valid API Key or Token is required",
+      line: "A valid SteamID64 is needed. A valid API key or token is needed",
       sentence: null,
     });
     expect(told(["validation.vanityError"]).line).toBe(
@@ -267,20 +309,91 @@ describe("the notice", () => {
     expect(drawn()).toMatchObject({ kind: "privacy", action: null });
   });
 
-  // spec: 02 §17, 02 LD-1, 02 AP-1
-  it("retries the friends list, and opens the account for a new token", () => {
-    shell.push(snapshot(error(["notice.noConnection"])));
-    area().querySelector<HTMLElement>(".notice-action")?.click();
-    expect(shell.sent.at(-1)).toEqual({ type: "load" });
-    for (const key of ["notice.tokenExpired", "notice.tokenRejected"]) {
-      shell.push(snapshot(error([key])));
-      area().querySelector<HTMLElement>(".notice-action")?.click();
-      expect(shell.sent.at(-1), key).toEqual({
-        type: "editAccount",
-        open: true,
-      });
-      expect(document.activeElement?.id, key).toBe("auth");
+  // spec: 02 NT-2, 07 N3, 07 I9
+  it("says the other errors in Russian, their actions with them", () => {
+    setLanguage("ru");
+    const cases: [string[], Record<string, string>, string, string | null][] = [
+      [
+        ["errors.steamError"],
+        { status: "503" },
+        "Steam ответил ошибкой 503",
+        "Повторить (grey)",
+      ],
+      [
+        ["errors.tokenRejected"],
+        {},
+        "Steam отклонил токен",
+        "Новый токен (join)",
+      ],
+      [["errors.keyRejected"], {}, "Steam отклонил ключ", "Ввести ключ (grey)"],
+      [["joinBlocked.steamId"], {}, "Нужен SteamID64", "Аккаунт (grey)"],
+      [
+        ["joinBlocked.turnedDown"],
+        {},
+        "Steam отклонил токен или ключ",
+        "Новый токен (join)",
+      ],
+      [
+        ["joinBlocked.credential"],
+        {},
+        "Сначала нужен токен Steam или ключ API.",
+        null,
+      ],
+      [["errors.noFriendsFound"], {}, "Список друзей пуст.", null],
+      [
+        ["validation.validSteamIdRequired", "validation.validAuthRequired"],
+        {},
+        "Нужен правильный SteamID64. Нужен правильный ключ API или токен",
+        null,
+      ],
+    ];
+    for (const [keys, params, line, action] of cases) {
+      shell.push(snapshot({ ...error(keys, params), language: "ru" }));
+      expect(drawn(), keys.join()).toMatchObject({ line, action });
     }
+    const sentences: [string, string][] = [
+      ["errors.steamUnavailable", "Список друзей не загружен."],
+      ["errors.tokenRejected", "Нужен новый токен."],
+      ["errors.keyRejected", "Ключ нужно проверить."],
+      ["joinBlocked.steamId", "Ключ API не указывает аккаунт."],
+      ["joinBlocked.turnedDown", "Сначала нужен новый."],
+      ["validation.vanityNotResolved", "SteamID64 тогда вводится вручную."],
+    ];
+    for (const [key, sentence] of sentences) {
+      shell.push(snapshot({ ...error([key]), language: "ru" }));
+      expect(drawn().sentence, key).toBe(sentence);
+    }
+  });
+
+  // spec: 02 §17, 02 NT-2, 02 LD-1, 02 AP-1, 02 TF-2
+  it("retries the friends list, and opens the account for a new token, the key or the SteamID64", () => {
+    const load = { type: "load" };
+    const edit = { type: "editAccount", open: true };
+    const cases: [string, Record<string, string>, string, object][] = [
+      ["notice.noConnection", {}, "Retry (grey)", load],
+      ["errors.steamUnavailable", {}, "Retry (grey)", load],
+      ["errors.steamError", { status: "503" }, "Retry (grey)", load],
+      ["notice.tokenExpired", {}, "New token (join)", edit],
+      ["notice.tokenRejected", {}, "New token (join)", edit],
+      ["errors.tokenRejected", {}, "New token (join)", edit],
+      ["joinBlocked.turnedDown", {}, "New token (join)", edit],
+      // The panel has one field for a token or a key: Enter key takes the keyboard there.
+      ["errors.keyRejected", {}, "Enter key (grey)", edit],
+      ["joinBlocked.steamId", {}, "Account (grey)", edit],
+    ];
+    for (const [key, params, label, message] of cases) {
+      (document.activeElement as HTMLElement | null)?.blur();
+      shell.push(snapshot(error([key], params)));
+      expect(drawn().action, key).toBe(label);
+      area().querySelector<HTMLElement>(".notice-action")?.click();
+      expect(shell.sent.at(-1), key).toEqual(message);
+      // The missing SteamID64's Account goes to that field; the rest to the token field.
+      const field = key === "joinBlocked.steamId" ? "steam-id" : "auth";
+      expect(document.activeElement?.id === field, key).toBe(message === edit);
+    }
+    // The rate limit has no action: nothing is retried behind the user's back.
+    shell.push(snapshot(error(["notice.rateLimited"])));
+    expect(drawn().action).toBeNull();
   });
 
   // spec: 02 NT-1, 07 N1, 07 N2
@@ -335,7 +448,7 @@ describe("the notice", () => {
     });
     app.notifications.showHelp("steamId");
     document.querySelector<HTMLElement>("#language-btn")?.click();
-    expect(drawn().line).toBe("How to Get Your SteamID64");
+    expect(drawn().line).toBe("SteamID64: where to find it");
   });
 
   // spec: 02 NT-7, 07 N4
@@ -346,7 +459,7 @@ describe("the notice", () => {
       kind: "help",
       tone: "info",
       icon: "info",
-      line: "How to Get Your Steam API Token or Key",
+      line: "Steam token or API key: how to get one",
       sentence: null,
       action: null,
       close: CLOSE,
@@ -363,13 +476,83 @@ describe("the notice", () => {
       [...area().querySelectorAll(".notice-section-title")].map(
         (title) => title.textContent
       )
-    ).toEqual(["Option 1: Token (Recommended)", "Option 2: API Key"]);
+    ).toEqual(["Token (recommended)", "Steam Web API key"]);
     app.notifications.showHelp("steamId");
     expect(area().querySelector(".notice-more a")?.getAttribute("href")).toBe(
       "steam://url/SteamIDMyProfile"
     );
     // No template sets a look of its own: the stylesheet alone does.
     expect(area().querySelector("[style]")).toBeNull();
+  });
+
+  // spec: 02 NT-7, 07 N4, 02 SI-5, 07 I9, 07 I7
+  it("words the helps as the design session did, in both languages", () => {
+    /** The help as read: its line, each way's name, each link's text and tooltip. */
+    const help = (card: "steamId" | "token") => {
+      app.notifications.showHelp(card);
+      return {
+        line: drawn().line,
+        ways: [...area().querySelectorAll(".notice-section-title")].map(
+          (title) => title.textContent
+        ),
+        links: [
+          ...area().querySelectorAll<HTMLAnchorElement>(".notice-more a"),
+        ].map((link) => `${link.textContent} / ${link.title}`),
+        text: area().querySelector(".notice-more")?.textContent ?? "",
+        bold: [...area().querySelectorAll(".notice-more strong")].map(
+          (bold) => bold.textContent
+        ),
+      };
+    };
+    const token = help("token");
+    expect(token).toMatchObject({
+      line: "Steam token or API key: how to get one",
+      ways: ["Token (recommended)", "Steam Web API key"],
+      links: [
+        "Open the token page in Steam / Opens the token page in the Steam client.",
+        "Open the API key page in Steam / Opens the API key page in the Steam client.",
+      ],
+      bold: ["Ctrl+A", "Ctrl+C", "Ctrl+V", "localhost", "SteamID64"],
+    });
+    // 02 smell 28: the key's way names the SteamID64 link for what it does (SI-5).
+    expect(token.text).toContain(
+      "A key does not name the account, so the SteamID64 is entered too: the «SteamID64» link next to its field explains where to find it."
+    );
+    expect(token.text).not.toMatch(/field label/);
+    expect(token.text).toContain(
+      "The token and the key are kept on this computer only. Every request goes to the official Steam Web API only."
+    );
+    expect(help("steamId")).toMatchObject({
+      line: "SteamID64: where to find it",
+      ways: ["From the profile link (recommended)", "By hand"],
+      links: [
+        "Open the profile in Steam / Opens the signed-in account's profile in the Steam client.",
+      ],
+      bold: ["SteamID64", "SteamID64"],
+    });
+    setLanguage("ru");
+    expect(help("token")).toMatchObject({
+      line: "Токен или ключ Steam API: как получить",
+      ways: ["Токен (рекомендуется)", "Ключ Steam Web API"],
+      links: [
+        "Открыть страницу токена в Steam / Открывает страницу токена в клиенте Steam.",
+        "Открыть страницу ключа API в Steam / Открывает страницу ключа API в клиенте Steam.",
+      ],
+    });
+    expect(help("token").text).toContain(
+      "ссылка «SteamID64» рядом с его полем объясняет, где его взять."
+    );
+    const steamId = help("steamId");
+    expect(steamId).toMatchObject({
+      line: "SteamID64: где взять",
+      ways: ["По ссылке на профиль (рекомендуется)", "Вручную"],
+      links: [
+        "Открыть профиль в Steam / Открывает профиль текущего аккаунта в клиенте Steam.",
+      ],
+    });
+    expect(steamId.text).toContain(
+      "SteamID64 указывает аккаунт в запросах к Steam Web API."
+    );
   });
 
   // spec: 07 §2, 03 §11

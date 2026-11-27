@@ -47,7 +47,9 @@ export const en = {
     },
     tokenExpired: {
       line: "Steam token expired",
-      sentence: "Joins and the lobby are off until a new token.",
+      // Until stage 8 of design/plan.md, which brings the lobby: it then reads "Joins and
+      // the lobby are off until a new token." (design session, review of stage 4).
+      sentence: "Joins are off until a new token.",
       action: "New token",
     },
     tokenRejected: {
@@ -57,7 +59,7 @@ export const en = {
     },
     rateLimited: {
       line: "Steam asks to wait",
-      sentence: "Too many requests. Retrying a bit later.",
+      sentence: "Too many requests at once. The friends list did not load.",
     },
     privacy: {
       line: "Steam returned no friends list",
@@ -66,47 +68,49 @@ export const en = {
     },
   },
 
+  // The help notices (02 NT-7), as the design session worded them in its review of stage 4
   help: {
     steamId: {
-      title: "How to Get Your SteamID64",
-      option1Title: "Option 1: Quick Link (Recommended)",
-      openProfileLinkText: "Open your Steam profile in the Steam client",
-      openProfileLinkTitle: "Open your Steam profile in the Steam client.",
+      title: "SteamID64: where to find it",
+      option1Title: "From the profile link (recommended)",
+      openProfileLinkText: "Open the profile in Steam",
+      openProfileLinkTitle:
+        "Opens the signed-in account's profile in the Steam client.",
       option1Body:
-        "Your profile will open in the Steam client. Click on the URL in the address bar at the top of the Steam window - this automatically copies it to your clipboard. Then paste it into the **SteamID64** field below.",
-      option1Bullet1: "Fast and automatic",
-      option1Bullet2: "Works with any Steam profile URL format",
-      option1Bullet3: "The app converts URLs to SteamID64 automatically",
-      option2Title: "Option 2: Manual Entry",
+        "A click on the address at the top of the Steam window copies it; the copied link goes into the **SteamID64** field.",
+      option1Bullet1: "Quick, with nothing typed",
+      option1Bullet2: "Any Steam profile link works",
+      option1Bullet3: "The link becomes the SteamID64 by itself",
+      option2Title: "By hand",
       option2Body:
-        "If you already know your **SteamID64** (17-digit number), you can enter it directly.",
-      note: "Your SteamID64 is used to identify your account in Steam Web API requests.",
+        "A known **SteamID64** (17 digits) goes straight into the field.",
+      note: "The SteamID64 names the account in Steam Web API requests.",
     },
     apiKey: {
-      title: "How to Get Your Steam API Token or Key",
-      option1Title: "Option 1: Token (Recommended)",
-      getTokenLinkText: "Get your Steam Web API Token in the Steam client",
-      getTokenLinkTitle: "Get your Steam Web API Token in the Steam client.",
+      title: "Steam token or API key: how to get one",
+      option1Title: "Token (recommended)",
+      getTokenLinkText: "Open the token page in Steam",
+      getTokenLinkTitle: "Opens the token page in the Steam client.",
       option1Body:
-        "On the opened page (may appear blank / black), press **Ctrl+A** then **Ctrl+C** to copy, and **Ctrl+V** to paste into the Token field.",
-      option1Bullet1:
-        "The app will extract your token and SteamID automatically",
-      option1Bullet2: "Your friend list can stay private",
-      option1Bullet3: "A token is valid for about 24 hours",
-      option2Title: "Option 2: API Key",
-      getApiKeyLinkText: "Get your Steam Web API Key in the Steam client",
-      getApiKeyLinkTitle: "Get your Steam Web API Key in the Steam client.",
+        "The page may open black or blank. **Ctrl+A** and **Ctrl+C** on it, then **Ctrl+V** in the token field.",
+      option1Bullet1: "The token and the SteamID are read from the page",
+      option1Bullet2: "The friends list may stay private",
+      option1Bullet3: "A token lasts about 24 hours",
+      option2Title: "Steam Web API key",
+      getApiKeyLinkText: "Open the API key page in Steam",
+      getApiKeyLinkTitle: "Opens the API key page in the Steam client.",
       option2Body1:
-        "Register a new API key by entering **localhost** as your domain, accept the terms, and copy your key.",
+        "The key is registered with **localhost** as its domain, once the terms are accepted, and copied into the field.",
+      // 02 smell 28: the SteamID64 link opens the SteamID help, not the profile (SI-5)
       option2Body2:
-        "Click the **SteamID64** field label below to open your Steam profile, then copy your profile URL and paste it into the SteamID64 field.",
-      option2Bullet1: "You may need to confirm via Steam Guard or email",
+        "A key does not name the account, so the **SteamID64** is entered too: the «SteamID64» link next to its field explains where to find it.",
+      option2Bullet1: "Steam may ask for a Steam Guard or e-mail confirmation",
       option2Bullet2:
-        "Set your friend list to public at least once for caching",
+        "The friends list has to be public at least once, so it can be cached",
       option2Bullet3:
-        "Make it public again temporarily to update your friends list",
-      note1: "Your credentials are stored locally only.",
-      note2: "All requests are made only through the official Steam Web API.",
+        "To refresh it later, it has to be public again for a while",
+      note1: "The token and the key are kept on this computer only.",
+      note2: "Every request goes to the official Steam Web API only.",
     },
   },
 
@@ -367,17 +371,20 @@ export const en = {
   },
 
   // The errors the core sends by key, each told as a notice (02 §17): a text of two parts
-  // as a line over a sentence (design/texts.md, "Notices"). An expired token, a token
-  // turned down during joins, the rate limit and no connection have their notice above.
+  // as a line over a sentence (design/texts.md, "Notices"), and its `action` the notice's
+  // button, which views/notifications.ts wires. An expired token, a token turned down
+  // during joins, the rate limit and no connection have their notice above.
   joinBlocked: {
-    credential: "Paste your Steam token or API key first.",
+    credential: "A Steam token or API key is needed first.",
     steamId: {
-      line: "Enter your SteamID64 first",
-      sentence: "An API key does not name your account.",
+      line: "SteamID64 needed",
+      sentence: "An API key does not name the account.",
+      action: "Account",
     },
     turnedDown: {
-      line: "Steam turned your token or key down",
-      sentence: "Get a new one first.",
+      line: "Steam turned the token or key down",
+      sentence: "A new one is needed first.",
+      action: "New token",
     },
   },
 
@@ -386,20 +393,27 @@ export const en = {
   },
 
   errors: {
-    pleaseEnterSteamIdAndApiKey: "Please enter your SteamID64 and API Key",
-    noFriendsFound: "No friends found in your friends list.",
+    pleaseEnterSteamIdAndApiKey: "SteamID64 and API key needed",
+    noFriendsFound: "The friends list is empty.",
     tokenRejected: {
       line: "Steam turned the token down",
-      sentence: "Get a new one.",
+      sentence: "A new token is needed.",
+      action: "New token",
     },
-    keyRejected: { line: "Steam turned the key down", sentence: "Check it." },
+    keyRejected: {
+      line: "Steam turned the key down",
+      sentence: "The key needs checking.",
+      action: "Enter key",
+    },
     steamUnavailable: {
       line: "Steam is unavailable right now",
-      sentence: "Try again later.",
+      sentence: "The friends list did not load.",
+      action: "Retry",
     },
     steamError: {
       line: "Steam answered with error {status}",
-      sentence: "Try again later.",
+      sentence: "The friends list did not load.",
+      action: "Retry",
     },
     unexpected: { line: "Something went wrong", sentence: "{message}" },
   },
@@ -408,14 +422,13 @@ export const en = {
     urlMustBeString: "URL must be a string",
     notSteamCommunityUrl: "Not a Steam Community URL",
     unrecognizedSteamUrl: "Unrecognized Steam URL format",
-    validSteamIdRequired: "Valid SteamID64 is required",
-    validAuthRequired: "Valid API Key or Token is required",
-    vanityNeedsAuth:
-      "Enter your API token or key first to resolve profile links",
+    validSteamIdRequired: "A valid SteamID64 is needed",
+    validAuthRequired: "A valid API key or token is needed",
+    vanityNeedsAuth: "Profile links are read with a token or key",
     vanityResolving: "Resolving profile link...",
     vanityNotResolved: {
-      line: "Could not resolve the profile link",
-      sentence: "Please enter SteamID64 manually.",
+      line: "The profile link did not resolve",
+      sentence: "The SteamID64 is entered by hand then.",
     },
     vanityError: "Error resolving the profile link: ",
   },

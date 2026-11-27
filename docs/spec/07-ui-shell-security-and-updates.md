@@ -578,6 +578,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
     - _Test_: `ui/src/tests/notices.test.ts` "draws each kind of the design: its icon in its tone, the line, the sentence, its action and a square close"; `ui/src/tests/style.test.ts` "the notice".
 - N2. The close button is the app's square button, at the card's top right, with the tooltip "Close".
   - **1.0, variant 1:** it is the last part of the notice's row, after the action. A closed notice of the core's stays closed while later snapshots still carry it, and the core drops it (02 NT-1; _Test_: `ui/src/tests/notices.test.ts` "is hidden while there is none, and its close hides it, telling the core of its own").
+  - **1.0, variant 1 (the design session's review of stage 4, 2026-11-27):** its sign stays the title bar's close: the same Material cross file, in the same `icon-16` class (_Test_: `ui/src/tests/notices.test.ts` "draws each kind of the design: its icon in its tone, the line, the sentence, its action and a square close"). The review calls it 18 px; `icon-16` draws both crosses at 16 px, as it overrides the square button's 18 px picture rule.
 - N3. Error text:
   - the error's code picks the text, in the current language;
   - a plain string is shown as written;
@@ -586,21 +587,36 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - A private friends list shows the privacy warning instead. When a valid SteamID64 is known, the warning links to the user's Steam privacy settings. The link is built only from a SteamID64.
   - **1.0, variant 1 (design/texts.md, "Notices"):** the error's key picks the notice. Five are worded by the design ([02](02-account-and-friends.md) NT-2):
 
-    | The core sends         | When                               | Line / sentence                                                               | Icon               | Action                                                                                    |
-    | ---------------------- | ---------------------------------- | ----------------------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------- |
-    | `notice.noConnection`  | the friends list got no answer     | No connection to Steam / The friends list did not load: Steam did not answer. | no connection, red | Retry, grey: loads the friends list again                                                 |
-    | `notice.tokenExpired`  | an expired token keeps a join back | Steam token expired / Joins and the lobby are off until a new token.          | warning sign, red  | New token, in Join's look: opens the account for editing, the keyboard in the token field |
-    | `notice.tokenRejected` | joins ended on a turned-down token | Steam turned the token down / Joins stopped. A new token is needed.           | warning sign, red  | New token, in Join's look                                                                 |
-    | `notice.rateLimited`   | the friends list got Steam's 429   | Steam asks to wait / Too many requests. Retrying a bit later.                 | warning sign, red  | none                                                                                      |
-    | `notice.privacy`       | a key met a private friends list   | Steam returned no friends list / The list may be hidden by privacy settings.  | information, grey  | Privacy, grey: the user's Steam privacy settings, only for a SteamID64; none without one  |
-    - Every other error keeps its text, red with the warning sign and no action. A text of two parts is a line over a sentence ("Steam answered with error 503" / "Try again later."; the error's own message under "Something went wrong"); a text of one part is the line alone; several keys make one line.
+    | The core sends         | When                               | Line / sentence                                                                | Icon               | Action                                                                                    |
+    | ---------------------- | ---------------------------------- | ------------------------------------------------------------------------------ | ------------------ | ----------------------------------------------------------------------------------------- |
+    | `notice.noConnection`  | the friends list got no answer     | No connection to Steam / The friends list did not load: Steam did not answer.  | no connection, red | Retry, grey: loads the friends list again                                                 |
+    | `notice.tokenExpired`  | an expired token keeps a join back | Steam token expired / Joins are off until a new token.                         | warning sign, red  | New token, in Join's look: opens the account for editing, the keyboard in the token field |
+    | `notice.tokenRejected` | joins ended on a turned-down token | Steam turned the token down / Joins stopped. A new token is needed.            | warning sign, red  | New token, in Join's look                                                                 |
+    | `notice.rateLimited`   | the friends list got Steam's 429   | Steam asks to wait / Too many requests at once. The friends list did not load. | warning sign, red  | none                                                                                      |
+    | `notice.privacy`       | a key met a private friends list   | Steam returned no friends list / The list may be hidden by privacy settings.   | information, grey  | Privacy, grey: the user's Steam privacy settings, only for a SteamID64; none without one  |
+    - **1.0, variant 1 (the design session's review of stage 4, 2026-11-27):** `notice.tokenExpired`'s sentence leaves the lobby out until stage 8 of design/plan.md brings it: "Joins and the lobby are off until a new token." comes back then. `notice.rateLimited`'s sentence promises no retry, since the core makes none.
+    - Every other error keeps its key, red with the warning sign. A text of two parts is a line over a sentence ("Steam answered with error 503" / "The friends list did not load."; the error's own message under "Something went wrong"); a text of one part is the line alone; several keys make one line, with no action.
+    - **1.0, variant 1 (the design session's review of stage 4):** the other errors are worded anew ([02](02-account-and-friends.md) NT-2), and six have an action:
+
+      | The core sends            | Line / sentence                                                     | Action                                 |
+      | ------------------------- | ------------------------------------------------------------------- | -------------------------------------- |
+      | `errors.tokenRejected`    | Steam turned the token down / A new token is needed.                | New token, in Join's look              |
+      | `joinBlocked.turnedDown`  | Steam turned the token or key down / A new one is needed first.     | New token, in Join's look              |
+      | `errors.keyRejected`      | Steam turned the key down / The key needs checking.                 | Enter key, grey                        |
+      | `joinBlocked.steamId`     | SteamID64 needed / An API key does not name the account.            | Account, grey                          |
+      | `errors.steamUnavailable` | Steam is unavailable right now / The friends list did not load.     | Retry, grey: loads, as No connection's |
+      | `errors.steamError`       | Steam answered with error {status} / The friends list did not load. | Retry, grey: loads, as No connection's |
+      - New token, Enter key and Account open the account for editing. New token and Enter key put the keyboard in the token field; Account, asked for when the SteamID64 is missing, puts it in the SteamID64 field. The panel has one field for a token or a key, so Enter key takes the keyboard there too.
+      - The errors of one line have no action: `joinBlocked.credential`, `errors.pleaseEnterSteamIdAndApiKey`, `errors.noFriendsFound` and the validation texts, which still show as notices.
+
     - The text is still escaped.
-    - The design's sixth notice, "Token expires in {minutes} min" in yellow with New token, has no source: nothing in 1.0 raises it, and when it shows is not decided. No notice is yellow yet.
-    - _Test_: `ui/src/tests/notices.test.ts` "tells every other error by its key: two parts as a line over a sentence, one part as a line, red, with no action", "opens the user's privacy settings only for a SteamID64, through the shell", "retries the friends list, and opens the account for a new token".
+    - The design's sixth notice, `notice.tokenSoon` ("Token expires in {minutes} min" in yellow with New token), is not built. It comes with stage 6 of design/plan.md: shown when the token has under 60 minutes left (02 EX-2's warn threshold), checked at 02 EX-3's 60 s re-evaluation, once per token; a close hides it for that token, and `notice.tokenExpired` replaces it at expiry ([02](02-account-and-friends.md) NT-2). No notice is yellow yet.
+    - _Test_: `ui/src/tests/notices.test.ts` "tells every other error by its key: two parts as a line over a sentence, one part as a line, red with the warning sign", "says the other errors in Russian, their actions with them", "opens the user's privacy settings only for a SteamID64, through the shell", "retries the friends list, and opens the account for a new token, the key or the SteamID64".
 - N4. A help card has a title, then one section per way of doing it (its name, the Steam link, paragraphs, short points), then a closing note.
   - Every link uses the app's one link look.
   - There are no pictures and no pictographs.
   - **1.0, variant 1:** a help is a notice for information: its title is the line, with no sentence and no action. Its ways and closing note follow under the line in the sentence's size and grey, each way's name medium in the primary colour, its links in the app's one link look at the notice's size, medium; the icon and the close stay level with the line. The design draws no help: this keeps the 0.9 content readable until the design words it. The token's way keeps its link to the token page, the target of the tutorial's step 3 (_Test_: `ui/src/tests/notices.test.ts` "draws a help as an info notice: its title the line, its ways under it, its links the app's one link look"; `ui/src/tests/tutorial.test.ts` "opens the token help on step 3 and points at its token page link; leaving the step closes it").
+  - **1.0, variant 1 (the design session's review of stage 4, 2026-11-27):** the helps keep this form; their texts are the design session's, with the same keys ([02](02-account-and-friends.md) NT-7): "Steam token or API key: how to get one" and "SteamID64: where to find it", their ways without "Option 1" and "Option 2" (_Test_: `ui/src/tests/notices.test.ts` "words the helps as the design session did, in both languages").
 - N5. A language switch re-renders the open card. The card's kind and its error are kept for this.
   - **1.0, variant 1:** the notice is told again, its action and the close's tooltip with it (_Test_: `ui/src/tests/notices.test.ts` "is told again in the new language at a switch, its action and close with it").
 - N6. The page may not raise OS notifications: the permission policy denies them (Part 8).
@@ -1228,6 +1244,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - the privacy note says "Update Friend List" («Обновить список друзей»), but the button reads "Load friends";
   - the SteamID64 link's tooltip says "Open your profile in Steam", but a click opens the SteamID help card;
   - the key help says to click "the SteamID64 field label".
+    - **1.0, variant 1:** closed with [02](02-account-and-friends.md) smell 28: the key help now says the «SteamID64» link explains where to find it.
 
 **Tutorial**
 

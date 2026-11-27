@@ -143,12 +143,13 @@ export class AccountPanel {
   }
 
   /**
-   * Opens the panel for editing, the keyboard in the token field (02 AP-1, TF-2): the
-   * Account button, and a notice's "New token".
+   * Opens the panel for editing (02 AP-1, TF-2): the Account button, and a notice's New
+   * token, Enter key and Account (02 NT-2). The keyboard goes to the token field, or to the
+   * SteamID64 field when a notice asks for the SteamID64.
    */
-  edit(): void {
+  edit(field: "auth" | "steamId" = "auth"): void {
     this.shell.send({ type: "editAccount", open: true });
-    this.auth.focus();
+    (field === "steamId" ? this.steamId : this.auth).focus();
   }
 
   update(account: AccountView): void {

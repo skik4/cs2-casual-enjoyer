@@ -21,10 +21,11 @@ export type Tone = "error" | "warning" | "info";
 export type Icon = "offline" | "warning" | "info";
 
 /**
- * What a notice's button does: load the friends again, open the account for a new token,
- * or open the user's privacy settings in Steam.
+ * What a notice's button does: load the friends again; open the account for a new token,
+ * for the key, or for the SteamID64; or open the user's privacy settings in Steam.
  */
-export type ActionKind = "retry" | "newToken" | "privacy";
+export type ActionKind =
+  "retry" | "newToken" | "enterKey" | "account" | "privacy";
 
 export interface NoticeAction {
   kind: ActionKind;
@@ -47,15 +48,33 @@ export interface Notice {
 }
 
 /**
- * The errors the design words anew (design/texts.md, "Notices"), by the key the core sends:
- * the friends list unanswered, a join kept from starting by an expired token, joins stopped
- * by a turned-down token, Steam's rate limit. The privacy warning is a kind of its own.
+ * The errors the design words anew (design/texts.md, "Notices"), by the key the core sends,
+ * with their icon: the friends list unanswered, a join kept from starting by an expired
+ * token, joins stopped by a turned-down token, Steam's rate limit. The privacy warning is a
+ * kind of its own.
  */
-const DESIGNED = new Map<string, { icon: Icon; action: ActionKind | null }>([
-  ["notice.noConnection", { icon: "offline", action: "retry" }],
-  ["notice.tokenExpired", { icon: "warning", action: "newToken" }],
-  ["notice.tokenRejected", { icon: "warning", action: "newToken" }],
-  ["notice.rateLimited", { icon: "warning", action: null }],
+const DESIGNED = new Map<string, Icon>([
+  ["notice.noConnection", "offline"],
+  ["notice.tokenExpired", "warning"],
+  ["notice.tokenRejected", "warning"],
+  ["notice.rateLimited", "warning"],
+]);
+
+/**
+ * The action of every error that has one, by its key (02 NT-2; the design session's review
+ * of stage 4): its label is the text's `action`. Retry loads; New token, Enter key and
+ * Account open the account for editing. The rate limit and the other errors have none.
+ */
+const ACTIONS = new Map<string, ActionKind>([
+  ["notice.noConnection", "retry"],
+  ["errors.steamUnavailable", "retry"],
+  ["errors.steamError", "retry"],
+  ["notice.tokenExpired", "newToken"],
+  ["notice.tokenRejected", "newToken"],
+  ["errors.tokenRejected", "newToken"],
+  ["joinBlocked.turnedDown", "newToken"],
+  ["errors.keyRejected", "enterKey"],
+  ["joinBlocked.steamId", "account"],
 ]);
 
 const CLOSE_ICON =
@@ -91,7 +110,8 @@ function action(
 
 /**
  * The core's notification as a notice (02 NT-2, NT-6): a designed one by its key, else its
- * own text, red, with no action. Several keys are one line, joined (02 LD-3).
+ * own text, red, with the warning sign; either with its key's action, if it has one.
+ * Several keys are one line, joined, with no action (02 LD-3).
  */
 export function coreNotice(notification: Notification): Notice {
   if (notification.kind === "privacy") {
@@ -112,32 +132,33 @@ export function coreNotice(notification: Notification): Notice {
     };
   }
   const [first = ""] = notification.keys;
-  const designed =
-    notification.keys.length === 1 ? DESIGNED.get(first) : undefined;
+  const one = notification.keys.length === 1;
+  const kind = one ? ACTIONS.get(first) : undefined;
+  const found = kind ? action(kind, first) : null;
+  const designed = one ? DESIGNED.get(first) : undefined;
   if (designed) {
     return {
       name: first.replace(/^notice\./, ""),
       tone: "error",
-      icon: designed.icon,
+      icon: designed,
       ...words(first, {}),
-      action: designed.action ? action(designed.action, first) : null,
+      action: found,
     };
   }
-  const told =
-    notification.keys.length === 1
-      ? words(first, notification.params)
-      : {
-          line: notification.keys
-            .map((key) => words(key, notification.params).line)
-            .join(". "),
-          sentence: null,
-        };
+  const told = one
+    ? words(first, notification.params)
+    : {
+        line: notification.keys
+          .map((key) => words(key, notification.params).line)
+          .join(". "),
+        sentence: null,
+      };
   return {
     name: "error",
     tone: "error",
     icon: "warning",
     ...told,
-    action: null,
+    action: found,
   };
 }
 
@@ -246,11 +267,16 @@ export class Notifications {
   private shown: Shown | null = null;
   private lastSerial = 0;
 
-  /** `newToken` opens the account for a new token, as its own Account button does. */
+  /**
+   * `editAccount` opens the account for editing, as its own Account button does. New token
+   * and Enter key put the keyboard in the token field: the panel has one field for a token
+   * or a key (02 §2). Account, asked for when the SteamID64 is missing, puts it in the
+   * SteamID64 field.
+   */
   constructor(
     private readonly container: HTMLElement,
     private readonly shell: Shell,
-    private readonly newToken: () => void = () => undefined
+    private readonly editAccount: (field?: "steamId") => void = () => undefined
   ) {}
 
   /** The core's notification, when a new one came or the shown one went (02 NT-4). */
@@ -284,8 +310,21 @@ export class Notifications {
   }
 
   private act(kind: ActionKind): void {
-    if (kind === "retry") this.shell.send({ type: "load" });
-    else if (kind === "newToken") this.newToken();
+    switch (kind) {
+      case "retry":
+        this.shell.send({ type: "load" });
+        break;
+      case "newToken":
+      case "enterKey":
+        this.editAccount();
+        break;
+      case "account":
+        this.editAccount("steamId");
+        break;
+      case "privacy":
+        // A link: the page's one click handler hands it to the shell (07 C6).
+        break;
+    }
   }
 
   private button(found: NoticeAction): HTMLElement {
