@@ -41,6 +41,7 @@ function server(id: string, over: Partial<ServerRow> = {}): ServerRow {
     primePlayers: 0,
     check: null,
     friends: [],
+    lobbyServer: false,
     join: null,
     ...over,
   };
@@ -53,7 +54,6 @@ function map(code: string, label: string, over: Partial<MapRow> = {}): MapRow {
     servers: 12,
     primeServers: 0,
     here: false,
-    pinned: false,
     join: null,
     rows: [],
     ...over,
@@ -736,61 +736,29 @@ describe("the Servers tab", () => {
     );
   });
 
-  // spec: 04 §12.1, 04 §12.2
-  it("keeps the pins until the lobby: a drawn pin on each map row, and the pinned row with Unpin all as a button", () => {
+  // spec: 09 LB-11, 09 LB-16
+  it("has no pins, and marks the lobby server's row while the search runs", () => {
     shell.push(
       withMaps({
-        pinned: { label: "Dust II / Mirage", here: false, join: null },
         maps: [
-          map("de_dust2", "Dust II", { pinned: true }),
-          map("de_inferno", "Inferno"),
+          map("de_dust2", "Dust II", {
+            rows: [
+              server("1", { lobbyServer: true, friends: ["Миша"] }),
+              server("2"),
+            ],
+          }),
         ],
       })
     );
-    const pin = el(".map-row[data-toggle-map=de_dust2] .keep-btn");
-    expect(pin.className).toBe("icon-btn keep-btn active");
-    expect(pin.getAttribute("aria-pressed")).toBe("true");
-    expect(pin.querySelector("img")).toBeNull();
-    expect(pin.querySelector(".keep-icon")).not.toBeNull();
-    expect(pin.title).toBe("Pinned. A click unpins it");
-    const other = el(".map-row[data-toggle-map=de_inferno] .keep-btn");
-    expect(other.getAttribute("aria-pressed")).toBe("false");
-    other.click();
-    expect(shell.sent.at(-1)).toEqual({ type: "togglePin", map: "de_inferno" });
-    // The pin's click does not open the row.
-    expect(document.querySelector(".map-card.expanded")).toBeNull();
-    const pinned = el(".pinned-row");
-    expect(pinned.firstElementChild?.classList.contains("pinned-sign")).toBe(
-      true
-    );
-    expect(row(pinned)).toMatchObject({
-      name: "Any pinned map",
-      line: "Dust II / Mirage",
-      button: "Join",
-      disabled: false,
-    });
-    const unpin = el(".pinned-row [data-unpin-all]");
-    expect([unpin.textContent, unpin.className]).toEqual([
-      "Unpin all",
-      "action-btn cancel-btn",
+    expect(document.querySelector(".keep-btn, .pinned-row")).toBeNull();
+    el(".map-row[data-toggle-map=de_dust2] .friend-info").click();
+    const rows = [...document.querySelectorAll<HTMLElement>(".server-row")];
+    expect(rows.map((each) => row(each).line)).toEqual([
+      "Миша·lobby server",
+      "",
     ]);
-    unpin.click();
-    expect(shell.sent.at(-1)).toEqual({ type: "unpinAll" });
-    el(".pinned-row button[data-kind=pinned]").click();
-    expect(shell.sent.at(-1)).toEqual({
-      type: "join",
-      target: { kind: "pinned" },
-    });
-    shell.push(
-      withMaps(
-        {
-          pinned: { label: "Dust II", here: false, join: null },
-          maps: [map("de_dust2", "Dust II", { pinned: true })],
-        },
-        "ru"
-      )
+    expect(rows[0]?.querySelector(".row-reason.here")?.textContent).toBe(
+      "lobby server"
     );
-    expect(text(".pinned-row [data-unpin-all]")).toBe("Снять все");
-    expect(el(".keep-btn").title).toBe("Карта закреплена. Нажатие снимает её");
   });
 });

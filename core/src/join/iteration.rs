@@ -332,8 +332,8 @@ impl Joins {
         let Some(attempt) = self.attempt_mut(join) else {
             return;
         };
-        let first_end = !attempt.ended_noted;
-        attempt.ended_noted = true;
+        let first_end = attempt.ended.is_none();
+        attempt.ended.get_or_insert(EndReason::Joined);
         attempt.phase = Phase::ShowingJoined(UnixMs(now.0 + JOINED_DISPLAY_MS));
         if let Some(first_connect) = attempt.first_connect_at {
             self.join_to_check = Some((first_connect, now));

@@ -132,6 +132,12 @@ impl SettingsStore {
         if settings.maps_prime_only {
             fields.insert("maps_prime_only".into(), json!(true));
         }
+        if !settings.lobby_maps.is_empty() {
+            fields.insert("lobby_maps".into(), json!(settings.lobby_maps));
+        }
+        if settings.lobby_wait_elsewhere_off {
+            fields.insert("lobby_wait_elsewhere".into(), json!(false));
+        }
         if let Some(language) = settings.language {
             fields.insert("language".into(), json!(language.code()));
         }
@@ -156,6 +162,20 @@ impl SettingsStore {
             friends_ids: ids_from_json(fields.remove("friends_ids").as_ref()),
             fof_api_key: open_sealed(fields.remove("fof_api_key"), "fof_api_key", &mut problems),
             maps_prime_only: fields.remove("maps_prime_only") == Some(Value::Bool(true)),
+            lobby_maps: fields
+                .remove("lobby_maps")
+                .as_ref()
+                .and_then(Value::as_array)
+                .map(|maps| {
+                    maps.iter()
+                        .filter_map(Value::as_str)
+                        .filter(|map| !map.is_empty())
+                        .map(str::to_owned)
+                        .collect()
+                })
+                .unwrap_or_default(),
+            lobby_wait_elsewhere_off: fields.remove("lobby_wait_elsewhere")
+                == Some(Value::Bool(false)),
             language: fields
                 .remove("language")
                 .as_ref()
@@ -283,6 +303,8 @@ mod tests {
             friends_ids: vec![id(2), id(3)],
             fof_api_key: Some(Secret::new(KEY)),
             maps_prime_only: true,
+            lobby_maps: vec!["de_dust2".to_owned(), "de_mirage".to_owned()],
+            lobby_wait_elsewhere_off: true,
             language: Some(Language::Ru),
             tutorial_done: true,
         }
@@ -301,7 +323,7 @@ mod tests {
         }
     }
 
-    // spec: 07 S1, 07 S4, 07 S11
+    // spec: 07 S1, 07 S4, 07 S11, 09 LB-1
     #[test]
     fn come_back_as_they_went_in_and_no_credential_is_on_disk_in_the_clear() {
         let dir = TestDir::new();

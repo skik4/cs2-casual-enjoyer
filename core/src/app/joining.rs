@@ -8,7 +8,6 @@ use super::{App, Effect, PresenceRequest};
 use crate::join::{Credentials, JoinId};
 use crate::launch::{Ended, LAUNCH_URL, LaunchWait, Tick};
 use crate::location::{InCs2, Step, in_cs2, steam_says};
-use crate::maps::keeper::PinsChanged;
 use crate::maps::targets::PickedServer;
 use crate::steam::presence::GameServerId;
 use crate::steam_id::SteamId64;
@@ -31,19 +30,19 @@ pub enum JoinRequest {
         /// The label at the click.
         label: String,
     },
-    /// The pinned row (04 §12.2).
-    PinnedMaps,
+    /// "Start search" in the lobby's block (09 LB-1, LB-12).
+    Lobby,
 }
 
 impl JoinRequest {
-    /// The attempt's id.
+    /// The attempt's id; the lobby's search stands for its maps' attempt.
     #[must_use]
     pub fn id(&self) -> JoinId {
         match self {
             Self::Friend(id) => JoinId::Friend(*id),
             Self::Map(map) => JoinId::Map(map.clone()),
             Self::Server { server, .. } => JoinId::Server(*server),
-            Self::PinnedMaps => JoinId::PinnedMaps,
+            Self::Lobby => JoinId::LobbyMaps,
         }
     }
 }
@@ -131,7 +130,10 @@ impl App {
     /// cancel; a second click for the same target while its CS2 check is out replaces the
     /// first, so one attempt starts.
     pub(super) fn join(&mut self, now: UnixMs, request: JoinRequest, out: &mut Vec<Effect>) {
-        if self.joins.is_running(&request.id()) {
+        let lobby = request == JoinRequest::Lobby;
+        // A quiet search starts again at Start search (09 LB-8).
+        let searching = self.lobby.running() && !self.lobby.quiet();
+        if (lobby && searching) || (!lobby && self.joins.is_running(&request.id())) {
             return;
         }
         let credentials = match self.account.usable(now) {
@@ -141,14 +143,14 @@ impl App {
                 return;
             }
         };
-        let changed = match &request {
-            JoinRequest::Friend(_) => self.keeper.user_joined(None),
-            JoinRequest::Map(map) | JoinRequest::Server { map, .. } => {
-                self.keeper.user_joined(Some(map))
+        // A plain Join stops the lobby's search, its settings kept (09 LB-9).
+        if !lobby {
+            // The sentence of a join that stopped no search says nothing of the lobby.
+            if !self.lobby.running() {
+                self.lobby_stopped_by_join = false;
             }
-            JoinRequest::PinnedMaps => PinsChanged::Nothing,
-        };
-        self.pins_changed(now, changed, out);
+            self.stop_lobby(now, "join", out);
+        }
         let state = self.user_state(now);
         match in_cs2(InCs2::Running, &self.log, state.as_ref(), true) {
             Step::Answered(Some(false)) => self.offer_for_join(request),
@@ -191,7 +193,7 @@ impl App {
         }
     }
 
-    /// Starts the attempt (03 §2, steps 3 to 5).
+    /// Starts the attempt (03 §2, steps 3 to 5), or the lobby's search (09 LB-12).
     pub(super) fn start_join(
         &mut self,
         now: UnixMs,
@@ -199,6 +201,10 @@ impl App {
         credentials: Credentials,
         out: &mut Vec<Effect>,
     ) {
+        if *request == JoinRequest::Lobby {
+            self.start_lobby(now, out);
+            return;
+        }
         if let JoinRequest::Server { server, map, label } = request {
             self.picked.insert(
                 *server,
@@ -208,10 +214,20 @@ impl App {
                 },
             );
         }
-        let join = request.id();
+        self.start_attempt(now, &request.id(), credentials, out);
+    }
+
+    /// Starts an attempt in the engine: a row's, or one of the lobby's.
+    pub(super) fn start_attempt(
+        &mut self,
+        now: UnixMs,
+        join: &JoinId,
+        credentials: Credentials,
+        out: &mut Vec<Effect>,
+    ) {
         let state = self.user_state(now);
         let commands = self.with_world(now, state.as_ref(), |joins, world| {
-            joins.start(world, &join, credentials)
+            joins.start(world, join, credentials)
         });
         self.join_commands(commands, out);
     }

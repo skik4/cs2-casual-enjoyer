@@ -21,6 +21,8 @@ export const MOCK_FRIEND: FriendRow = {
   score: "7 : 0",
   status: null,
   join: null,
+  inLobby: false,
+  lobbyServer: false,
 };
 
 /** The step 9 row's cycle, one state each (07 T5). Display only. */

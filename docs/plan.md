@@ -118,6 +118,7 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
     - Decided by the owner on 2026-11-27: all nine stages of that plan, the lobby included, come before the 1.0 release; the design's open questions go as it recommended.
     - Stages 1 to 6 built, reviewed against the design and committed by 2026-11-28 (`acd348a`).
     - Stage 7 built on 2026-11-28: casual's maps and their names come out of CS2's package (05 §2.1). Read on the owner's CS2 by an ignored test: 13 maps, named as the design lists them. Nothing shows the rotation yet; the lobby's chips of stage 8 will.
+    - Stage 8 built on 2026-11-28: the lobby, [spec/09-lobby.md](spec/09-lobby.md). The owner answered its open points that day: a lobby attempt with nothing to join keeps the search waiting; an end by CS2 closed, a protected match, the token or Steam stops it; leaving a match for the menu makes it quiet until the next casual match. The pins and the keeper went. Tests: the lobby's rules in `core/src/lobby/tests.rs`, scenarios through the app in `core/src/app/tests.rs`, the page in `ui/src/tests/lobby.test.ts`. The journal of 0.9 and 1.0 has no lobby, so there are no replay tests over recorded data yet. Unverified in game: see 09, "Unverified in game".
 
 ## In-game checks along the way
 

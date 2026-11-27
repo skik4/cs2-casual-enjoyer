@@ -140,11 +140,13 @@ describe("a friend's row", () => {
   it("is updated in place: the same row and button as its join starts, runs and lands", () => {
     shell.push(snapshot({ friends: [friend()] }));
     const row = document.querySelector("#friends .friend");
-    const button = row?.querySelector("button");
+    const button = row?.querySelector<HTMLButtonElement>(
+      "button[data-action=join]"
+    );
     for (const join of ["waiting", "joined", null] as const) {
       shell.push(snapshot({ friends: [friend({ join })] }));
       expect(document.querySelector("#friends .friend")).toBe(row);
-      expect(row?.querySelector("button")).toBe(button);
+      expect(row?.querySelector("button[data-action=join]")).toBe(button);
     }
     button?.click();
     expect(shell.sent.at(-1)).toEqual({
@@ -204,6 +206,7 @@ function server(id: string, over: Partial<ServerRow> = {}): ServerRow {
     primePlayers: 0,
     check: null,
     friends: [],
+    lobbyServer: false,
     join: null,
     ...over,
   };
@@ -216,7 +219,6 @@ function map(code: string, label: string, over: Partial<MapRow> = {}): MapRow {
     servers: 4,
     primeServers: 0,
     here: false,
-    pinned: false,
     join: null,
     rows: [],
     ...over,
@@ -323,14 +325,13 @@ describe("the map and server rows", () => {
     });
   });
 
-  // spec: 04 §10.6, 04 §12.2
-  it("say it in Russian, the pinned row too", () => {
+  // spec: 04 §10.6
+  it("say it in Russian", () => {
     shell.push(
       snapshot({
         language: "ru",
         maps: {
           ...snapshot().maps,
-          pinned: { label: "Dust II / Mirage", here: true, join: null },
           maps: [
             map("de_dust2", "Dust II", {
               here: true,
@@ -345,11 +346,6 @@ describe("the map and server rows", () => {
     );
     app.showView("maps");
     document.querySelector<HTMLElement>(".map-row .friend-info")?.click();
-    expect(read(document.querySelector(".pinned-row"))).toMatchObject({
-      button: "Подключиться",
-      disabled: true,
-      reason: "текущая карта",
-    });
     expect(mapRow("de_dust2").reason).toBe("текущая карта");
     expect(serverRow(0).reason).toBe("текущий сервер");
     expect(serverRow(1).reason).toBe("матч завершён");

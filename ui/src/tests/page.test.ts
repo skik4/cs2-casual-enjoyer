@@ -177,23 +177,30 @@ describe("the page", () => {
     expect(document.getElementById("account-edit-btn")).toBeNull();
     shell.push(snapshot({ friends: [friend()] }));
     expect(
-      document.querySelectorAll("#friends .friend button[data-action]")
+      document.querySelectorAll("#friends .friend button[data-action=join]")
     ).toHaveLength(1);
     expect(document.body.innerHTML).not.toMatch(/fake/i);
   });
 
-  // spec: 02 FL-6
-  it("with no friend in casual, points to the Servers tab by its new name", () => {
+  // spec: 02 FL-6, 09 LB-11
+  it("with no friend in casual, says so and that the lobby works without friends", () => {
     shell.push(snapshot({ friends: [] }));
     const empty = document.getElementById("friends-empty");
     expect(empty?.classList.contains("hidden")).toBe(false);
-    expect(empty?.textContent).toBe(
-      "None of your friends is in casual right now. Try the Servers tab."
-    );
+    const parts = () =>
+      [".empty-title", ".empty-sub"].map(
+        (selector) => empty?.querySelector(selector)?.textContent
+      );
+    expect(empty?.querySelector(".empty-icon")).not.toBeNull();
+    expect(parts()).toEqual([
+      "No friends in casual",
+      "The lobby works without friends too: it searches the lobby maps.",
+    ]);
     click("#language-btn");
-    expect(empty?.textContent).toBe(
-      "Никого из друзей сейчас нет в casual. Серверы casual — на вкладке «Серверы»."
-    );
+    expect(parts()).toEqual([
+      "Друзей в casual нет",
+      "Лобби работает и без друзей: поиск идёт по картам лобби.",
+    ]);
   });
 
   // spec: 02 AP-6
@@ -211,8 +218,8 @@ describe("the page", () => {
     ).toBe(true);
   });
 
-  // spec: 04 §10.4, 04 §12.1
-  it("opens a map row into its servers, and pins it", () => {
+  // spec: 04 §10.4
+  it("opens a map row into its servers", () => {
     const base = snapshot();
     const server = {
       server: "90071992547409921",
@@ -223,6 +230,7 @@ describe("the page", () => {
       primePlayers: 1,
       check: null,
       friends: [],
+      lobbyServer: false,
       join: null,
     };
     shell.push(
@@ -236,7 +244,6 @@ describe("the page", () => {
               servers: 1,
               primeServers: 1,
               here: false,
-              pinned: false,
               join: null,
               rows: [server],
             },
@@ -257,7 +264,5 @@ describe("the page", () => {
         label: "Dust II 3 : 1",
       },
     });
-    click("[data-pin]");
-    expect(shell.sent.at(-1)).toEqual({ type: "togglePin", map: "de_dust2" });
   });
 });

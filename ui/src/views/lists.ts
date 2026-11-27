@@ -57,7 +57,10 @@ export class Lists {
     const id = row?.dataset.id;
     if (!button || !id || button.disabled) return;
     if (this.onRowClick(id)) return;
-    if (button.dataset.running === "1") this.shell.send({ type: "cancel", id });
+    if (button.dataset.action === "lobby")
+      this.shell.send({ type: "lobbyMember", id });
+    else if (button.dataset.running === "1")
+      this.shell.send({ type: "cancel", id });
     else this.shell.send({ type: "join", target: { kind: "friend", id } });
   }
 }

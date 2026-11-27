@@ -48,9 +48,7 @@ export const en = {
     },
     tokenExpired: {
       line: "Steam token expired",
-      // Until stage 8 of design/plan.md, which brings the lobby: it then reads "Joins and
-      // the lobby are off until a new token." (design session, review of stage 4).
-      sentence: "Joins are off until a new token.",
+      sentence: "Joins and the lobby are off until a new token.",
       action: "New token",
     },
     tokenRejected: {
@@ -131,8 +129,9 @@ export const en = {
     servers: "Servers",
     // The Account tab, in place of the account bar and panel (02 §16)
     account: "Account",
-    friendsEmpty:
-      "None of your friends is in casual right now. Try the Servers tab.",
+    friendsEmpty: "No friends in casual",
+    friendsEmptySub:
+      "The lobby works without friends too: it searches the lobby maps.",
   },
 
   // The Account tab (02 §16; design/texts.md, "Account" and "Setup")
@@ -186,18 +185,59 @@ export const en = {
     sameServer: "same server",
     currentServer: "current server",
     currentMap: "current map",
+    lobbyServer: "lobby server",
+    notInCasual: "not in casual",
   },
 
-  // The state block's lobby texts (design/texts.md, "State block: the lobby"). Until stage 8
-  // of design/plan.md brings the lobby, only the state of an account that cannot work yet,
-  // as at the first start (02 AP-1, stage 6), naming no lobby: the capital line and the
-  // sentence of the design session's review of stage 6. Stage 8 replaces both with
-  // texts.md's `lobby.cap` ("Lobby") and `lobby.noTokenSub` ("The lobby and joins work once
-  // the friends list has loaded.").
+  // The state block's lobby texts (design/texts.md, "State block: the lobby"; 09 LB-3).
+  // {place} is a server's map and score, "Dust II, 3 : 1", or the map alone while its score
+  // is not known: texts.md's "{map}, {score}" as one value. {names} and {others} end with
+  // "and" before the last name. `quiet` and `quietSub` are not in texts.md: the owner's
+  // answer of 2026-11-28 made a quiet search (09 LB-8), which the design did not draw.
   lobby: {
-    noTokenCapBefore8: "Account",
+    cap: "Lobby",
+    capMaps: "Lobby · {maps}",
+    capAlone: "Lobby without friends · {maps}",
+    idle: "Members: {names}. Only {maps} servers are searched.",
+    idleAlone: "No members: any {maps} server with a free slot.",
+    waiting: "Waiting for a slot",
+    waitingNoServer:
+      "No lobby member is on {maps}: any {maps} server with a free slot will do.",
+    waitingMenu:
+      "Lobby server: {place}, with {names}. It is full; waiting in the main menu.",
+    waitingHere:
+      "Lobby server: {place}, with {names}. It is full; waiting on the current server.",
+    waitingElsewhere:
+      "Lobby server: {place}, full. Meanwhile on another server: {here}. Moving once a slot opens.",
+    isHere: "This server is the lobby server",
+    isHereSub: "{names} here too. {others} on another server: {place}.",
+    isHereSubAlone: "{others} on another server: {place}.",
+    connecting: "Connecting",
+    connectingSub:
+      "Moving to the lobby server: {place}. If it has no slot after all, the current server stays.",
+    connectingMaps: "Connecting to a {maps} server.",
+    together: "Everyone on one server",
+    togetherSub:
+      "{place}. After the match the search starts again; if the server itself changes to a lobby map, it stops.",
+    over: "Match over",
+    overSub:
+      "Waiting for a slot on a {maps} server. If the server itself changes to a lobby map, the search stops.",
+    alone: "On {map}",
+    aloneSub:
+      "{place}. After the match a {maps} server is searched; if the server itself changes to one, it stops.",
+    quiet: "Paused in the menu",
+    quietSub:
+      "The search resumes at the next casual match, or now with Start search.",
     noToken: "Steam token needed",
-    noTokenSubBefore8: "Joins work once the friends list has loaded.",
+    noTokenSub: "The lobby and joins work once the friends list has loaded.",
+    start: "Start search",
+    stop: "Stop",
+    waitElsewhere: "Wait on another server",
+    maps: "Lobby maps",
+    mapGone: "not in casual",
+    addTitle: "Add to the lobby",
+    removeTitle: "In the lobby. Click to take out",
+    and: "and",
   },
 
   // The state block while a join runs (03 §11; design/texts.md, "State block: a join").
@@ -208,6 +248,7 @@ export const en = {
     waiting: "Waiting for a free slot on the server: {place}.",
     connecting: "Connecting to the server: {place}.",
     joined: "On the server: {place}.",
+    lobbyStopped: "The lobby is stopped; its settings are kept.",
     missing:
       "{name} is not in casual now. The attempt ends if there is no return within a minute.",
     mapOne: "Waiting for a free slot on the {map} server.",
@@ -262,10 +303,6 @@ export const en = {
     servers: { one: "{count} server", other: "{count} servers" },
     round: "Round {round} · {score}",
     finalScore: "Final score {score}",
-    keep: "Pin this map. A row above the list then joins any pinned map, and when a match ends the app joins one of them by itself",
-    pinnedTitle: "Any pinned map",
-    unpinAll: "Unpin all",
-    keeping: "Pinned. A click unpins it",
     noScore: "No score yet",
     // The second line of "No score yet"
     noScoreSub: "new match",

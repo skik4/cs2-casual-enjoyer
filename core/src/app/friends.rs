@@ -7,10 +7,11 @@ use std::collections::{BTreeMap, HashMap};
 use serde::Serialize;
 
 use crate::join::{JoinId, Joins, Status};
+use crate::lobby::Member;
 use crate::location::Location;
 use crate::maps::labels::MapNames;
 use crate::steam::avatar::AvatarSize;
-use crate::steam::presence::{Account, GameServerId, Presence};
+use crate::steam::presence::{Account, GameServerId, Presence, is_match_over};
 use crate::steam_id::SteamId64;
 
 /// One row (02 §13).
@@ -41,6 +42,19 @@ pub struct FriendRow {
     pub status: Option<String>,
     /// The row's join, running or just landed.
     pub join: Option<JoinStatus>,
+    /// A lobby member: the in-lobby square is on (09 LB-1).
+    pub in_lobby: bool,
+    /// On the lobby server (09 LB-16).
+    pub lobby_server: bool,
+}
+
+/// What the rows read of the lobby (09 LB-10, LB-16).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct RowLobby<'a> {
+    /// The members.
+    pub members: &'a [SteamId64],
+    /// The lobby server, while the search runs.
+    pub server: Option<GameServerId>,
 }
 
 /// A row's join, as its label and button show it (02 §13).
@@ -119,8 +133,8 @@ impl Roster {
         on
     }
 
-    /// The Friends tab's rows (02 FL-1, FL-3): friends in casual, and friends whose join
-    /// runs.
+    /// The Friends tab's rows (02 FL-1, FL-3; 09 LB-10): friends in casual, friends whose
+    /// join runs, and lobby members wherever they are.
     #[must_use]
     pub fn friend_rows(
         &self,
@@ -128,6 +142,7 @@ impl Roster {
         joins: &Joins,
         location: &Location,
         names: &MapNames,
+        lobby: RowLobby<'_>,
     ) -> Vec<FriendRow> {
         friends
             .iter()
@@ -135,28 +150,80 @@ impl Roster {
                 let join = JoinId::Friend(*id);
                 let account = self.answer.get(id).and_then(Option::as_ref);
                 let casual = account.is_some_and(|account| Presence::of(account).in_supported_mode);
-                if casual {
-                    return Some(row(*id, account, location, joins, names));
-                }
-                if !joins.is_running(&join) {
+                let member = lobby.members.contains(id);
+                let mut shown = if casual {
+                    row(*id, account, location, joins, names)
+                } else if joins.is_running(&join) || member {
+                    // Kept while the join runs or while a member: the fresh presence while
+                    // Steam still shows them in CS2, else what they showed when last
+                    // listed, else a placeholder; never in casual or joinable.
+                    let seen = account
+                        .filter(|account| Presence::of(account).in_cs2)
+                        .or_else(|| self.last_listed.get(id));
+                    let mut kept = match seen {
+                        Some(account) => row(*id, Some(account), location, joins, names),
+                        None => {
+                            placeholder(*id, joins.view(&join).and_then(|view| view.name), joins)
+                        }
+                    };
+                    kept.casual = false;
+                    kept.here = false;
+                    kept
+                } else {
                     return None;
-                }
-                // Kept while the join runs: the fresh presence while Steam still shows them
-                // in CS2, else what they showed when last listed, else a placeholder; never
-                // in casual or joinable.
-                let shown = account
-                    .filter(|account| Presence::of(account).in_cs2)
-                    .or_else(|| self.last_listed.get(id));
-                let mut kept = match shown {
-                    Some(account) => row(*id, Some(account), location, joins, names),
-                    None => placeholder(*id, joins.view(&join).and_then(|view| view.name), joins),
                 };
-                kept.casual = false;
-                kept.here = false;
-                Some(kept)
+                shown.in_lobby = member;
+                shown.lobby_server = shown.casual
+                    && lobby.server.is_some()
+                    && account.and_then(|account| Presence::of(account).server_id) == lobby.server;
+                Some(shown)
             })
             .collect()
     }
+
+    /// Where a member is, from the last round's answer; none while Steam has not answered
+    /// for them (09 LB-2).
+    #[must_use]
+    pub fn member(&self, id: SteamId64) -> Option<Member> {
+        let account = self.answer.get(&id)?.as_ref()?;
+        let presence = Presence::of(account);
+        Some(Member {
+            id,
+            casual: presence.in_supported_mode,
+            server: presence.server_id,
+            over: presence.score.as_deref().is_some_and(is_match_over),
+            connect: presence.connect.is_some(),
+            official: presence.official,
+            map: presence.map,
+        })
+    }
+
+    /// A friend's name as their row shows it (02 RW-2), the id while Steam has not named
+    /// them.
+    #[must_use]
+    pub fn name(&self, id: SteamId64) -> String {
+        match self.answer.get(&id).and_then(Option::as_ref) {
+            Some(account) => name_of(id, account),
+            None => self
+                .last_listed
+                .get(&id)
+                .map_or_else(|| id.to_string(), |account| name_of(id, account)),
+        }
+    }
+
+    /// A friend's score as their row shows it, without brackets (02 RW-3).
+    #[must_use]
+    pub fn score(&self, id: SteamId64) -> Option<String> {
+        let account = self.answer.get(&id)?.as_ref()?;
+        Presence::of(account).score.as_deref().map(bare_score)
+    }
+}
+
+/// A score without its brackets: "[ 3 : 1 ]" reads "3 : 1" (02 RW-3).
+fn bare_score(score: &str) -> String {
+    score
+        .trim_matches(|c: char| c == '[' || c == ']' || c.is_whitespace())
+        .to_owned()
 }
 
 /// A row from Steam's answer (02 RW-1 to RW-3, §13's facts).
@@ -186,17 +253,15 @@ fn row(
             .as_deref()
             .filter(|_| in_map)
             .map(|map| names.label(map)),
-        score: presence.score.as_deref().filter(|_| in_map).map(|score| {
-            score
-                .trim_matches(|c: char| c == '[' || c == ']' || c.is_whitespace())
-                .to_owned()
-        }),
+        score: presence.score.as_deref().filter(|_| in_map).map(bare_score),
         status: if in_map {
             None
         } else {
             account.rich_presence.status().map(str::to_owned)
         },
         join: join_status(id, joins),
+        in_lobby: false,
+        lobby_server: false,
     }
 }
 
@@ -223,6 +288,8 @@ fn placeholder(id: SteamId64, name: Option<String>, joins: &Joins) -> FriendRow 
         score: None,
         status: None,
         join: join_status(id, joins),
+        in_lobby: false,
+        lobby_server: false,
     }
 }
 

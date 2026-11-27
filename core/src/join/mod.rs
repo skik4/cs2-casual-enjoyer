@@ -58,7 +58,7 @@ pub const USED_TOKENS_MAX: usize = 500;
 /// land" (03 §13).
 pub const GSI_TRAIL_MS: i64 = 60_000;
 
-/// An attempt's id (03 §1). Map, server and pinned ids never look like an account id.
+/// An attempt's id (03 §1). Map, server and lobby ids never look like an account id.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum JoinId {
     /// A friend.
@@ -67,12 +67,15 @@ pub enum JoinId {
     Map(String),
     /// A server row: `srv-<id>`.
     Server(GameServerId),
-    /// The pinned maps: `maps-pinned`.
-    PinnedMaps,
+    /// The lobby's search of its maps: `lobby-maps` (09 LB-4).
+    LobbyMaps,
+    /// The lobby's attempt toward the lobby server: `lobby-server` (09 LB-5).
+    LobbyServer,
 }
 
 impl JoinId {
-    /// A map, server or pinned-maps attempt, which reads its players from the map finder.
+    /// A map, server or lobby attempt, which reads its players from the map finder and the
+    /// lobby.
     #[must_use]
     pub const fn is_map_kind(&self) -> bool {
         !matches!(self, Self::Friend(_))
@@ -85,7 +88,8 @@ impl fmt::Display for JoinId {
             Self::Friend(id) => write!(f, "{id}"),
             Self::Map(map) => write!(f, "map-{map}"),
             Self::Server(server) => write!(f, "srv-{server}"),
-            Self::PinnedMaps => f.write_str("maps-pinned"),
+            Self::LobbyMaps => f.write_str("lobby-maps"),
+            Self::LobbyServer => f.write_str("lobby-server"),
         }
     }
 }
@@ -126,8 +130,8 @@ pub enum EndReason {
     NoAnswer,
     /// The start failed after the attempt existed.
     Error,
-    /// The pins went while the pinned-maps attempt ran.
-    Unpinned,
+    /// The lobby no longer wants the attempt (09 LB-4 to LB-6).
+    Lobby,
     /// A reset ended the attempt.
     Reset,
     /// Steam turned down the token or key the attempt uses (03 §9; owner's decision of
@@ -149,7 +153,7 @@ impl EndReason {
             Self::Missing => "missing",
             Self::NoAnswer => "no-answer",
             Self::Error => "error",
-            Self::Unpinned => "unpinned",
+            Self::Lobby => "lobby",
             Self::Reset => "reset",
             Self::CredentialRejected => "credential-rejected",
         }
@@ -165,14 +169,17 @@ pub struct PrimeRules {
     pub checks: bool,
 }
 
-/// What a map, server or pinned-maps attempt reads every iteration from the map finder and
-/// the keeper, so new arrivals and changed pins count at once (03 §2, §7).
+/// What a map, server or lobby attempt reads every iteration from the map finder and the
+/// lobby, so new arrivals and a changed lobby count at once (03 §2, §7; 09 LB-5).
 pub trait MapSource {
     /// The players to join through, best server first.
     fn candidates(&self, join: &JoinId) -> Vec<SteamId64>;
-    /// The maps the attempt is after: its one map, or the pins as they are now.
+    /// The maps the attempt is after: its one map, or the lobby's as they are now.
     fn maps(&self, join: &JoinId) -> Vec<String>;
-    /// The attempt's name: its label, which for the pinned maps follows the pins.
+    /// The one server the attempt is after: a server row's, or the lobby server as it is
+    /// now; none for a map attempt.
+    fn server(&self, join: &JoinId) -> Option<GameServerId>;
+    /// The attempt's name: its label, which for the lobby follows its maps and server.
     fn label(&self, join: &JoinId) -> Option<String>;
     /// How Prime counts; none when the attempt asks nothing about Prime.
     fn prime(&self, join: &JoinId) -> Option<PrimeRules>;
@@ -190,6 +197,12 @@ impl MapSource for NoMaps {
     }
     fn maps(&self, _: &JoinId) -> Vec<String> {
         Vec::new()
+    }
+    fn server(&self, join: &JoinId) -> Option<GameServerId> {
+        match join {
+            JoinId::Server(server) => Some(*server),
+            _ => None,
+        }
     }
     fn label(&self, _: &JoinId) -> Option<String> {
         None
@@ -350,7 +363,8 @@ struct Attempt {
     status: Status,
     cancelled: bool,
     name: Option<String>,
-    ended_noted: bool,
+    /// How it ended first, once it has.
+    ended: Option<EndReason>,
     credentials: Credentials,
     started_at: UnixMs,
     first_connect_at: Option<UnixMs>,
@@ -380,6 +394,8 @@ pub struct Joins {
     next_number: u64,
     gsi_trail_until: Option<UnixMs>,
     gsi_last_listed: Option<usize>,
+    /// How many resets there were, so the lobby learns of one (09 LB-13).
+    resets: u64,
 }
 
 impl Joins {
@@ -411,7 +427,7 @@ impl Joins {
             status: Status::Waiting,
             cancelled: false,
             name: join.is_map_kind().then(|| world.maps.label(join)).flatten(),
-            ended_noted: false,
+            ended: None,
             credentials,
             started_at: world.now,
             first_connect_at: None,
@@ -528,8 +544,9 @@ impl Joins {
     /// last connect forgotten, Steam's game log trusted again.
     pub fn reset_all(&mut self, now: UnixMs, log: &mut SteamLog) -> Vec<Command> {
         let mut out = Vec::new();
+        self.resets += 1;
         for (join, attempt) in std::mem::take(&mut self.attempts) {
-            if !attempt.ended_noted {
+            if attempt.ended.is_none() {
                 out.push(Command::Journal(end_record(now, &join, EndReason::Reset)));
                 self.note_gsi_trail(now);
             }
@@ -569,6 +586,21 @@ impl Joins {
         })
     }
 
+    /// How many resets there were (03 §9): a reset takes every attempt away, so the lobby
+    /// cannot read their ends (09 LB-13).
+    #[must_use]
+    pub const fn resets(&self) -> u64 {
+        self.resets
+    }
+
+    /// How an attempt ended first, with its start's number; none while it runs or for an
+    /// id never started (09 LB-13).
+    #[must_use]
+    pub fn end_of(&self, join: &JoinId) -> Option<(u64, EndReason)> {
+        self.attempt(join)
+            .and_then(|attempt| attempt.ended.map(|reason| (attempt.number, reason)))
+    }
+
     /// Whether an attempt runs: waiting, connecting or missing, and not cancelled (03 §1).
     #[must_use]
     pub fn is_running(&self, join: &JoinId) -> bool {
@@ -599,7 +631,7 @@ impl Joins {
         let following = self
             .attempts
             .iter()
-            .any(|(_, attempt)| !attempt.ended_noted)
+            .any(|(_, attempt)| attempt.ended.is_none())
             || self.gsi_trail_until.is_some_and(|until| at < until);
         if !following && self.gsi_last_listed == Some(post.all_players) {
             return None;
@@ -691,8 +723,8 @@ impl Joins {
         let Some(attempt) = self.attempt_mut(join) else {
             return;
         };
-        let first_end = !attempt.ended_noted;
-        attempt.ended_noted = true;
+        let first_end = attempt.ended.is_none();
+        attempt.ended.get_or_insert(reason);
         attempt.cancelled = true;
         attempt.phase = Phase::Ended;
         let changed = attempt.status != Status::Cancelled;

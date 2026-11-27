@@ -272,14 +272,14 @@ describe("the CS2 launch in the state block", () => {
     shell.push(snapshot(joined));
     expect(drawn().title).toBe("Kolya");
     expect(drawn().icon).toBeNull();
-    // The launch was all the block had to say: it goes with it.
+    // The launch was all the block had to say: the lobby is back.
     shell.push(snapshot(launch("running", false)));
     shell.push(snapshot());
-    expect(drawn().shown).toBe(false);
+    expect(drawn().cap, "the lobby is back").toBe("Lobby");
   });
 
   // spec: 03 §3, 05 §10.4
-  it("Close drops the join that waited for CS2: no join starts, and the block goes", () => {
+  it("Close drops the join that waited for CS2: no join starts, and the lobby is back", () => {
     shell.push(snapshot({ friends: [KOLYA] }));
     element("#friends .friend [data-action=join]").click();
     expect(shell.sent.at(-1)).toEqual({
@@ -293,7 +293,7 @@ describe("the CS2 launch in the state block", () => {
     expect(shell.sent.at(-1)).toEqual({ type: "closeLaunch" });
     // The core drops the join with the offer (core/src/app/joining.rs).
     shell.push(snapshot({ friends: [KOLYA] }));
-    expect(drawn().shown).toBe(false);
+    expect(drawn().cap, "the lobby is back").toBe("Lobby");
     expect(
       element("#friends .friend [data-action=join]").textContent,
       "the row can be joined again"
@@ -465,7 +465,7 @@ describe("the footer's GSI status", () => {
     expect(document.activeElement).toBe(button("close"));
     // Close: the offer goes, and the keyboard is back on the link.
     shell.push(snapshot({ gsi: "waiting" }));
-    expect(drawn().shown).toBe(false);
+    expect(drawn().cap, "the lobby is back").toBe("Lobby");
     expect(document.activeElement).toBe(link);
     link.click();
     expect(offers()).toBe(1);

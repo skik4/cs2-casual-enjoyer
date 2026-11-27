@@ -117,7 +117,7 @@ describe("the notice", () => {
           tone: "error",
           icon: "warning",
           line: "Steam token expired",
-          sentence: "Joins are off until a new token.",
+          sentence: "Joins and the lobby are off until a new token.",
           action: "New token (join)",
         },
       ],
@@ -185,7 +185,7 @@ describe("the notice", () => {
       [
         error(["notice.tokenExpired"]),
         "Токен Steam истёк",
-        "Подключение недоступно до нового токена.",
+        "Подключение и лобби недоступны до нового токена.",
         "Новый токен (join)",
       ],
       [

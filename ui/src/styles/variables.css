@@ -88,6 +88,8 @@
      Nothing else is rounded. */
   --radius-control: 2px;
   --radius-card: 4px;
+  /* The lobby's chips (design/components.md, "Lobby maps") */
+  --radius-chip: 14px;
 
   /* ============================================= */
   /* TYPOGRAPHY TOKENS                           */

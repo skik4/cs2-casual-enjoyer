@@ -525,7 +525,7 @@ describe("the token's last hour", () => {
     expect(drawnNotice()).toMatchObject({
       kind: "tokenExpired",
       line: "Steam token expired",
-      sentence: "Joins are off until a new token.",
+      sentence: "Joins and the lobby are off until a new token.",
       action: null,
     });
     expect(closeShown(), "its close stays").toBe(true);
@@ -535,7 +535,7 @@ describe("the token's last hour", () => {
     setLanguage("ru");
     expect(drawnNotice()).toMatchObject({
       line: "Токен Steam истёк",
-      sentence: "Подключение недоступно до нового токена.",
+      sentence: "Подключение и лобби недоступны до нового токена.",
       action: null,
     });
     expect(closeShown()).toBe(true);

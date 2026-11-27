@@ -68,6 +68,12 @@ impl CasualMaps {
         &self.names
     }
 
+    /// CS2's rotation, when `gamemodes.txt` gave one.
+    #[must_use]
+    pub fn rotation(&self) -> Option<&[String]> {
+        self.rotation.as_deref()
+    }
+
     /// Whether casual's maps came from `gamemodes.txt`.
     #[must_use]
     pub const fn from_cs2(&self) -> bool {

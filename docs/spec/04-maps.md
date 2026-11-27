@@ -1147,6 +1147,8 @@ Tests: `join-manager-map.test.js:480` "the friend check of the server picked is 
 
 ## 12. Pinned maps and the keeper
 
+**1.0 (owner, 2026-11-27; design/plan.md, stage 8): replaced by the lobby without friends ([09](09-lobby.md) LB-11).** The pins, the pinned row, "Unpin all" and the keeper went on 2026-11-28. This section stays as the record of 0.9.7: its rules on when to search (12.3, 12.4) live on in 09 LB-7 and LB-8, and its polling need (12.5) in 09 LB-15.
+
 ### 12.1 Pins
 
 Rules (`src/ui/map-finder-view.js:760-767`, `src/game/map-keeper.js:40-78`):

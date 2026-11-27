@@ -1,5 +1,5 @@
-//! The Servers tab, 0.9's Maps tab, as the page draws it (04 §10): the status, the pinned
-//! row, the map rows and their servers with their facts and the friends on them, the sources
+//! The Servers tab, 0.9's Maps tab, as the page draws it (04 §10): the status, the map
+//! rows and their servers with their facts and the friends on them, the sources
 //! and the key. Buttons and their reasons
 //! come from these facts in the page (04 §10.4 to §10.6).
 
@@ -37,8 +37,6 @@ pub struct MapsView {
     pub has_credential: bool,
     /// "Prime only" hides every known server (04 §10.2, message 2).
     pub hidden_by_prime_only: bool,
-    /// The pinned row, while maps are pinned (04 §12.2).
-    pub pinned: Option<PinnedRow>,
     /// The map rows, in the list's order (04 §7.6).
     pub maps: Vec<MapRow>,
     /// The sources block (04 §10.3).
@@ -47,18 +45,6 @@ pub struct MapsView {
     pub main_is_key: bool,
     /// A key is saved for the lists.
     pub key_saved: bool,
-}
-
-/// The pinned row (04 §12.2).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PinnedRow {
-    /// The pinned maps' names joined by " / ".
-    pub label: String,
-    /// The user plays a pinned map.
-    pub here: bool,
-    /// The pinned-maps join.
-    pub join: Option<JoinStatus>,
 }
 
 /// A map row (04 §10.4).
@@ -75,8 +61,6 @@ pub struct MapRow {
     pub prime_servers: usize,
     /// The user plays this map.
     pub here: bool,
-    /// The map is pinned.
-    pub pinned: bool,
     /// The map's join.
     pub join: Option<JoinStatus>,
     /// Its servers, best first (04 §10.5).
@@ -103,6 +87,8 @@ pub struct ServerRow {
     pub check: Option<serde_json::Value>,
     /// The friends in casual on it, by the names their rows show (04 §10.5).
     pub friends: Vec<String>,
+    /// The lobby server, while the lobby's search runs (09 LB-16).
+    pub lobby_server: bool,
     /// The server's join.
     pub join: Option<JoinStatus>,
 }
@@ -172,6 +158,7 @@ fn server_row(
     location: &Location,
     has_key: bool,
     friends: &HashMap<GameServerId, Vec<String>>,
+    lobby_server: Option<GameServerId>,
 ) -> ServerRow {
     ServerRow {
         server: server.server_id.to_string(),
@@ -189,13 +176,19 @@ fn server_row(
             .prime_check(server.server_id, has_key)
             .map(|check| check.to_json()),
         friends: friends.get(&server.server_id).cloned().unwrap_or_default(),
+        lobby_server: lobby_server == Some(server.server_id),
         join: status(app, &JoinId::Server(server.server_id)),
     }
 }
 
 impl App {
     /// The Maps tab at `now`.
-    pub(super) fn maps_view(&self, now: UnixMs, location: &Location) -> MapsView {
+    pub(super) fn maps_view(
+        &self,
+        now: UnixMs,
+        location: &Location,
+        lobby_server: Option<GameServerId>,
+    ) -> MapsView {
         let finder = &self.finder;
         let has_key = self.list_key().is_some();
         let round = finder.round_status();
@@ -209,25 +202,17 @@ impl App {
                 servers: entry.servers,
                 prime_servers: entry.prime_servers,
                 here: location.map_to_block.as_deref() == Some(entry.map.as_str()),
-                pinned: self.keeper.is_pinned(&entry.map),
                 join: status(self, &JoinId::Map(entry.map.clone())),
                 rows: finder
                     .servers_of(&entry.map, location)
                     .iter()
-                    .map(|server| server_row(self, server, location, has_key, &friends))
+                    .map(|server| {
+                        server_row(self, server, location, has_key, &friends, lobby_server)
+                    })
                     .collect(),
                 map: entry.map,
             })
             .collect();
-        let pins = self.keeper.pins();
-        let pinned = (!pins.is_empty()).then(|| PinnedRow {
-            label: self.keeper.label(self.casual.names()),
-            here: location
-                .map_to_block
-                .as_ref()
-                .is_some_and(|map| pins.contains(map)),
-            join: status(self, &JoinId::PinnedMaps),
-        });
         let store = &finder.store;
         MapsView {
             refreshing: round.refreshing,
@@ -238,7 +223,6 @@ impl App {
             hidden_by_prime_only: finder.prime_only()
                 && shown.is_empty()
                 && !finder.current_servers(location).is_empty(),
-            pinned,
             maps,
             sources: Sources {
                 pool: store.pool.len(),

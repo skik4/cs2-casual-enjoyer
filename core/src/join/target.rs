@@ -25,7 +25,7 @@ pub(super) fn presence_of(answer: &Answer, id: SteamId64) -> Option<Presence> {
 /// The target as one snapshot shows it.
 #[derive(Debug, Clone)]
 pub(super) struct TargetView {
-    /// The friend's Steam name, or the label of a map, server or pinned attempt.
+    /// The friend's Steam name, or the label of a map, server or lobby attempt.
     pub name: Option<String>,
     /// Something to join: a friend in a running casual match, or a joinable player left.
     pub supported: bool,
@@ -35,7 +35,7 @@ pub(super) struct TargetView {
     pub join_as: Option<SteamId64>,
     /// The status key, for the journal.
     pub status_key: Option<String>,
-    /// The Prime facts, for the journal of map, server and pinned attempts.
+    /// The Prime facts, for the journal of map, server and lobby attempts.
     pub prime: Option<Value>,
     /// How to tell the user has joined.
     pub joined: JoinedWhen,
@@ -104,7 +104,7 @@ pub(super) fn friend(
     Some((user, view))
 }
 
-/// A map, server or pinned-maps target (03 §7): the first joinable player who shows a
+/// A map, server or lobby target (03 §7; 09 LB-4, LB-5): the first joinable player who shows a
 /// connect, players coming best server first.
 pub(super) fn maps(
     answer: &Answer,
@@ -116,10 +116,7 @@ pub(super) fn maps(
 ) -> Option<(Presence, TargetView)> {
     let user_presence = presence_of(answer, user)?;
     let maps = source.maps(join);
-    let server = match join {
-        JoinId::Server(server) => Some(*server),
-        _ => None,
-    };
+    let server = source.server(join);
     let on_map: Vec<(SteamId64, Presence)> = candidates
         .iter()
         .filter_map(|id| Some((*id, presence_of(answer, *id)?)))

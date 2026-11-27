@@ -195,26 +195,126 @@
   mask-image: url("/assets/icons-svg/chevron-down.svg");
 }
 
-.pinned-sign {
-  mask-image: url("/assets/icons-svg/keep.svg");
-}
-
-/* The pin on a map row, until the lobby replaces it (design/plan.md,
-   stage 8): a square button with the drawn pin, grey; while the map is
-   pinned, lit as the lobby's square is, Steam's online blue on its blue
-   tint (04 §12.1) */
-.keep-icon {
+/* The in-lobby square on a friend row (09 LB-1; design/components.md,
+   "Buttons"): grey with the drawn person-plus; a member's is lit, Steam's
+   online blue on the lobby's tint, with the person-check */
+.lobby-icon {
   flex: none;
   width: 16px;
   height: 16px;
   background: currentColor;
-  mask: url("/assets/icons-svg/keep.svg") center / contain no-repeat;
+  mask: url("/assets/icons-svg/user-plus.svg") center / contain no-repeat;
 }
 
-.keep-btn.active,
-.keep-btn.active:hover:not(:disabled) {
+.lobby-btn.on .lobby-icon {
+  mask-image: url("/assets/icons-svg/user-check.svg");
+}
+
+.lobby-btn.on,
+.lobby-btn.on:hover:not(:disabled) {
   background: var(--in-lobby);
   color: var(--online);
+}
+
+/* The lobby's maps under the state block (design/components.md, "Lobby
+   maps"): the label in a 120 column, then the chips wrapping */
+.lobby-maps {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.lobby-maps.hidden {
+  display: none;
+}
+
+.lobby-maps-label {
+  font-size: 13.5px;
+  line-height: 28px;
+  color: var(--text-2);
+}
+
+.lobby-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* A chip: 28 high, radius 14, 12 padding, 13 regular; off in the hair
+   outline and the secondary grey, on in the chip-on outline with a drawn
+   check in blue */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-chip);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chip:hover {
+  color: var(--text);
+}
+
+.chip.on {
+  box-shadow: inset 0 0 0 1px var(--chip-on);
+  color: var(--text);
+}
+
+.chip-check {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  background: var(--blue);
+  mask: url("/assets/icons-svg/check.svg") center / contain no-repeat;
+}
+
+/* The in-lobby square sits 14 from Join, as a row's parts are apart
+   (design/components.md, "Friend row") */
+.join-section:has(.lobby-btn) {
+  gap: 14px;
+}
+
+/* A lobby map that left casual: off, with "not in casual" (09 LB-14) */
+.chip-gone {
+  color: var(--text-3);
+}
+
+/* No friends in casual (design/screens/12-empty.png): the drawn people, a
+   line, and a sentence about the lobby */
+.friends-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 56px 0;
+}
+
+.empty-icon {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 4px;
+  background: var(--text-3);
+  mask: url("/assets/icons-svg/users.svg") center / contain no-repeat;
+}
+
+.empty-title {
+  font-size: 15px;
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
+}
+
+.empty-sub {
+  font-size: 14px;
+  color: var(--text-2);
 }
 
 /* A map's servers sit under it, 30 in, level with the map's name */

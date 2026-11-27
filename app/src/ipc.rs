@@ -5,7 +5,7 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use casual_adapters::opener;
-use casual_core::app::{Input, JoinRequest, LaunchButton, View, parse_join_id};
+use casual_core::app::{Input, JoinRequest, LaunchButton, LobbyInput, View, parse_join_id};
 use casual_core::maps::lists::Source;
 use casual_core::settings::Language;
 use casual_core::steam::presence::GameServerId;
@@ -52,10 +52,16 @@ pub enum PageInput {
     Tutorial { running: bool },
     /// The notification closed (02 NT-1).
     DismissNotification,
-    /// Pin or unpin a map (04 §12.1).
-    TogglePin { map: String },
-    /// Unpin all (04 §12.4).
-    UnpinAll,
+    /// A lobby map's chip (09 LB-1).
+    LobbyMap { map: String },
+    /// A friend's in-lobby square (09 LB-1).
+    LobbyMember { id: String },
+    /// "Wait on another server" (09 LB-6).
+    LobbyWaitElsewhere { on: bool },
+    /// "Start search" (09 LB-1).
+    LobbyStart,
+    /// "Stop" (09 LB-13).
+    LobbyStop,
     /// Prime only (04 §8.4).
     SetPrimeOnly { on: bool },
     /// Read lists (04 §9.2).
@@ -95,8 +101,6 @@ pub enum Target {
         map: String,
         label: String,
     },
-    /// The pinned row.
-    Pinned,
 }
 
 /// A tab (07 L4).
@@ -138,7 +142,6 @@ pub fn to_input(page: PageInput) -> Option<Input> {
                 map: valid_map(map)?,
                 label,
             },
-            Target::Pinned => JoinRequest::PinnedMaps,
         }),
         PageInput::Cancel { id } => Input::Cancel(parse_join_id(&id)?),
         PageInput::Launch => Input::Launch(LaunchButton::Launch),
@@ -152,8 +155,11 @@ pub fn to_input(page: PageInput) -> Option<Input> {
         PageInput::SetLanguage { language } => Input::SetLanguage(Language::parse(&language)?),
         PageInput::Tutorial { running } => Input::Tutorial(running),
         PageInput::DismissNotification => Input::DismissNotification,
-        PageInput::TogglePin { map } => Input::TogglePin(valid_map(map)?),
-        PageInput::UnpinAll => Input::UnpinAll,
+        PageInput::LobbyMap { map } => Input::Lobby(LobbyInput::Map(valid_map(map)?)),
+        PageInput::LobbyMember { id } => Input::Lobby(LobbyInput::Member(SteamId64::parse(&id)?)),
+        PageInput::LobbyWaitElsewhere { on } => Input::Lobby(LobbyInput::WaitElsewhere(on)),
+        PageInput::LobbyStart => Input::Join(JoinRequest::Lobby),
+        PageInput::LobbyStop => Input::Lobby(LobbyInput::Stop),
         PageInput::SetPrimeOnly { on } => Input::SetPrimeOnly(on),
         PageInput::ReadLists { source } => Input::ReadLists(match source {
             SourceName::PoolFriends => Source::PoolFriends,
@@ -276,7 +282,7 @@ mod tests {
             Some(Input::Join(JoinRequest::Server { .. }))
         ));
         assert!(matches!(
-            read(json!({ "type": "cancel", "id": "maps-pinned" })),
+            read(json!({ "type": "cancel", "id": "lobby-maps" })),
             Some(Input::Cancel(_))
         ));
         assert!(matches!(
@@ -287,6 +293,39 @@ mod tests {
             read(json!({ "type": "setView", "view": "maps" })),
             Some(Input::SetView(View::Maps))
         ));
+    }
+
+    // spec: 07 C3, 09 LB-1
+    #[test]
+    fn the_page_names_the_lobby_s_commands() {
+        assert!(matches!(
+            read(json!({ "type": "lobbyMap", "map": "de_dust2" })),
+            Some(Input::Lobby(LobbyInput::Map(map))) if map == "de_dust2"
+        ));
+        assert!(matches!(
+            read(json!({ "type": "lobbyMember", "id": ID })),
+            Some(Input::Lobby(LobbyInput::Member(_)))
+        ));
+        assert!(matches!(
+            read(json!({ "type": "lobbyWaitElsewhere", "on": false })),
+            Some(Input::Lobby(LobbyInput::WaitElsewhere(false)))
+        ));
+        assert!(matches!(
+            read(json!({ "type": "lobbyStart" })),
+            Some(Input::Join(JoinRequest::Lobby))
+        ));
+        assert!(matches!(
+            read(json!({ "type": "lobbyStop" })),
+            Some(Input::Lobby(LobbyInput::Stop))
+        ));
+        for value in [
+            json!({ "type": "lobbyMap", "map": "de_dust2; quit" }),
+            json!({ "type": "lobbyMember", "id": "123" }),
+            json!({ "type": "togglePin", "map": "de_dust2" }),
+            json!({ "type": "join", "target": { "kind": "pinned" } }),
+        ] {
+            assert!(read(value.clone()).is_none(), "{value}");
+        }
     }
 
     // spec: 07 L4, 02 AP-1

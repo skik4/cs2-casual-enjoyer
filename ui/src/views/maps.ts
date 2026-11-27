@@ -1,5 +1,5 @@
 // The Servers tab, 0.9's Maps tab (04 §10; design/components.md, "Map and server rows" and
-// "Sources and key"): the status line, the pinned row, the map rows with their servers, the
+// "Sources and key"): the status line, the map rows with their servers, the
 // player sources and the key. "Prime only" is the tab's tool beside the tabs. The list is
 // rewritten only when what it shows changed, so rows stay steady under the mouse (04
 // §10.7). Each row has one long button, as a friend's row has (04 §10.6, rows.ts).
@@ -237,57 +237,20 @@ export class MapsTab {
 
     const model = JSON.stringify([
       view.maps,
-      view.pinned,
       [...this.expanded],
       view.primeOnly,
     ]);
     if (force || model !== this.drawn) {
       this.drawn = model;
       this.list.replaceChildren(
-        ...(view.pinned ? [this.pinnedRow(view)] : []),
         ...view.maps.map((map) => this.mapCard(map, view.primeOnly))
       );
     }
     const empty = byId("maps-empty");
     empty.textContent = emptyText(view);
-    show(empty, view.maps.length === 0 && !view.pinned);
+    show(empty, view.maps.length === 0);
     this.drawSources(view);
     this.drawKey(view);
-  }
-
-  /**
-   * The pinned row (04 §12.2), until the lobby replaces it (design/plan.md, stage 8): the
-   * drawn pin where a map row has its chevron, "Unpin all" as a long button, and the map
-   * rows' own Join, off with "текущая карта" while the user plays a pinned map.
-   */
-  private pinnedRow(view: MapsView): HTMLElement {
-    const pinned = view.pinned;
-    if (!pinned) return h("div");
-    const look = rowLook(
-      pinned.join,
-      pinned.here ? currentMap() : null,
-      currentMap()
-    );
-    return h(
-      "div",
-      { class: rowClass("friend pinned-row", look) },
-      h("span", { class: "row-sign pinned-sign", "aria-hidden": "true" }),
-      h(
-        "div",
-        { class: "friend-info" },
-        h("span", { class: "personaname" }, t("mapFinder.pinnedTitle")),
-        h(
-          "span",
-          { class: "game-line" },
-          ...secondLine(
-            [h("span", { class: "game-where" }, pinned.label)],
-            look.reason
-          )
-        )
-      ),
-      greyButton({ "unpin-all": "1" }, t("mapFinder.unpinAll")),
-      joinButton(look, { kind: "pinned", id: "maps-pinned" })
-    );
   }
 
   private mapCard(map: MapRow, primeOnly: boolean): HTMLElement {
@@ -308,17 +271,6 @@ export class MapsTab {
             t("mapFinder.primeServersTag", { count: map.primeServers })
           )
         : null;
-    const keep = h(
-      "button",
-      {
-        type: "button",
-        class: `icon-btn keep-btn${map.pinned ? " active" : ""}`,
-        "data-pin": map.map,
-        "aria-pressed": String(map.pinned),
-        title: t(map.pinned ? "mapFinder.keeping" : "mapFinder.keep"),
-      },
-      h("span", { class: "keep-icon", "aria-hidden": "true" })
-    );
     return h(
       "div",
       { class: `map-card${open ? " expanded" : ""}`, "data-map": map.map },
@@ -350,7 +302,6 @@ export class MapsTab {
             )
           )
         ),
-        keep,
         joinButton(look, {
           kind: "map",
           id: `map-${map.map}`,
@@ -384,6 +335,9 @@ export class MapsTab {
         ...(tag ? [tag] : []),
       ],
       names ? [h("span", { class: "game-where game-friends" }, names)] : [],
+      server.lobbyServer && !look.reason
+        ? [h("span", { class: "row-reason here" }, t("rows.lobbyServer"))]
+        : [],
     ]);
     return h(
       "div",
@@ -407,23 +361,12 @@ export class MapsTab {
 
   private click(event: Event): void {
     const target = event.target as HTMLElement;
-    if (target.closest("[data-unpin-all]")) {
-      this.shell.send({ type: "unpinAll" });
-      return;
-    }
-    const pin = target.closest<HTMLElement>("[data-pin]");
-    if (pin?.dataset.pin) {
-      this.shell.send({ type: "togglePin", map: pin.dataset.pin });
-      return;
-    }
     const button = target.closest<HTMLButtonElement>("button[data-kind]");
     if (button) {
       if (button.disabled) return;
       const data = button.dataset;
       if (data.running === "1" && data.id) {
         this.shell.send({ type: "cancel", id: data.id });
-      } else if (data.kind === "pinned") {
-        this.shell.send({ type: "join", target: { kind: "pinned" } });
       } else if (data.kind === "map" && data.map) {
         this.shell.send({
           type: "join",

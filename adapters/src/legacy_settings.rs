@@ -93,6 +93,8 @@ pub fn import(data_dir: &Path) -> io::Result<Option<Imported>> {
             .and_then(Value::as_str)
             .and_then(Language::parse),
         tutorial_done: true,
+        // 0.9 had no lobby; its pins lasted the run only (04 §12.1).
+        ..Settings::default()
     };
     Ok(Some(Imported { settings, problems }))
 }

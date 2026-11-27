@@ -16,6 +16,8 @@ export function friend(overrides: Partial<FriendRow> = {}): FriendRow {
     score: "3 : 1",
     status: null,
     join: null,
+    inLobby: false,
+    lobbyServer: false,
     ...overrides,
   };
 }
@@ -56,7 +58,6 @@ export function snapshot(overrides: Partial<Snapshot> = {}): Snapshot {
       primeOnly: false,
       hasCredential: true,
       hiddenByPrimeOnly: false,
-      pinned: null,
       maps: [],
       sources: {
         pool: 0,
@@ -72,6 +73,16 @@ export function snapshot(overrides: Partial<Snapshot> = {}): Snapshot {
       },
       mainIsKey: false,
       keySaved: false,
+    },
+    lobby: {
+      chips: [],
+      maps: [],
+      members: [],
+      waitElsewhere: true,
+      running: false,
+      canStart: false,
+      state: { kind: "setUp" },
+      stoppedByJoin: false,
     },
     update: {
       phase: "idle",

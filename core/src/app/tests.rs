@@ -725,7 +725,7 @@ fn on_official(map: &str, server: &str) -> Option<SteamAccount> {
     })
 }
 
-// spec: 04 §10.2, 04 §10.4, 04 §10.5, 04 §8.3
+// spec: 04 §10.2, 04 §10.4, 04 §10.5, 04 §8.3, 05 §2.1
 #[test]
 fn the_maps_tab_lists_maps_with_their_servers_and_their_facts() {
     let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_closed());
@@ -764,9 +764,15 @@ fn the_maps_tab_lists_maps_with_their_servers_and_their_facts() {
     assert_eq!(server.score, Some([3, 1]));
     assert!(!server.over && !server.here);
     assert_eq!(server.prime_players, 1);
-    test.input(Input::TogglePin("de_mirage".to_owned()));
-    let pinned = test.snapshot().maps.pinned.unwrap();
-    assert_eq!(pinned.label.as_str(), "Mirage 2");
+    // Without CS2's rotation the lobby's chips are the servers' maps, named alike.
+    let chips = test.snapshot().lobby.chips;
+    assert_eq!(
+        chips
+            .iter()
+            .map(|chip| (chip.map.as_str(), chip.label.as_str()))
+            .collect::<Vec<_>>(),
+        [("de_mirage", "Mirage 2")]
+    );
 }
 
 // spec: 04 §10.5
@@ -1162,4 +1168,360 @@ fn a_development_run_looks_for_no_update_and_the_users_check_is_answered() {
         test.snapshot().update.answer.map(|answer| answer.value),
         Some("failed".to_owned())
     );
+}
+
+// --- The lobby (09) ---
+
+/// A lobby on Dust II, set up by the page's inputs, the friends answered once.
+fn lobby_test(log: SteamLog, members: &[u64], answer: &[(u64, Option<SteamAccount>)]) -> Test {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2, 3]), log);
+    test.input(Input::Presence {
+        request: PresenceRequest::Friends,
+        answer: answer
+            .iter()
+            .map(|(n, account)| (id(*n), account.clone()))
+            .collect(),
+    });
+    test.input(Input::Lobby(LobbyInput::Map("de_dust2".to_owned())));
+    for member in members {
+        test.input(Input::Lobby(LobbyInput::Member(id(*member))));
+    }
+    test
+}
+
+fn lobby_stop_reason(effects: &[Effect]) -> Option<serde_json::Value> {
+    effects.iter().find_map(|effect| match effect {
+        Effect::Journal(record) if record.event == "lobby-stop" => record.get("reason").cloned(),
+        _ => None,
+    })
+}
+
+fn running_lobby_attempts(test: &Test) -> Vec<JoinId> {
+    [JoinId::LobbyServer, JoinId::LobbyMaps]
+        .into_iter()
+        .filter(|join| test.app.joins.is_running(join))
+        .collect()
+}
+
+// spec: 09 LB-1, 09 LB-4, 09 LB-12, 09 LB-15
+#[test]
+fn start_search_runs_the_lobby_maps_attempt_out_of_the_join_list_and_polls_the_finder() {
+    let mut test = lobby_test(log_open(), &[], &[(1, user_in_menu())]);
+    let lobby = test.snapshot().lobby;
+    assert!(lobby.can_start && !lobby.running);
+    assert_eq!(lobby.state, LobbyState::SetUp);
+    assert_eq!(
+        saves(&test.input(Input::Lobby(LobbyInput::WaitElsewhere(false))))
+            .last()
+            .map(|settings| (
+                settings.lobby_maps.clone(),
+                settings.lobby_wait_elsewhere_off
+            )),
+        Some((vec!["de_dust2".to_owned()], true)),
+        "the maps and the check box are kept"
+    );
+    let effects = test.input(Input::Join(JoinRequest::Lobby));
+    assert_eq!(
+        join_asks(&effects).len(),
+        1,
+        "the lobby's attempt asks Steam"
+    );
+    assert_eq!(running_lobby_attempts(&test), [JoinId::LobbyMaps]);
+    let snapshot = test.snapshot();
+    assert!(snapshot.lobby.running);
+    assert_eq!(snapshot.lobby.state, LobbyState::WaitingNoServer);
+    assert!(
+        snapshot.joins.is_empty(),
+        "the lobby's attempts are no rows"
+    );
+    assert!(snapshot.maps.refreshing, "the finder polls for the search");
+}
+
+// spec: 09 LB-1
+#[test]
+fn a_lobby_without_a_map_in_casual_cannot_start() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_open());
+    assert!(!test.snapshot().lobby.can_start);
+    test.input(Input::Join(JoinRequest::Lobby));
+    assert!(
+        !test.snapshot().lobby.running,
+        "Start search with no map does nothing"
+    );
+    assert!(
+        running_lobby_attempts(&test).is_empty(),
+        "with no map the search wants nothing"
+    );
+
+    // The last map taken out during a search stops it.
+    let mut test = lobby_test(log_open(), &[], &[(1, user_in_menu())]);
+    test.input(Input::Join(JoinRequest::Lobby));
+    assert!(test.snapshot().lobby.running);
+    let effects = test.input(Input::Lobby(LobbyInput::Map("de_dust2".to_owned())));
+    assert_eq!(lobby_stop_reason(&effects), Some(json!("no-map")));
+    assert_eq!(running_lobby_attempts(&test), Vec::<JoinId>::new());
+}
+
+// spec: 09 LB-13
+#[test]
+fn a_reset_of_the_joins_stops_the_search() {
+    let mut test = lobby_test(log_open(), &[], &[(1, user_in_menu())]);
+    test.input(Input::Join(JoinRequest::Lobby));
+    let mut out = Vec::new();
+    let commands = test.app.joins.reset_all(test.now, &mut test.app.log);
+    test.app.join_commands(commands, &mut out);
+    let effects = test.input(Input::Focused(true));
+    assert_eq!(lobby_stop_reason(&effects), Some(json!("reset")));
+    assert!(!test.snapshot().lobby.running);
+    assert_eq!(running_lobby_attempts(&test), Vec::<JoinId>::new());
+}
+
+// spec: 09 LB-9
+#[test]
+fn a_plain_join_stops_the_search_and_keeps_its_settings() {
+    let mut test = lobby_test(log_open(), &[2], &[(1, user_in_menu()), (2, out_of_cs2())]);
+    test.input(Input::Join(JoinRequest::Lobby));
+    assert_ne!(running_lobby_attempts(&test), Vec::<JoinId>::new());
+    let effects = test.input(Input::Join(JoinRequest::Friend(id(3))));
+    assert_eq!(lobby_stop_reason(&effects), Some(json!("join")));
+    assert_eq!(running_lobby_attempts(&test), Vec::<JoinId>::new());
+    let lobby = test.snapshot().lobby;
+    assert!(!lobby.running);
+    assert_eq!(lobby.members, ["someone"], "the member stays");
+    assert!(
+        lobby
+            .chips
+            .iter()
+            .any(|chip| chip.map == "de_dust2" && chip.on)
+    );
+    assert!(test.snapshot().lobby.stopped_by_join);
+    // A later join with no search running says nothing of the lobby.
+    test.input(Input::Cancel(JoinId::Friend(id(3))));
+    test.input(Input::Join(JoinRequest::Friend(id(2))));
+    assert!(!test.snapshot().lobby.stopped_by_join);
+}
+
+// spec: 09 LB-5, 09 LB-6, 09 LB-3
+#[test]
+fn a_full_lobby_server_is_waited_for_and_the_check_box_adds_any_lobby_map() {
+    let mut test = lobby_test(
+        log_open(),
+        &[2],
+        &[(1, user_in_menu()), (2, on_official("de_dust2", SERVER))],
+    );
+    // Steam shows member 2's connect: SERVER has a free slot.
+    test.input(Input::Join(JoinRequest::Lobby));
+    assert_eq!(running_lobby_attempts(&test), [JoinId::LobbyServer]);
+
+    // Full: no connect. With the check box on, any Dust II server meanwhile.
+    let mut full = on_official("de_dust2", SERVER).unwrap();
+    full.rich_presence = RichPresence::parse(
+        r##""game:state" "game" "game:mode" "casual" "game:map" "de_dust2" "game:score" "[ 3 : 1 ]" "game:server" "kv" "steam_display" "#display_GameKnownMapScore""##,
+    );
+    test.input(Input::Presence {
+        request: PresenceRequest::Friends,
+        answer: BTreeMap::from([(id(1), user_in_menu()), (id(2), Some(full))]),
+    });
+    assert_eq!(
+        running_lobby_attempts(&test),
+        [JoinId::LobbyServer, JoinId::LobbyMaps]
+    );
+    assert!(matches!(
+        test.snapshot().lobby.state,
+        LobbyState::WaitingFull {
+            at: WaitsAt::Menu,
+            ..
+        }
+    ));
+    test.input(Input::Lobby(LobbyInput::WaitElsewhere(false)));
+    assert_eq!(running_lobby_attempts(&test), [JoinId::LobbyServer]);
+}
+
+// spec: 09 LB-3, 09 LB-16, 09 LB-11
+#[test]
+fn on_the_lobby_server_with_every_member_the_search_rests_and_the_rows_say_so() {
+    let mut test = lobby_test(
+        log_open(),
+        &[2],
+        &[
+            (1, on_official("de_dust2", SERVER)),
+            (2, on_official("de_dust2", SERVER)),
+        ],
+    );
+    test.input(Input::Join(JoinRequest::Lobby));
+    assert_eq!(running_lobby_attempts(&test), Vec::<JoinId>::new());
+    let snapshot = test.snapshot();
+    assert!(matches!(snapshot.lobby.state, LobbyState::Together { .. }));
+    let row = &snapshot.friends[0];
+    assert!(row.in_lobby && row.lobby_server);
+
+    // Alone: no members, the user on a lobby map.
+    test.input(Input::Lobby(LobbyInput::Member(id(2))));
+    assert!(matches!(
+        test.snapshot().lobby.state,
+        LobbyState::Alone { .. }
+    ));
+}
+
+// spec: 09 LB-10
+#[test]
+fn a_member_out_of_casual_stays_listed_and_other_friends_out_of_casual_do_not() {
+    let mut test = lobby_test(
+        log_open(),
+        &[2],
+        &[(1, user_in_menu()), (2, out_of_cs2()), (3, out_of_cs2())],
+    );
+    let friends = test.snapshot().friends;
+    assert_eq!(friends.len(), 1);
+    assert!(friends[0].in_lobby && !friends[0].casual);
+    test.input(Input::Lobby(LobbyInput::Member(id(2))));
+    assert!(test.snapshot().friends.is_empty(), "taken out, gone");
+}
+
+// spec: 09 LB-8
+#[test]
+fn leaving_a_lobby_map_for_the_menu_makes_the_search_quiet_until_a_casual_match() {
+    let mut test = lobby_test(log_open(), &[], &[(1, user_in_menu())]);
+    test.input(Input::Gsi {
+        post: match_post(1, "de_dust2", "casual"),
+        lines: Vec::new(),
+    });
+    test.input(Input::Join(JoinRequest::Lobby));
+    assert!(
+        running_lobby_attempts(&test).is_empty(),
+        "playing a lobby map: nothing to search"
+    );
+    test.now = at(1_000);
+    test.input(Input::Gsi {
+        post: menu_post(1),
+        lines: Vec::new(),
+    });
+    assert_eq!(test.snapshot().lobby.state, LobbyState::Quiet);
+    assert!(
+        running_lobby_attempts(&test).is_empty(),
+        "the menu starts nothing"
+    );
+    test.now = at(2_000);
+    let effects = test.input(Input::Gsi {
+        post: match_post(1, "de_nuke", "casual"),
+        lines: Vec::new(),
+    });
+    assert_eq!(
+        running_lobby_attempts(&test),
+        [JoinId::LobbyMaps],
+        "a casual match on another map wakes it"
+    );
+    let attempt = join_asks(&effects).pop().expect("the attempt asks Steam");
+
+    // The user lands on Dust II: the attempt is left to end as joined (09 LB-12), not
+    // cancelled by the lobby.
+    test.now = at(3_000);
+    test.input(Input::Gsi {
+        post: match_post(1, "de_dust2", "casual"),
+        lines: Vec::new(),
+    });
+    assert_eq!(running_lobby_attempts(&test), [JoinId::LobbyMaps]);
+    test.input(Input::Presence {
+        request: PresenceRequest::Join(attempt),
+        answer: BTreeMap::from([(id(1), on_official("de_dust2", SERVER))]),
+    });
+    assert_eq!(
+        test.app
+            .joins
+            .end_of(&JoinId::LobbyMaps)
+            .map(|(_, reason)| reason),
+        Some(EndReason::Joined)
+    );
+
+    // Quiet again in the menu, then Start search wakes it at once.
+    test.run_until(5_000);
+    test.now = at(6_000);
+    test.input(Input::Gsi {
+        post: menu_post(1),
+        lines: Vec::new(),
+    });
+    assert_eq!(test.snapshot().lobby.state, LobbyState::Quiet);
+    test.input(Input::Join(JoinRequest::Lobby));
+    assert_eq!(running_lobby_attempts(&test), [JoinId::LobbyMaps]);
+}
+
+// spec: 09 LB-13
+#[test]
+fn a_protected_match_stops_the_search_with_its_reason() {
+    let mut test = lobby_test(log_open(), &[], &[(1, user_in_menu())]);
+    let effects = test.input(Input::Join(JoinRequest::Lobby));
+    let attempt = join_asks(&effects).pop().unwrap();
+    let competitive = Some(SteamAccount {
+        persona_name: "me".to_owned(),
+        game_id: Some("730".to_owned()),
+        rich_presence: RichPresence::parse(
+            r#""game:state" "game" "game:mode" "competitive" "game:map" "de_nuke""#,
+        ),
+        server_id: Some(SERVER.to_owned()),
+        avatar: None,
+    });
+    test.now = at(300);
+    let effects = test.input(Input::Presence {
+        request: PresenceRequest::Join(attempt),
+        answer: BTreeMap::from([(id(1), competitive)]),
+    });
+    assert_eq!(lobby_stop_reason(&effects), Some(json!("protected-match")));
+    assert!(!test.snapshot().lobby.running);
+}
+
+// spec: 09 LB-13
+#[test]
+fn nothing_to_join_for_a_minute_keeps_the_search_waiting_without_an_attempt() {
+    let mut test = lobby_test(log_open(), &[], &[(1, user_in_menu())]);
+    let mut effects = test.input(Input::Join(JoinRequest::Lobby));
+    // Steam answers the attempt each time: the user in the menu, nobody on Dust II.
+    while test.now < at(70_000) {
+        for attempt in join_asks(&effects) {
+            effects = test.input(Input::Presence {
+                request: PresenceRequest::Join(attempt),
+                answer: BTreeMap::from([(id(1), user_in_menu())]),
+            });
+        }
+        let next = test.app.next_wake(test.now).unwrap_or(at(70_000));
+        test.now = next.max(UnixMs(test.now.0 + 1));
+        effects.extend(test.app.wake(test.now));
+    }
+    assert_eq!(
+        test.app
+            .joins
+            .end_of(&JoinId::LobbyMaps)
+            .map(|(_, reason)| reason),
+        Some(EndReason::Missing)
+    );
+    let snapshot = test.snapshot();
+    assert!(snapshot.lobby.running, "the search goes on");
+    assert_eq!(snapshot.lobby.state, LobbyState::WaitingNoServer);
+    assert!(
+        running_lobby_attempts(&test).is_empty(),
+        "until something shows"
+    );
+}
+
+// spec: 09 LB-14
+#[test]
+fn a_lobby_map_off_casuals_maps_shows_gone_and_is_not_searched() {
+    let mut test = lobby_test(log_open(), &[], &[(1, user_in_menu())]);
+    test.input(Input::CasualMaps(CasualMaps::read(
+        Some(
+            r#""GameModes.txt" { "templates#include" { "t" { "mg_a" "1" } }
+            "gameTypes" { "classic" { "gameModes" { "casual" { "mapgroupsMP" { "template#include" "t" } } } } }
+            "mapgroups" { "mg_a" { "maps" { "de_mirage" "" } } } }"#,
+        ),
+        None,
+    )));
+    let lobby = test.snapshot().lobby;
+    let chips: Vec<(&str, bool, bool)> = lobby
+        .chips
+        .iter()
+        .map(|chip| (chip.map.as_str(), chip.on, chip.gone))
+        .collect();
+    assert_eq!(
+        chips,
+        [("de_mirage", false, false), ("de_dust2", false, true)]
+    );
+    assert!(!lobby.can_start, "Dust II left the rotation");
 }

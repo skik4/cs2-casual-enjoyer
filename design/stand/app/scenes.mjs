@@ -6,18 +6,45 @@ import { friend, snapshot } from "../../../ui/src/tests/fixtures.ts";
 
 const RU = { language: "ru", gsi: "active" };
 
+/** Casual's 13 maps of CS2 1.42.0.1, in its group order (05 §2.1). */
+const CASUAL = [
+  ["de_cbble", "Cobblestone"],
+  ["de_inferno", "Inferno"],
+  ["de_mirage", "Mirage"],
+  ["de_dust2", "Dust II"],
+  ["de_anubis", "Anubis"],
+  ["de_nuke", "Nuke"],
+  ["de_cache", "Cache"],
+  ["de_vertigo", "Vertigo"],
+  ["de_ancient_night", "Ancient"],
+  ["de_train", "Train"],
+  ["de_overpass", "Overpass"],
+  ["cs_office", "Office"],
+  ["cs_italy", "Italy"],
+];
+
+const MISHA = "76561198000000011";
+const KOLYA = "76561198000000012";
+
 const people = [
-  ["76561198000000011", "Миша", "Dust II", "3 : 1"],
-  ["76561198000000012", "Коля", "Dust II", "2 : 2"],
+  [MISHA, "Миша", "Dust II", "3 : 1"],
+  [KOLYA, "Коля", "Dust II", "2 : 2"],
   ["76561198000000013", "Дима", "Mirage", "5 : 6"],
   ["76561198000000014", "Лёша", "Inferno", "1 : 0"],
   ["76561198000000015", "Таня", "Nuke", "0 : 0"],
 ];
 
-function friends() {
+function friends(members = [MISHA, KOLYA], over = {}) {
   return [
     ...people.map(([steamId, name, map, score]) =>
-      friend({ steamId, name, map, score })
+      friend({
+        steamId,
+        name,
+        map,
+        score,
+        inLobby: members.includes(steamId),
+        ...(over[steamId] ?? {}),
+      })
     ),
     friend({
       steamId: "76561198000000016",
@@ -29,30 +56,103 @@ function friends() {
   ];
 }
 
+/** The lobby on Dust II with Миша and Коля, set up or in a state. */
+function lobby(over = {}) {
+  return {
+    chips: CASUAL.map(([map, label]) => ({
+      map,
+      label,
+      on: map === "de_dust2",
+      gone: false,
+    })),
+    maps: ["Dust II"],
+    members: ["Миша", "Коля"],
+    waitElsewhere: true,
+    running: false,
+    canStart: true,
+    state: { kind: "setUp" },
+    stoppedByJoin: false,
+    ...over,
+  };
+}
+
+const DUST = { map: "Dust II", score: "3 : 1" };
+
 export const SCENES = {
-  "friends-list": {
-    snapshot: () => snapshot({ ...RU, friends: friends() }),
+  "01-idle": {
+    snapshot: () => snapshot({ ...RU, friends: friends(), lobby: lobby() }),
+  },
+  "02-wait": {
+    snapshot: () =>
+      snapshot({
+        ...RU,
+        friends: friends(),
+        lobby: lobby({
+          running: true,
+          waitElsewhere: false,
+          state: {
+            kind: "waitingFull",
+            server: DUST,
+            members: ["Миша", "Коля"],
+            at: "menu",
+            here: null,
+          },
+        }),
+      }),
+  },
+  "03-any": {
+    snapshot: () =>
+      snapshot({
+        ...RU,
+        friends: friends(),
+        lobby: lobby({
+          running: true,
+          state: {
+            kind: "waitingFull",
+            server: DUST,
+            members: ["Миша", "Коля"],
+            at: "elsewhere",
+            here: { map: "Dust II", score: "1 : 4" },
+          },
+        }),
+      }),
+  },
+  "04-together": {
+    snapshot: () =>
+      snapshot({
+        ...RU,
+        friends: friends(undefined, {
+          [MISHA]: { lobbyServer: true, here: true },
+          [KOLYA]: { lobbyServer: true, here: true, score: "3 : 1" },
+        }),
+        lobby: lobby({
+          running: true,
+          state: {
+            kind: "together",
+            server: { map: "Dust II", score: "7 : 5" },
+          },
+        }),
+      }),
   },
   "06-join": {
     snapshot: () =>
       snapshot({
         ...RU,
-        friends: friends().map((row) =>
-          row.name === "Миша" ? { ...row, join: "waiting" } : row
-        ),
+        friends: friends(undefined, { [KOLYA]: { join: "waiting" } }),
+        lobby: lobby({ stoppedByJoin: true }),
         joins: [
           {
-            id: "friend-76561198000000011",
+            id: KOLYA,
             kind: "friend",
-            target: "76561198000000011",
-            name: "Миша",
+            target: KOLYA,
+            name: "Коля",
             status: "waiting",
           },
         ],
       }),
   },
   "10-account": {
-    snapshot: () => snapshot({ ...RU, friends: friends() }),
+    snapshot: () => snapshot({ ...RU, friends: friends(), lobby: lobby() }),
     view: "account",
   },
   "11-first-start": {
@@ -61,6 +161,7 @@ export const SCENES = {
         ...RU,
         gsi: "waiting",
         friendsLoaded: false,
+        lobby: lobby({ members: [] }),
         account: {
           ...snapshot().account,
           panel: "setup",
@@ -77,6 +178,6 @@ export const SCENES = {
       }),
   },
   "12-empty": {
-    snapshot: () => snapshot({ ...RU }),
+    snapshot: () => snapshot({ ...RU, lobby: lobby({ members: [] }) }),
   },
 };

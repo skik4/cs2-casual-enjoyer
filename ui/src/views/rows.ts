@@ -1,8 +1,10 @@
-// Friend rows (02 §13) and the one long button every joinable row has, friend, map, server
-// and pinned rows alike (03 §11, 04 §10.6; design/components.md, "Friend row"). A running
-// join shows Cancel and no word: its status is in the state block. A row that cannot be
-// joined shows Join off and says why as the last word of its second line. Every other row
-// shows Join, which waits for a slot by itself.
+// Friend rows (02 §13) and the one long button every joinable row has, friend, map and
+// server rows alike (03 §11, 04 §10.6; design/components.md, "Friend row"). A running join
+// shows Cancel and no word: its status is in the state block. A row that cannot be joined
+// shows Join off and says why as the last word of its second line. Every other row shows
+// Join, which waits for a slot by itself. A friend's row has the in-lobby square before its
+// button (09 LB-1), and ends its second line with "lobby server" on the lobby server
+// (09 LB-16).
 
 import type { FriendRow, JoinStatus } from "../contract";
 import { h } from "../dom";
@@ -54,6 +56,16 @@ export function currentMap(): Reason {
   return { text: t("rows.currentMap"), here: true };
 }
 
+/** "вне casual": a lobby member out of casual, listed so they can be taken out (09 LB-10). */
+export function notInCasual(): Reason {
+  return { text: t("rows.notInCasual"), here: false };
+}
+
+/** "сервер лобби": the row's server is the lobby server (09 LB-16). */
+export function lobbyServer(): Reason {
+  return { text: t("rows.lobbyServer"), here: true };
+}
+
 /** "матч завершён": the server is about to load another map (04 §10.5). */
 export function matchOver(): Reason {
   return { text: t("join.matchOver"), here: false };
@@ -92,13 +104,25 @@ export function buttonLook(look: RowLook): ButtonLook {
   };
 }
 
-/** A friend's look (02 §13, §14): Join off on the user's own server (02 RW-7). */
+/**
+ * A friend's look (02 §13, §14): Join off on the user's own server (02 RW-7), and for a
+ * lobby member out of casual (09 LB-10).
+ */
 export function friendLook(row: FriendRow): RowLook {
-  return rowLook(
-    row.join,
-    row.casual && row.here ? sameServer() : null,
-    sameServer()
-  );
+  const blocked = row.casual
+    ? row.here
+      ? sameServer()
+      : null
+    : row.inLobby
+      ? notInCasual()
+      : null;
+  return rowLook(row.join, blocked, sameServer());
+}
+
+/** The word a friend's second line ends with: why Join is off, else "lobby server". */
+export function friendWord(row: FriendRow, look: RowLook): Reason | null {
+  if (look.reason) return look.reason;
+  return row.lobbyServer && look.button === "join" ? lobbyServer() : null;
 }
 
 /**
@@ -169,6 +193,11 @@ export function friendElement(row: FriendRow): HTMLElement {
     h(
       "div",
       { class: "join-section" },
+      h(
+        "button",
+        { class: "icon-btn lobby-btn", type: "button", "data-action": "lobby" },
+        h("span", { class: "lobby-icon", "aria-hidden": "true" })
+      ),
       h("button", { class: "action-btn join-btn", "data-action": "join" })
     )
   );
@@ -190,11 +219,12 @@ export function updateFriendElement(
   const name = element.querySelector(".personaname");
   if (name && name.textContent !== row.name) name.textContent = row.name;
   const line = element.querySelector(".game-line");
-  const nodes = secondLine(whereNodes(row), look.reason);
+  const word = friendWord(row, look);
+  const nodes = secondLine(whereNodes(row), word);
   // The line is redrawn only when what it says changed, the word's colour included.
   const text = JSON.stringify([
     nodes.map((node) => node.textContent),
-    look.reason?.here ?? null,
+    word?.here ?? null,
   ]);
   if (line && line.getAttribute("data-text") !== text) {
     line.replaceChildren(...nodes);
@@ -202,6 +232,15 @@ export function updateFriendElement(
   }
   const button = element.querySelector<HTMLButtonElement>("[data-action=join]");
   if (button) applyButton(button, look, "join-btn");
+  const square = element.querySelector<HTMLButtonElement>(
+    "[data-action=lobby]"
+  );
+  if (square) {
+    square.classList.toggle("on", row.inLobby);
+    square.setAttribute("aria-pressed", String(row.inLobby));
+    const title = t(row.inLobby ? "lobby.removeTitle" : "lobby.addTitle");
+    if (square.title !== title) square.title = title;
+  }
 }
 
 /** Brings a list to `rows`, in order, keeping the rows that stay (02 RW-8). */

@@ -22,6 +22,9 @@ pub struct Conditions {
     pub tutorial: bool,
     /// The window is minimized, as the window system tells it, not the page (02 AR-7).
     pub minimized: bool,
+    /// The lobby's search runs and is not quiet: its members are asked about while the
+    /// window is minimized too (09 LB-15).
+    pub lobby: bool,
     /// Steam has turned down the credential in the field (02 §6).
     pub credential_turned_down: bool,
     /// The saved friends list belongs to the account and credential in use (02 LD-4).
@@ -113,7 +116,7 @@ impl FriendsRefresh {
     /// list is in use and has ids.
     fn checked_round(&mut self, conditions: &Conditions) -> Option<Round> {
         if conditions.tutorial
-            || conditions.minimized
+            || (conditions.minimized && !conditions.lobby)
             || self.round_out
             || conditions.credential_turned_down
             || !conditions.list_in_use

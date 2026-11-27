@@ -130,6 +130,20 @@ fn a_round_skips_for_the_tutorial_a_minimized_window_a_turned_down_credential_or
     }
 }
 
+// spec: 02 AR-7, 09 LB-15
+#[test]
+fn a_lobby_searching_keeps_the_rounds_going_in_a_minimized_window() {
+    let mut refresh = FriendsRefresh::default();
+    refresh.start(at(0), &ready());
+    refresh.round_ended();
+    let searching = Conditions {
+        minimized: true,
+        lobby: true,
+        ..ready()
+    };
+    assert!(refresh.tick(at(3_000), &searching).is_some());
+}
+
 // spec: 02 AR-8
 #[test]
 fn a_slow_round_is_not_overlapped_by_the_next_ones() {

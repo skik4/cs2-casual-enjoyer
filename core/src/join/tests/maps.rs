@@ -61,11 +61,12 @@ fn set(sim: &mut Sim<Table>, player: u64, account: Option<Account>) {
 
 // spec: 03 §1
 #[test]
-fn map_server_and_pinned_ids_never_look_like_an_account_id() {
+fn map_server_and_lobby_ids_never_look_like_an_account_id() {
     for join in [
         dust2(),
         JoinId::Server(server(FRIEND_SERVER)),
-        JoinId::PinnedMaps,
+        JoinId::LobbyMaps,
+        JoinId::LobbyServer,
     ] {
         let text = join.to_string();
         assert!(SteamId64::parse(&text).is_none(), "{text}");
@@ -76,7 +77,8 @@ fn map_server_and_pinned_ids_never_look_like_an_account_id() {
         JoinId::Server(server(FRIEND_SERVER)).to_string(),
         format!("srv-{FRIEND_SERVER}")
     );
-    assert_eq!(JoinId::PinnedMaps.to_string(), "maps-pinned");
+    assert_eq!(JoinId::LobbyMaps.to_string(), "lobby-maps");
+    assert_eq!(JoinId::LobbyServer.to_string(), "lobby-server");
     assert!(!JoinId::Friend(id(FRIEND)).is_map_kind());
 }
 
@@ -266,9 +268,9 @@ fn without_cs2s_state_a_finished_match_on_the_users_own_server_is_not_a_join() {
     assert!(sim.joins.is_running(&dust2()), "and the attempt goes on");
 }
 
-// spec: 03 §7, 04 §6
+// spec: 03 §7, 04 §6, 09 LB-4
 #[test]
-fn a_join_of_several_maps_takes_a_server_of_any_of_them_and_follows_the_pins() {
+fn a_join_of_several_maps_takes_a_server_of_any_of_them_and_follows_the_lobby() {
     let mut sim = sim_with(
         user_on(None, "", ""),
         official(
@@ -282,42 +284,43 @@ fn a_join_of_several_maps_takes_a_server_of_any_of_them_and_follows_the_pins() {
     );
     sim.maps.maps = vec!["de_dust2".to_owned()];
     sim.maps.label = Some("Dust II".to_owned());
-    sim.start(JoinId::PinnedMaps);
+    sim.start(JoinId::LobbyMaps);
     assert_eq!(sim.urls(), Vec::<&str>::new());
     assert_eq!(
-        sim.joins.view(&JoinId::PinnedMaps).unwrap().name.as_deref(),
+        sim.joins.view(&JoinId::LobbyMaps).unwrap().name.as_deref(),
         Some("Dust II")
     );
     sim.maps.maps = vec!["de_dust2".to_owned(), "de_mirage".to_owned()];
-    sim.maps.label = Some("Dust II / Mirage".to_owned());
+    sim.maps.label = Some("Dust II, Mirage".to_owned());
     sim.run_until(400);
     assert_eq!(sim.urls(), vec![url(PLAYER_A, CONNECT)]);
     assert_eq!(
-        sim.joins.view(&JoinId::PinnedMaps).unwrap().name.as_deref(),
-        Some("Dust II / Mirage"),
-        "the bar follows the pins"
+        sim.joins.view(&JoinId::LobbyMaps).unwrap().name.as_deref(),
+        Some("Dust II, Mirage"),
+        "the name follows the lobby's maps"
     );
 }
 
-// spec: 04 §12.3, 04 §12.4
+// spec: 09 LB-8, 09 LB-12
 #[test]
-fn a_pinned_join_keeps_looking_after_the_user_leaves_a_match_by_hand() {
-    // The owner's decision of 2026-11-08: the menu ends nothing; Cancel or unpinning does.
+fn a_lobby_search_keeps_looking_after_the_user_leaves_a_match_by_hand() {
+    // The owner's decision of 2026-11-08, kept for the lobby (09 LB-8): the menu ends a running
+    // search's attempt nothing; Stop does.
     let mut sim = sim_with(
         user_on(Some(OTHER_SERVER), "de_inferno", "[ 0 : 0 ]"),
         official("de_dust2", "[ 1 : 1 ]", None, FRIEND_SERVER, false),
         None,
     );
     sim.model.gsi = Some(gsi_match("de_inferno", "casual", "warmup", at(-4_000)));
-    sim.start(JoinId::PinnedMaps);
+    sim.start(JoinId::LobbyMaps);
     sim.run_until(2_000);
-    assert_eq!(sim.status(&JoinId::PinnedMaps), Some(Status::Waiting));
+    assert_eq!(sim.status(&JoinId::LobbyMaps), Some(Status::Waiting));
 
     set(&mut sim, USER, in_menu());
     sim.model.gsi = Some(gsi_menu());
     sim.run_until(10_000);
     assert_eq!(
-        sim.status(&JoinId::PinnedMaps),
+        sim.status(&JoinId::LobbyMaps),
         Some(Status::Waiting),
         "the menu ends nothing"
     );

@@ -42,12 +42,16 @@ export interface FriendRow {
   score: string | null;
   status: string | null;
   join: JoinStatus | null;
+  /** A lobby member: the in-lobby square is on (09 LB-1). */
+  inLobby: boolean;
+  /** On the lobby server (09 LB-16). */
+  lobbyServer: boolean;
 }
 
 export interface JoinView {
   id: string;
-  kind: "friend" | "map" | "server" | "pinned";
-  /** The friend's id, the map's code or the server's id; none for the pinned maps. */
+  kind: "friend" | "map" | "server";
+  /** The friend's id, the map's code or the server's id. */
   target: string | null;
   name: string | null;
   status: JoinStatus;
@@ -81,6 +85,8 @@ export interface ServerRow {
   check: { verdict: string; reason: string | null } | null;
   /** The friends in casual on it, by the names their rows show (04 §10.5). */
   friends: string[];
+  /** The lobby server, while the lobby's search runs (09 LB-16). */
+  lobbyServer: boolean;
   join: JoinStatus | null;
 }
 
@@ -90,15 +96,8 @@ export interface MapRow {
   servers: number;
   primeServers: number;
   here: boolean;
-  pinned: boolean;
   join: JoinStatus | null;
   rows: ServerRow[];
-}
-
-export interface PinnedRow {
-  label: string;
-  here: boolean;
-  join: JoinStatus | null;
 }
 
 export interface Sources {
@@ -121,11 +120,63 @@ export interface MapsView {
   primeOnly: boolean;
   hasCredential: boolean;
   hiddenByPrimeOnly: boolean;
-  pinned: PinnedRow | null;
   maps: MapRow[];
   sources: Sources;
   mainIsKey: boolean;
   keySaved: boolean;
+}
+
+/** A place the lobby's block names: a map's name and its score (09 LB-3). */
+export interface Place {
+  map: string;
+  score: string | null;
+}
+
+/** The lobby's state, as the state block draws it (09 LB-3, LB-8). */
+export type LobbyState =
+  | { kind: "setUp" }
+  | { kind: "quiet" }
+  | { kind: "waitingNoServer" }
+  | {
+      kind: "waitingFull";
+      server: Place;
+      members: string[];
+      at: "menu" | "here" | "elsewhere";
+      here: Place | null;
+    }
+  | { kind: "connecting"; server: Place | null }
+  | {
+      kind: "isHere";
+      server: Place;
+      here: string[];
+      others: string[];
+      othersPlace: Place | null;
+    }
+  | { kind: "together"; server: Place }
+  | { kind: "over" }
+  | { kind: "alone"; server: Place };
+
+/** A map's chip (09 LB-1, LB-14). */
+export interface LobbyChip {
+  map: string;
+  label: string;
+  on: boolean;
+  gone: boolean;
+}
+
+/** The lobby (09 LB-16). */
+export interface LobbyView {
+  chips: LobbyChip[];
+  /** The names of the lobby's maps still in casual, in casual's order. */
+  maps: string[];
+  /** The members' names, in the order added. */
+  members: string[];
+  waitElsewhere: boolean;
+  running: boolean;
+  canStart: boolean;
+  state: LobbyState;
+  /** A plain Join stopped the search (09 LB-9). */
+  stoppedByJoin: boolean;
 }
 
 export type GsiIndicator =
@@ -160,6 +211,7 @@ export interface Snapshot {
   gsi: GsiIndicator;
   notification: Notification | null;
   maps: MapsView;
+  lobby: LobbyView;
   update: UpdateView;
 }
 
@@ -169,8 +221,7 @@ export type ViewName = "friends" | "maps" | "account";
 export type JoinTarget =
   | { kind: "friend"; id: string }
   | { kind: "map"; map: string }
-  | { kind: "server"; server: string; map: string; label: string }
-  | { kind: "pinned" };
+  | { kind: "server"; server: string; map: string; label: string };
 
 export type PageInput =
   | { type: "tokenInput"; text: string }
@@ -187,8 +238,11 @@ export type PageInput =
   | { type: "setLanguage"; language: "en" | "ru" }
   | { type: "tutorial"; running: boolean }
   | { type: "dismissNotification" }
-  | { type: "togglePin"; map: string }
-  | { type: "unpinAll" }
+  | { type: "lobbyMap"; map: string }
+  | { type: "lobbyMember"; id: string }
+  | { type: "lobbyWaitElsewhere"; on: boolean }
+  | { type: "lobbyStart" }
+  | { type: "lobbyStop" }
   | { type: "setPrimeOnly"; on: boolean }
   | { type: "readLists"; source: "poolFriends" | "friendsOfFriends" }
   | { type: "clearPool"; keepPrime: boolean }

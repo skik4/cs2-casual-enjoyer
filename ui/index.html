@@ -113,7 +113,32 @@
                     class="action-btn hidden"
                     data-action="launch"
                   ></button>
+                  <!-- The lobby's Start search and Stop (09 LB-1, LB-13) -->
+                  <button
+                    type="button"
+                    class="action-btn cancel-btn hidden"
+                    data-action="lobbyStop"
+                  ></button>
+                  <button
+                    type="button"
+                    class="action-btn hidden"
+                    data-action="lobbyStart"
+                  ></button>
                 </div>
+                <!-- "Wait on another server", under the lobby's button while it has
+                     members (09 LB-6) -->
+                <button
+                  id="lobby-wait-elsewhere"
+                  class="check-box hidden"
+                  type="button"
+                  role="checkbox"
+                  aria-checked="true"
+                >
+                  <span class="check-box-mark" aria-hidden="true"></span>
+                  <span data-i18n="lobby.waitElsewhere"
+                    >Wait on another server</span
+                  >
+                </button>
               </div>
             </div>
             <div class="steps">
@@ -121,6 +146,14 @@
               <span class="step"></span>
               <span class="step"></span>
             </div>
+          </div>
+
+          <!-- The lobby's maps (09 LB-1, LB-14): a chip per casual map -->
+          <div id="lobby-maps" class="lobby-maps hidden">
+            <span class="lobby-maps-label" data-i18n="lobby.maps"
+              >Lobby maps</span
+            >
+            <div class="lobby-chips"></div>
           </div>
 
           <div class="view-tabs" id="view-tabs" role="tablist">
@@ -180,11 +213,11 @@
           </div>
           <div id="friends-view" class="app-view">
             <div class="friend-list" id="friends"></div>
-            <div
-              id="friends-empty"
-              class="view-empty hidden"
-              data-i18n="views.friendsEmpty"
-            ></div>
+            <div id="friends-empty" class="view-empty friends-empty hidden">
+              <span class="empty-icon" aria-hidden="true"></span>
+              <span class="empty-title" data-i18n="views.friendsEmpty"></span>
+              <span class="empty-sub" data-i18n="views.friendsEmptySub"></span>
+            </div>
           </div>
           <!-- The Servers tab (04 §10.1): the status line, the map rows with their
                servers or the empty text, then the player sources and the key -->

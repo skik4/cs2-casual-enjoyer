@@ -1,25 +1,15 @@
-// The state block (03 §11; design/components.md, "State block" and "Steps"): what the app
-// does now, under the title bar. For a join it shows the capital line "Joining", the
-// target's name, one sentence by status, the three steps and Cancel, none once joined.
+// The state block (03 §11; 09 LB-3; design/components.md, "State block" and "Steps"): what
+// the app does now, under the title bar. It always shows, in this order of precedence:
 //
-// Until the lobby exists (design/plan.md, stage 8), the block has nothing to say between
-// joins of a working account: it shows while a join runs or shows that it joined, and is
-// hidden otherwise. With
-// several joins it shows the one started last, and every running row keeps its own Cancel
-// (owner's answer of 2026-11-27). A join stays in the snapshot as long as its JOINED
-// display lasts (03 §4.3), so the block goes once the core drops it.
-//
-// The CS2 launch takes the block while one of its phases shows (05 §10.4): the capital line
-// "CS2", a title, a sentence and its buttons, with no steps. Once the launch ends, the
-// block shows the join again, or goes.
-//
-// While the account cannot work yet (02 AP-1), as at the first start, a block with no join
-// or launch says "Steam token needed" (design/components.md, "State block"). Until the lobby
-// (design/plan.md, stage 8) it names none: the capital line "Account", a sentence of joins
-// alone, no steps, since nothing waits for anything, and no button (the design session's
-// review of stage 6). Stage 8 brings back the capital line "Lobby", the lobby's sentence
-// (`lobby.cap`, `lobby.noTokenSub` of design/texts.md), the three steps, none reached, and
-// the design's "Start search", off.
+// - the CS2 launch while one of its phases shows (05 §10.4): the capital line "CS2", a
+//   title, a sentence and its buttons, with no steps;
+// - a plain join while one runs or shows that it joined: "Joining", the target's name, one
+//   sentence by status, the three steps and Cancel. With several joins it shows the one
+//   started last, and every running row keeps its own Cancel (owner's answer of
+//   2026-11-27). A join that stopped the lobby says so (09 LB-9);
+// - otherwise the lobby: "Lobby", its maps or its state, the sentence, the steps, Start
+//   search or Stop, and the check box while it has members (09 LB-3, LB-16). While the
+//   account cannot work yet (02 AP-1) it says "Steam token needed", with Start search off.
 
 import type {
   JoinStatus,
@@ -31,6 +21,7 @@ import type {
 } from "../contract";
 import { byId, setText, show } from "../dom";
 import { t, tPlural } from "../i18n";
+import { type LobbyLook, lobbyLook, noTokenLook } from "./lobby";
 import { scoreText } from "./maps";
 
 /** The colour of the current step's line: waiting, connecting, on the server. */
@@ -76,15 +67,13 @@ export function shownJoin(snapshot: Snapshot): JoinView | null {
   return snapshot.joins.at(-1) ?? null;
 }
 
-/** The name of a join (03 §11): its own, the friend's row, the pins, else its id. */
+/** The name of a join (03 §11): its own, the friend's row, else its id. */
 export function joinName(join: JoinView, snapshot: Snapshot): string {
   if (join.name) return join.name;
   if (join.kind === "friend") {
     const row = snapshot.friends.find((r) => r.steamId === join.target);
     if (row) return row.name;
   }
-  if (join.kind === "pinned" && snapshot.maps.pinned)
-    return snapshot.maps.pinned.label;
   return join.target ?? join.id;
 }
 
@@ -93,10 +82,10 @@ function place(map: string, score: string | null): string {
   return score ? `${map}, ${score}` : map;
 }
 
-/** The map rows a map or pinned-maps join aims at (04 §11.1, §12.2). */
+/** The map row a map join aims at (04 §11.1). */
 function targetMaps(join: JoinView, snapshot: Snapshot): MapRow[] {
-  return snapshot.maps.maps.filter((map) =>
-    join.kind === "map" ? map.map === join.target : map.pinned
+  return snapshot.maps.maps.filter(
+    (map) => join.kind === "map" && map.map === join.target
   );
 }
 
@@ -126,7 +115,7 @@ export function joinPlace(join: JoinView, snapshot: Snapshot): string {
   return joinName(join, snapshot);
 }
 
-/** How many servers a map or the pinned maps list (04 §10.4). */
+/** How many servers a map lists (04 §10.4). */
 function serverCount(join: JoinView, snapshot: Snapshot): number {
   return targetMaps(join, snapshot).reduce((sum, map) => sum + map.servers, 0);
 }
@@ -134,7 +123,7 @@ function serverCount(join: JoinView, snapshot: Snapshot): number {
 /** The block's sentence for a join, by its status (design/texts.md, `joinState.*`). */
 export function joinSentence(join: JoinView, snapshot: Snapshot): string {
   const name = joinName(join, snapshot);
-  const byMap = join.kind === "map" || join.kind === "pinned";
+  const byMap = join.kind === "map";
   switch (join.status) {
     case "missing":
       return join.kind === "friend"
@@ -191,7 +180,7 @@ export function launchLook(view: LaunchView): LaunchLook {
   }
 }
 
-type Action = "cancel" | "close" | "launch";
+type Action = "cancel" | "close" | "launch" | "lobbyStart" | "lobbyStop";
 
 export class StateBlock {
   private snapshot: Snapshot | null = null;
@@ -200,6 +189,7 @@ export class StateBlock {
   /** Where the keyboard was before the launch took the block (05 §10.5). */
   private returnFocus: HTMLElement | null = null;
   private readonly block = byId("state-block");
+  private readonly check = byId("lobby-wait-elsewhere");
 
   constructor(private readonly shell: Shell) {
     this.block.addEventListener("click", (event) => {
@@ -222,7 +212,18 @@ export class StateBlock {
           if (launch?.phase === "offer" || launch?.phase === "failed")
             this.shell.send({ type: "launch" });
           break;
+        case "lobbyStart":
+          this.shell.send({ type: "lobbyStart" });
+          break;
+        case "lobbyStop":
+          this.shell.send({ type: "lobbyStop" });
+          break;
       }
+    });
+    this.check.addEventListener("click", () => {
+      const lobby = this.snapshot?.lobby;
+      if (!lobby || this.check.classList.contains("hidden")) return;
+      this.shell.send({ type: "lobbyWaitElsewhere", on: !lobby.waitElsewhere });
     });
   }
 
@@ -280,42 +281,75 @@ export class StateBlock {
    */
   draw(): void {
     const snapshot = this.snapshot;
-    const launch = snapshot?.launch ?? null;
-    const join = snapshot && !launch ? shownJoin(snapshot) : null;
-    const noToken = !launch && !join && snapshot?.account.panel === "setup";
-    show(this.block, launch !== null || join !== null || noToken);
+    show(this.block, snapshot !== null);
+    if (!snapshot) return;
+    const launch = snapshot.launch;
+    const join = launch ? null : shownJoin(snapshot);
     if (launch) this.drawLaunch(launch);
-    else if (snapshot && join) this.drawJoin(join, snapshot);
-    else if (noToken) this.drawNoToken();
+    else if (join) this.drawJoin(join, snapshot);
+    else if (snapshot.account.panel === "setup")
+      this.drawLobby("noToken", noTokenLook(snapshot.lobby), snapshot);
+    else this.drawLobby("lobby", lobbyLook(snapshot.lobby), snapshot);
   }
 
-  /**
-   * The account cannot work yet: "Steam token needed" under "Account", no steps and no
-   * button until the lobby (stage 8), which brings back "Lobby", its sentence and the steps.
-   */
-  private drawNoToken(): void {
+  /** The lobby, or the account that cannot work yet (09 LB-3; 02 AP-1). */
+  private drawLobby(status: string, look: LobbyLook, snapshot: Snapshot): void {
     delete this.block.dataset.phase;
-    this.block.dataset.status = "noToken";
-    this.texts(
-      t("lobby.noTokenCapBefore8"),
-      t("lobby.noToken"),
-      t("lobby.noTokenSubBefore8")
-    );
+    this.block.dataset.status = status;
+    this.texts(look.cap, look.title, look.sentence);
     this.icon(null);
-    const steps = this.block.querySelector<HTMLElement>(".steps");
-    if (steps) show(steps, false);
+    this.steps(look.step);
     this.label("cancel", null);
     this.label("close", null);
     this.label("launch", null);
+    this.label("lobbyStart", look.button === "stop" ? null : t("lobby.start"));
+    this.label("lobbyStop", look.button === "start" ? null : t("lobby.stop"));
+    const start = this.button("lobbyStart");
+    if (start && start.disabled !== !look.startEnabled)
+      start.disabled = !look.startEnabled;
+    show(this.check, look.check);
+    this.check.setAttribute(
+      "aria-checked",
+      String(snapshot.lobby.waitElsewhere)
+    );
+  }
+
+  /** The steps: the current one by its tone, those before it done, none before a start. */
+  private steps(step: LobbyLook["step"]): void {
+    const steps = this.block.querySelector<HTMLElement>(".steps");
+    if (steps) show(steps, true);
+    this.block
+      .querySelectorAll<HTMLElement>(".steps > .step")
+      .forEach((element, index) => {
+        const current = step?.current ?? -1;
+        let className = "step";
+        if (index < current) className = "step step-done";
+        else if (step && index === current)
+          className = "step step-" + step.tone;
+        if (element.className !== className) element.className = className;
+        if (index === current) element.setAttribute("aria-current", "step");
+        else element.removeAttribute("aria-current");
+        setText(element, t(STEP_KEYS[index] ?? ""));
+      });
+  }
+
+  /** The lobby's own controls go while a join or the launch takes the block. */
+  private hideLobby(): void {
+    this.label("lobbyStart", null);
+    this.label("lobbyStop", null);
+    show(this.check, false);
   }
 
   private drawJoin(join: JoinView, snapshot: Snapshot): void {
     delete this.block.dataset.phase;
     this.block.dataset.status = join.status;
+    const sentence = joinSentence(join, snapshot);
     this.texts(
       t("joinState.cap"),
       joinName(join, snapshot),
-      joinSentence(join, snapshot)
+      snapshot.lobby.stoppedByJoin
+        ? sentence + " " + t("joinState.lobbyStopped")
+        : sentence
     );
     this.icon(null);
     const { current } = joinStep(join.status);
@@ -335,6 +369,7 @@ export class StateBlock {
     this.label("cancel", join.status === "joined" ? null : t("common.cancel"));
     this.label("close", null);
     this.label("launch", null);
+    this.hideLobby();
   }
 
   private drawLaunch(view: LaunchView): void {
@@ -352,6 +387,7 @@ export class StateBlock {
     this.label("cancel", null);
     this.label("close", t("common.close"));
     this.label("launch", look.launch ? t(look.launch) : null);
+    this.hideLobby();
   }
 
   private texts(cap: string, title: string, sentence: string): void {

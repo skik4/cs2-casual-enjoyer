@@ -80,3 +80,18 @@ Reviewed on 2026-11-27. The last stage built by the session that built stages 1 
   - an expired token always opens the setup (AP-1), so the profile's red dot is for a token Steam turned down; the token line is not clickable, New token sits one row below it;
   - the Russian status lines and placeholders as built; "Загрузка…" with the ellipsis sign;
   - while the setup is already on screen, `notice.tokenExpired` drops its New token action and keeps its close. Widened by the owner on 2026-11-28: every notice with New token drops it there.
+
+## Stage 8: the lobby
+
+Built on 2026-11-28 by the main session, checked by `screen-checker` against 01, 02, 03, 04, 06, 11 and 12 on the stand (`design/stand/app`).
+
+- Matches: the block's texts, steps, Start search and Stop, the check box under the button, the chips, the in-lobby square, the empty Friends view.
+- Decided by the owner on 2026-11-28 (09 LB-8, LB-13): leaving a match for the menu makes the search quiet; the design had no such state, so the block says "Пауза в меню" / "Paused in the menu" with a sentence of its own (`lobby.quiet`, `lobby.quietSub`), Stop and Start search as its buttons, and no current step.
+- Built as the design draws it, where `components.md` said nothing:
+  - the check box shows only while the lobby has members (12-empty and 05's lobby without friends have none);
+  - the chips show in the setup too (11-first-start), and only once casual's maps or a server are known;
+  - "Участники: Миша и Коля" with «и» before the last name, as `texts.md` says, where 01 had a comma;
+  - a lobby attempt that connects to any lobby map says "Подключение к серверу {maps}." (`lobby.connectingMaps`), since the design words only the move to the lobby server;
+  - on the lobby server with members elsewhere and none beside the user, "{others} на другом сервере: {place}." (`lobby.isHereSubAlone`);
+  - "и" / "and" before the last name of a list (`lobby.and`).
+- Left as before, outside the stage: the dot before a row's last word sits 2 px further right than in the renders; the title bar's icons differ by a pixel or so.

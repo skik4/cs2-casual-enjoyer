@@ -45,9 +45,7 @@ export const ru: Messages = {
     },
     tokenExpired: {
       line: "Токен Steam истёк",
-      // Until stage 8 of design/plan.md, which brings the lobby: it then reads "Подключение
-      // и лобби недоступны до нового токена." (design session, review of stage 4).
-      sentence: "Подключение недоступно до нового токена.",
+      sentence: "Подключение и лобби недоступны до нового токена.",
       action: "Новый токен",
     },
     tokenRejected: {
@@ -123,8 +121,8 @@ export const ru: Messages = {
     friends: "Друзья",
     servers: "Серверы",
     account: "Аккаунт",
-    friendsEmpty:
-      "Никого из друзей сейчас нет в casual. Серверы casual — на вкладке «Серверы».",
+    friendsEmpty: "Друзей в casual нет",
+    friendsEmptySub: "Лобби работает и без друзей: поиск идёт по картам лобби.",
   },
 
   account: {
@@ -169,14 +167,54 @@ export const ru: Messages = {
     sameServer: "тот же сервер",
     currentServer: "текущий сервер",
     currentMap: "текущая карта",
+    lobbyServer: "сервер лобби",
+    notInCasual: "вне casual",
   },
 
-  // Until stage 8: then `lobby.cap` "Лобби" and `lobby.noTokenSub` "Лобби и подключение
-  // доступны после загрузки списка друзей." (design/texts.md)
   lobby: {
-    noTokenCapBefore8: "Аккаунт",
+    cap: "Лобби",
+    capMaps: "Лобби · {maps}",
+    capAlone: "Лобби без друзей · {maps}",
+    idle: "Участники: {names}. Поиск идёт только по серверам {maps}.",
+    idleAlone: "Участников нет: поиск свободного места на серверах {maps}.",
+    waiting: "Ожидание места",
+    waitingNoServer:
+      "Участников лобби на {maps} нет: подходит любой сервер {maps} со свободным местом.",
+    waitingMenu:
+      "Сервер лобби: {place}, участники {names}. Мест нет; ожидание в главном меню.",
+    waitingHere:
+      "Сервер лобби: {place}, участники {names}. Мест нет; ожидание на текущем сервере.",
+    waitingElsewhere:
+      "Сервер лобби: {place}, мест нет. Пока игра на другом сервере: {here}. Переход, когда освободится место.",
+    isHere: "Текущий сервер — сервер лобби",
+    isHereSub: "Здесь же {names}. {others} на другом сервере: {place}.",
+    isHereSubAlone: "{others} на другом сервере: {place}.",
+    connecting: "Подключение",
+    connectingSub:
+      "Переход на сервер лобби: {place}. Если места не окажется, текущий сервер сохраняется.",
+    connectingMaps: "Подключение к серверу {maps}.",
+    together: "Все на одном сервере",
+    togetherSub:
+      "{place}. После матча начнётся поиск; если сервер сам сменит карту на карту лобби, поиск остановится.",
+    over: "Матч завершён",
+    overSub:
+      "Ожидание места на сервере {maps}. Если сервер сам сменит карту на карту лобби, поиск остановится.",
+    alone: "На сервере {map}",
+    aloneSub:
+      "{place}. После матча начнётся поиск сервера {maps}; если сервер сам сменит карту на одну из них, поиск остановится.",
+    quiet: "Пауза в меню",
+    quietSub:
+      "Поиск продолжится со следующего матча casual или сразу по кнопке «Начать поиск».",
     noToken: "Нужен токен Steam",
-    noTokenSubBefore8: "Подключение доступно после загрузки списка друзей.",
+    noTokenSub: "Лобби и подключение доступны после загрузки списка друзей.",
+    start: "Начать поиск",
+    stop: "Остановить",
+    waitElsewhere: "Ждать на другом сервере",
+    maps: "Карты лобби",
+    mapGone: "нет в casual",
+    addTitle: "Добавить в лобби",
+    removeTitle: "В лобби. Нажатие убирает из лобби",
+    and: "и",
   },
 
   joinState: {
@@ -184,6 +222,7 @@ export const ru: Messages = {
     waiting: "Ожидание свободного места на сервере: {place}.",
     connecting: "Подключение к серверу: {place}.",
     joined: "На сервере: {place}.",
+    lobbyStopped: "Лобби остановлено, его настройки сохранены.",
     missing:
       "{name} сейчас не в casual. Если возвращения не будет в течение минуты, попытка закончится.",
     mapOne: "Ожидание свободного места на сервере {map}.",
@@ -239,10 +278,6 @@ export const ru: Messages = {
     },
     round: "Раунд {round} · {score}",
     finalScore: "Итог {score}",
-    keep: "Закрепить карту. Над списком появится строка, где «Подключиться» берёт любую закреплённую, а после конца матча приложение само подключит к одной из них",
-    pinnedTitle: "Любая из закреплённых",
-    unpinAll: "Снять все",
-    keeping: "Карта закреплена. Нажатие снимает её",
     noScore: "Счёта пока нет",
     noScoreSub: "новый матч",
     searchingAmong: "игроков в поиске: {count}",

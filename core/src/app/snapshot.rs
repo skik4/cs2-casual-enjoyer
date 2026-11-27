@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use super::App;
 use super::account::{Expiry, FieldLook, Panel};
-use super::friends::{FriendRow, JoinStatus};
+use super::friends::{FriendRow, JoinStatus, RowLobby};
 use super::joining::LaunchPhase;
 use crate::credential::CredentialKind;
 use crate::gsi_state::{Indicator, indicator};
@@ -44,6 +44,8 @@ pub struct Snapshot {
     pub notification: Option<Notification>,
     /// The Maps tab (04 §10).
     pub maps: super::MapsView,
+    /// The lobby (09).
+    pub lobby: super::LobbyView,
     /// The footer's update notice (07 §10).
     pub update: UpdateView,
 }
@@ -127,7 +129,7 @@ pub struct Keyed {
 pub struct JoinView {
     /// The attempt's id, as the journal writes it; Cancel sends it back.
     pub id: String,
-    /// `friend`, `map`, `server` or `pinned`.
+    /// `friend`, `map` or `server`.
     pub kind: &'static str,
     /// The friend's id, the map's code or the server's id: the row the block reads the
     /// name's fallbacks and the place from.
@@ -226,8 +228,10 @@ const fn indicator_name(indicator: Indicator) -> &'static str {
 /// Reads an attempt's id as the journal and the bar write it (03 §1).
 #[must_use]
 pub fn parse_join_id(text: &str) -> Option<JoinId> {
-    if text == "maps-pinned" {
-        return Some(JoinId::PinnedMaps);
+    match text {
+        "lobby-maps" => return Some(JoinId::LobbyMaps),
+        "lobby-server" => return Some(JoinId::LobbyServer),
+        _ => {}
     }
     if let Some(map) = text.strip_prefix("map-") {
         return (!map.is_empty()).then(|| JoinId::Map(map.to_owned()));
@@ -243,6 +247,7 @@ impl App {
     #[must_use]
     pub fn snapshot(&self, now: UnixMs) -> Snapshot {
         let location = self.location(now);
+        let lobby_server = self.lobby_server_id(now);
         Snapshot {
             language: self.settings.language.map(crate::settings::Language::code),
             tutorial_done: self.settings.tutorial_done,
@@ -252,6 +257,10 @@ impl App {
                 &self.joins,
                 &location,
                 self.casual.names(),
+                RowLobby {
+                    members: self.lobby.members(),
+                    server: lobby_server,
+                },
             ),
             friends_loaded: self.account.has_friends() && self.roster.answered(),
             joins: self.join_views(),
@@ -268,7 +277,8 @@ impl App {
                 self.account.steam_id(),
             )),
             notification: self.notification.clone(),
-            maps: self.maps_view(now, &location),
+            maps: self.maps_view(now, &location, lobby_server),
+            lobby: self.lobby_view(now),
             update: self.update_view(),
         }
     }
@@ -375,7 +385,8 @@ impl App {
                     JoinId::Friend(id) => ("friend", Some(id.to_string())),
                     JoinId::Map(map) => ("map", Some(map.clone())),
                     JoinId::Server(server) => ("server", Some(server.to_string())),
-                    JoinId::PinnedMaps => ("pinned", None),
+                    // The lobby's attempts show in its own block (09 LB-3, LB-9).
+                    JoinId::LobbyMaps | JoinId::LobbyServer => return None,
                 };
                 Some(JoinView {
                     id: view.join.to_string(),

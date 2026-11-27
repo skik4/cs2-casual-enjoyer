@@ -48,6 +48,10 @@ pub struct Settings {
     pub fof_api_key: Option<Secret>,
     /// "Prime only" in the Maps tab (04 §8.4).
     pub maps_prime_only: bool,
+    /// The lobby's maps, as codes, in the order chosen (09 LB-1).
+    pub lobby_maps: Vec<String>,
+    /// The lobby's "Wait on another server" turned off; on by default (09 LB-1).
+    pub lobby_wait_elsewhere_off: bool,
     /// The language the user picked; none until they switch it (07 I3).
     pub language: Option<Language>,
     /// The tutorial was finished or skipped (07 T2; owner's decision of 2026-11-07).

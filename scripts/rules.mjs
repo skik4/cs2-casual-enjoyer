@@ -3,7 +3,7 @@
 //
 //   // spec: 02 TF-1, 03 §4.2, 07 S8
 //
-// Rules are the IDs of 02 (TF-1) and 07 (W1), the numbered sections of 03 to 06 that hold
+// Rules are the IDs of 02 (TF-1), 07 (W1) and 09 (LB-1), the numbered sections of 03 to 06 that hold
 // no subsections (§4.2), and the numbered behaviours of 08 (B1). Smells, open questions,
 // constants and history are no rules, but a test may still name them.
 //
@@ -43,7 +43,7 @@ for (const file of readdirSync(specDir).sort()) {
   const rules = new Set();
   const targets = new Set();
 
-  if (number === "02") {
+  if (number === "02" || number === "09") {
     for (const [, id] of text.matchAll(/\*\*([A-Z]{2}-\d+)\b/g)) rules.add(id);
   } else if (number === "07") {
     for (const [, id] of text.matchAll(/^- ([A-Z]\d{1,2})\. /gm)) rules.add(id);
@@ -54,7 +54,7 @@ for (const file of readdirSync(specDir).sort()) {
   const sections = [...text.matchAll(/^#{2,3} (\d+(?:\.\d+)?)\.? (.+)$/gm)];
   for (const [, section, heading] of sections) {
     targets.add(`§${section}`);
-    if (number === "02" || number === "07" || number === "08") continue;
+    if (["02", "07", "08", "09"].includes(number)) continue;
     const parent = sections.some(([, other]) =>
       other.startsWith(`${section}.`)
     );

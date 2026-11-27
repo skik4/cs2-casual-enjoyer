@@ -8,6 +8,7 @@
 pub mod account;
 mod friends;
 mod joining;
+mod lobby;
 mod maps_view;
 mod snapshot;
 
@@ -17,7 +18,8 @@ use serde_json::{Map, Value};
 
 pub use friends::FriendRow;
 pub use joining::{JoinRequest, LaunchButton, LaunchPhase};
-pub use maps_view::{MapRow, MapsView, PinnedRow, ReadView, ServerRow, Sources};
+pub use lobby::{LobbyChip, LobbyInput, LobbyState, LobbyView, Place, WaitsAt};
+pub use maps_view::{MapRow, MapsView, ReadView, ServerRow, Sources};
 
 pub use snapshot::{
     AccountView, JoinView, Keyed, LaunchView, Notification, NotificationKind, Snapshot, UpdateView,
@@ -30,12 +32,12 @@ use self::joining::Launch;
 use crate::credential::{Credential, CredentialKind, Secret};
 use crate::gsi_state::{Gsi, GsiPost, Setup, UserState};
 use crate::join::{AttemptRef, Command, Credentials, EndReason, JoinId, Joins, Record, World};
+use crate::lobby::Lobby;
 use crate::location::{Location, locate};
 use crate::map_store::MapStore;
 use crate::maps::casual::CasualMaps;
 use crate::maps::coplay::{self, Entry};
 use crate::maps::finder::{MapCommand, MapContext, MapFinder, MapRequest};
-use crate::maps::keeper::{Keeper, PinsChanged};
 use crate::maps::lists::Source;
 use crate::maps::targets::{MapTargets, PickedServer};
 use crate::planner::{Conditions, FriendsRefresh};
@@ -106,10 +108,8 @@ pub enum Input {
     Tutorial(bool),
     /// The notification's close button (02 NT-1).
     DismissNotification,
-    /// A map pinned or unpinned (04 §12.1).
-    TogglePin(String),
-    /// "Unpin all" (04 §12.4).
-    UnpinAll,
+    /// A lobby input: a chip, a square, the check box, Stop (09 LB-1).
+    Lobby(LobbyInput),
     /// "Prime only" (04 §8.4).
     SetPrimeOnly(bool),
     /// Read lists, on a click (04 §9.2).
@@ -278,7 +278,13 @@ pub struct App {
     gsi_setup: Option<Setup>,
     joins: Joins,
     finder: MapFinder,
-    keeper: Keeper,
+    lobby: Lobby,
+    /// The start number of each lobby attempt whose end the lobby has read (09 LB-13).
+    lobby_ends_seen: HashMap<JoinId, u64>,
+    /// A plain Join stopped the lobby's search last (09 LB-9).
+    lobby_stopped_by_join: bool,
+    /// The engine's resets the lobby has read (09 LB-13).
+    lobby_resets_seen: u64,
     casual: CasualMaps,
     picked: HashMap<GameServerId, PickedServer>,
     refresh: FriendsRefresh,
@@ -327,6 +333,10 @@ impl App {
     pub fn new(settings: Settings, store: MapStore, log: SteamLog, now: UnixMs) -> Self {
         let mut finder = MapFinder::new(store, now);
         finder.set_prime_only(settings.maps_prime_only);
+        let lobby = Lobby::new(
+            settings.lobby_maps.clone(),
+            !settings.lobby_wait_elsewhere_off,
+        );
         Self {
             account: Account::new(&settings),
             settings,
@@ -335,7 +345,10 @@ impl App {
             gsi_setup: None,
             joins: Joins::default(),
             finder,
-            keeper: Keeper::default(),
+            lobby,
+            lobby_ends_seen: HashMap::new(),
+            lobby_stopped_by_join: false,
+            lobby_resets_seen: 0,
             casual: CasualMaps::default(),
             picked: HashMap::new(),
             refresh: FriendsRefresh::default(),
@@ -408,9 +421,8 @@ impl App {
             }
             Input::Tutorial(running) => self.tutorial(now, running, &mut out),
             Input::DismissNotification => self.notification = None,
-            maps @ (Input::TogglePin(_)
-            | Input::UnpinAll
-            | Input::SetPrimeOnly(_)
+            Input::Lobby(input) => self.lobby_input(now, input, &mut out),
+            maps @ (Input::SetPrimeOnly(_)
             | Input::ReadLists(_)
             | Input::ClearPool { .. }
             | Input::ClearPoolFriends
@@ -464,6 +476,7 @@ impl App {
             | Input::UpdateDownloadFailed
             | Input::UpdateInstallFailed) => self.update_input(update, &mut out),
         }
+        self.lobby_step(now, &mut out);
         self.update_polling(now, &mut out);
         self.update_waits(&mut out);
         self.expiry_notices(now);
@@ -474,14 +487,6 @@ impl App {
     /// The Maps tab's inputs (04 §8.4, §9, §10.3, §12).
     fn maps_input(&mut self, now: UnixMs, input: Input, out: &mut Vec<Effect>) {
         match input {
-            Input::TogglePin(map) => {
-                let changed = self.keeper.toggle(&map);
-                self.pins_changed(now, changed, out);
-            }
-            Input::UnpinAll => {
-                let changed = self.keeper.clear();
-                self.pins_changed(now, changed, out);
-            }
             Input::SetPrimeOnly(on) => {
                 self.finder.set_prime_only(on);
                 self.settings.maps_prime_only = on;
@@ -590,6 +595,7 @@ impl App {
         }
         self.launch_tick(now, &mut out);
         out.extend(self.updater.wake(now).into_iter().map(Effect::Update));
+        self.lobby_step(now, &mut out);
         self.update_polling(now, &mut out);
         self.update_waits(&mut out);
         self.expiry_notices(now);
@@ -785,6 +791,7 @@ impl App {
         Conditions {
             tutorial: self.tutorial,
             minimized: self.minimized,
+            lobby: self.lobby.running() && !self.lobby.quiet(),
             credential_turned_down: self.account.turned_down(),
             list_in_use: self.account.list_in_use(),
             friends: self.account.friends().to_vec(),
@@ -917,12 +924,6 @@ impl App {
         if self.launch.on_gsi(state.as_ref()) {
             self.launch_ready(now, out);
         }
-        let pinned_running = self.joins.is_running(&JoinId::PinnedMaps);
-        if self.keeper.on_gsi(state.as_ref(), pinned_running)
-            && let Ok(credentials) = self.account.usable(now)
-        {
-            self.start_join(now, &JoinRequest::PinnedMaps, credentials, out);
-        }
     }
 
     /// Steam's coplay file was read (08): the players whose entries changed since the last
@@ -952,7 +953,7 @@ impl App {
         self.coplay_known = Some(entries);
     }
 
-    // --- The map finder and the keeper (04) ---
+    // --- The map finder (04) ---
 
     /// The key that reads friends lists (04 §9.1): the main credential when it is a key,
     /// else the one saved for this.
@@ -1000,30 +1001,13 @@ impl App {
         }
     }
 
-    fn pins_changed(&mut self, now: UnixMs, changed: PinsChanged, out: &mut Vec<Effect>) {
-        if changed == PinsChanged::CancelPinnedJoin {
-            let commands = self
-                .joins
-                .cancel(now, &JoinId::PinnedMaps, EndReason::Unpinned);
-            self.join_commands(commands, out);
-        }
-        let state = self.user_state(now);
-        let pinned_running = self.joins.is_running(&JoinId::PinnedMaps);
-        if self.keeper.on_gsi(state.as_ref(), pinned_running)
-            && let Ok(credentials) = self.account.usable(now)
-        {
-            self.start_join(now, &JoinRequest::PinnedMaps, credentials, out);
-        }
-    }
-
-    /// Whether the finder polls (04 §6.1): the Maps tab in sight, a map join running, or
-    /// pins that may join soon.
+    /// Whether the finder polls (04 §6.1): the Maps tab in sight, a map join running, or the
+    /// lobby's search, while not quiet (09 LB-15).
     fn update_polling(&mut self, now: UnixMs, out: &mut Vec<Effect>) {
         let cs2_open = self.location(now).in_cs2;
         let view = self.view == View::Maps && !self.minimized && (self.focused || cs2_open);
         let join = self.joins.has_running_map_join();
-        let state = self.user_state(now);
-        let keep = self.keeper.keeps_polling(state.as_ref());
+        let keep = self.lobby.running() && !self.lobby.quiet();
         let parts = self.map_parts(now);
         let commands = self.finder.set_polling(
             view || join || keep,
@@ -1042,9 +1026,10 @@ impl App {
     ) -> T {
         let location = self.location(now);
         let has_key = self.list_key().is_some();
+        let lobby = self.lobby_target(now);
         let targets = MapTargets {
             finder: &self.finder,
-            keeper: &self.keeper,
+            lobby: &lobby,
             location: &location,
             picked: &self.picked,
             has_key,
@@ -1083,9 +1068,9 @@ impl App {
     }
 
     fn cancel(&mut self, now: UnixMs, join: &JoinId, out: &mut Vec<Effect>) {
-        if *join == JoinId::PinnedMaps {
-            let changed = self.keeper.clear();
-            self.pins_changed(now, changed, out);
+        if matches!(join, JoinId::LobbyMaps | JoinId::LobbyServer) {
+            self.stop_lobby(now, "cancel", out);
+            return;
         }
         let commands = self.joins.cancel(now, join, EndReason::Cancelled);
         self.join_commands(commands, out);

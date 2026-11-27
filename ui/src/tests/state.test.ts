@@ -69,6 +69,7 @@ function server(over: Partial<ServerRow> = {}): ServerRow {
     primePlayers: 0,
     check: null,
     friends: [],
+    lobbyServer: false,
     join: null,
     ...over,
   };
@@ -81,7 +82,6 @@ function map(over: Partial<MapRow> = {}): MapRow {
     servers: 9,
     primeServers: 0,
     here: false,
-    pinned: false,
     join: null,
     rows: [],
     ...over,
@@ -286,20 +286,19 @@ describe("the state block", () => {
     ]);
   });
 
-  // spec: 03 §11, 03 §4.3, 07 L7
-  it("is a live status region, hidden with no join, that keeps its elements and goes after the joined display", () => {
+  // spec: 03 §11, 07 L7, 09 LB-3
+  it("is a live status region that keeps its elements, the lobby's with no join", () => {
     expect(block().getAttribute("role")).toBe("status");
     expect(block().getAttribute("aria-live")).toBe("polite");
     shell.push(snapshot({ friends: [KOLYA] }));
-    expect(drawn().shown, "no join: nothing to say until the lobby").toBe(
-      false
-    );
+    expect(drawn()).toMatchObject({ shown: true, cap: "Lobby" });
     shell.push(
       snapshot({
         friends: [{ ...KOLYA, join: "waiting" }],
         joins: [friendJoin("waiting")],
       })
     );
+    expect(drawn().cap).toBe("Joining");
     const title = block().querySelector(".state-title");
     const titleText = title?.firstChild;
     shell.push(
@@ -313,57 +312,60 @@ describe("the state block", () => {
       titleText
     );
     expect(drawn().cancel).toBeNull();
-    // The core drops the join once its JOINED display ends (03 §4.3).
+    // The core drops the join once its JOINED display ends (03 §4.3): the lobby is back.
     shell.push(snapshot({ friends: [KOLYA] }));
-    expect(drawn().shown).toBe(false);
+    expect(drawn()).toMatchObject({ shown: true, cap: "Lobby" });
   });
 
-  // spec: 02 AP-1, 03 §11, 07 L7, 07 I2
-  it("says Steam token needed under Account while the account cannot work, with no steps and no button until the lobby", () => {
+  // spec: 02 AP-1, 03 §11, 07 L7, 07 I2, 09 LB-16
+  it("says Steam token needed under Lobby while the account cannot work, with Start search off", () => {
     const base = snapshot();
     const setup = {
       ...base,
       account: { ...base.account, panel: "setup" as const },
       friendsLoaded: false,
     };
-    const stepsShown = () =>
-      !block().querySelector(".steps")?.classList.contains("hidden");
     shell.push(setup);
-    // Until stage 8 the block names no lobby, and nothing waits for anything: no steps
-    // (the design session's review of stage 6).
     expect(drawn()).toMatchObject({
       shown: true,
-      cap: "Account",
+      cap: "Lobby",
       title: "Steam token needed",
-      sentence: "Joins work once the friends list has loaded.",
+      sentence: "The lobby and joins work once the friends list has loaded.",
       cancel: null,
+      steps: ["Waiting", "Connecting", "On the server"],
+      classes: ["step", "step", "step"],
+      current: -1,
     });
-    expect(stepsShown(), "no steps").toBe(false);
-    expect(block().textContent).not.toMatch(/lobby/i);
-    // The design's "Start search", off, comes with the lobby (design/plan.md, stage 8).
+    const start = block().querySelector<HTMLButtonElement>(
+      "button[data-action=lobbyStart]"
+    );
+    expect([start?.textContent, start?.disabled]).toEqual([
+      "Start search",
+      true,
+    ]);
     expect(
-      block().querySelectorAll("button[data-action]:not(.hidden)")
-    ).toHaveLength(0);
+      document.getElementById("lobby-maps")?.classList.contains("hidden"),
+      "no chips while no map is known"
+    ).toBe(true);
     document.querySelector<HTMLElement>("#language-btn")?.click();
     expect(drawn()).toMatchObject({
-      cap: "Аккаунт",
+      cap: "Лобби",
       title: "Нужен токен Steam",
-      sentence: "Подключение доступно после загрузки списка друзей.",
+      sentence: "Лобби и подключение доступны после загрузки списка друзей.",
     });
-    expect(stepsShown(), "no steps in Russian either").toBe(false);
-    expect(block().textContent).not.toMatch(/лобби/i);
     document.querySelector<HTMLElement>("#language-btn")?.click();
     // A join or the CS2 launch takes the block first, its steps with it.
     shell.push({ ...setup, joins: [friendJoin("waiting")], friends: [KOLYA] });
     expect(drawn().cap).toBe("Joining");
-    expect(stepsShown(), "a join's steps").toBe(true);
-    expect(drawn().steps).toEqual(["Waiting", "Connecting", "On the server"]);
-    // Editing a working account is no setup: the block has nothing to say.
+    expect(start?.classList.contains("hidden"), "the lobby's button goes").toBe(
+      true
+    );
+    // Editing a working account is no setup: the lobby as it is set up.
     shell.push({
       ...base,
       account: { ...base.account, panel: "editing" },
     });
-    expect(drawn().shown).toBe(false);
+    expect(drawn()).toMatchObject({ shown: true, cap: "Lobby" });
   });
 
   // spec: 03 §11, 03 §7, 03 §4.3
@@ -444,37 +446,6 @@ describe("the state block", () => {
     );
     expect(drawn().sentence, "the user's own server").toBe(
       "On the server: Mirage, 5 : 3."
-    );
-    // Before it lands, the user's own server is where the user was: a pinned map's
-    // finished match, from which the keeper's join starts.
-    shell.push(
-      snapshot({
-        maps: {
-          ...base,
-          pinned: { label: "Dust II / Mirage", here: true, join: "connecting" },
-          maps: [
-            map({
-              map: "de_dust2",
-              label: "Dust II",
-              pinned: true,
-              here: true,
-              rows: [server({ here: true, over: true, score: [8, 4] })],
-            }),
-          ],
-        },
-        joins: [
-          {
-            id: "maps-pinned",
-            kind: "pinned",
-            target: null,
-            name: "Dust II / Mirage",
-            status: "connecting",
-          },
-        ],
-      })
-    );
-    expect(drawn().sentence, "not the server left behind").toBe(
-      "Connecting to the server: Dust II / Mirage."
     );
     shell.push(
       snapshot({

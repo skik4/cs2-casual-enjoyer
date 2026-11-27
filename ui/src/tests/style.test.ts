@@ -184,7 +184,6 @@ describe("the window's style", () => {
       ".maps-section-head",
       ".map-row",
       ".server-row",
-      ".pinned-row",
       ".map-sources",
       ".source-row",
       ".pool-ask",
@@ -205,22 +204,30 @@ describe("the window's style", () => {
   });
 
   // spec: 07 V2
-  it("rounds controls by 2 and the lifted cards by 4, and nothing else", () => {
+  it("rounds controls by 2, the lifted cards by 4 and the lobby's chips by 14, and nothing else", () => {
     const page = tokens();
     expect(page.get("--radius-control")).toBe("2px");
     expect(page.get("--radius-card")).toBe("4px");
+    expect(page.get("--radius-chip")).toBe("14px");
     for (const rule of rules()) {
       const radius = rule.declarations.get("border-radius");
       if (radius === undefined) continue;
       const where = `${rule.selectors.join(", ")} in ${rule.sheet}`;
       // 50% draws a circle: a dot, a spinner, a step's number.
       expect(
-        ["var(--radius-control)", "var(--radius-card)", "50%"],
+        [
+          "var(--radius-control)",
+          "var(--radius-card)",
+          "var(--radius-chip)",
+          "50%",
+        ],
         where
       ).toContain(radius);
       // The tutorial's card alone is lifted: the launch overlay's card went with stage 3.
       if (radius === "var(--radius-card)")
         expect(rule.selectors.join(", "), where).toBe(".tutorial-modal");
+      if (radius === "var(--radius-chip)")
+        expect(rule.selectors.join(", "), where).toBe(".chip");
     }
   });
 
@@ -632,31 +639,40 @@ describe("the Servers tab", () => {
     expect(rule(".pool-ask-label").get("font-size")).toBe("13.5px");
   });
 
-  // spec: 04 §12.1, 07 V1, 07 V12
-  it("draws the pin as a mask over a token colour, never through a filter chain", () => {
-    const filtered = rules().filter(
-      (each) =>
-        each.selectors.some((selector) => selector.includes("keep")) &&
-        each.declarations.has("filter")
-    );
-    expect(filtered.flatMap((each) => each.selectors)).toEqual([]);
-    const icon = rule(".keep-icon");
+  // spec: 09 LB-1, 09 LB-16, 07 V1, 07 V12
+  it("draws the in-lobby square and the chips with masks over token colours", () => {
+    const icon = rule(".lobby-icon");
     expect([icon.get("width"), icon.get("height")]).toEqual(["16px", "16px"]);
     expect(icon.get("background")).toBe("currentColor");
-    expect(icon.get("mask")).toContain(`url("/assets/icons-svg/keep.svg")`);
-    const active = rule(".keep-btn.active");
-    expect(active.get("background")).toBe("var(--in-lobby)");
-    expect(active.get("color")).toBe("var(--online)");
-    expect(rule(".pinned-sign").get("mask-image")).toBe(
-      `url("/assets/icons-svg/keep.svg")`
+    expect(icon.get("mask")).toContain(
+      `url("/assets/icons-svg/user-plus.svg")`
     );
-    const svg = read("ui/public/assets/icons-svg/keep.svg");
-    for (const attribute of [
-      `viewBox="0 0 24 24"`,
-      `fill="none"`,
-      `stroke-width="1.6"`,
-    ])
-      expect(svg, attribute).toContain(attribute);
+    expect(rule(".lobby-btn.on .lobby-icon").get("mask-image")).toBe(
+      `url("/assets/icons-svg/user-check.svg")`
+    );
+    const on = rule(".lobby-btn.on");
+    expect(on.get("background")).toBe("var(--in-lobby)");
+    expect(on.get("color")).toBe("var(--online)");
+    const chip = rule(".chip");
+    expect(chip.get("height")).toBe("28px");
+    expect(chip.get("padding")).toBe("0 12px");
+    expect(chip.get("border-radius")).toBe("var(--radius-chip)");
+    expect(chip.get("font-size")).toBe("13px");
+    expect(chip.get("box-shadow")).toBe("inset 0 0 0 1px var(--hair)");
+    expect(rule(".chip.on").get("box-shadow")).toBe(
+      "inset 0 0 0 1px var(--chip-on)"
+    );
+    expect(rule(".lobby-chips").get("gap")).toBe("6px");
+    expect(rule(".lobby-maps").get("grid-template-columns")).toBe("120px 1fr");
+    for (const name of ["user-plus", "user-check", "users"]) {
+      const svg = read(`ui/public/assets/icons-svg/${name}.svg`);
+      for (const attribute of [
+        `viewBox="0 0 24 24"`,
+        `fill="none"`,
+        `stroke-width="1.6"`,
+      ])
+        expect(svg, `${name}: ${attribute}`).toContain(attribute);
+    }
   });
 });
 

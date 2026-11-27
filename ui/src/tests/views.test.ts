@@ -216,6 +216,7 @@ describe("the Servers tab", () => {
       primePlayers: 0,
       check: null,
       friends: [],
+      lobbyServer: false,
       join: null,
     };
     expect(serverTitle(server)).toBe("Round 5 · 3 : 1");

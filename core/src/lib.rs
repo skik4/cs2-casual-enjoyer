@@ -15,6 +15,7 @@ pub mod join;
 pub mod keyvalues;
 pub mod launch;
 pub mod links;
+pub mod lobby;
 pub mod location;
 pub mod map_store;
 pub mod maps;

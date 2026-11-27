@@ -198,6 +198,12 @@ impl MapSource for TestMaps {
             .get(join)
             .map_or_else(|| self.maps.clone(), |(_, maps, _)| maps.clone())
     }
+    fn server(&self, join: &JoinId) -> Option<GameServerId> {
+        match join {
+            JoinId::Server(server) => Some(*server),
+            _ => None,
+        }
+    }
     fn label(&self, join: &JoinId) -> Option<String> {
         self.by_join
             .get(join)
