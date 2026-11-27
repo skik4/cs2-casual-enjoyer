@@ -62,7 +62,7 @@
 
 .personaname {
   font-size: 14.5px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
@@ -91,7 +91,7 @@
 
 .game-map {
   color: var(--text);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-normal);
 }
 
 .join-section {

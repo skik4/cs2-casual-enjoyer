@@ -47,8 +47,8 @@
 
 .tutorial-title {
   margin: 0;
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
+  font-size: 17px;
+  font-weight: var(--font-weight-medium);
   color: var(--text);
   margin-bottom: var(--space-sm);
   letter-spacing: 0.3px;
@@ -83,7 +83,9 @@
 
 .tutorial-content {
   padding: var(--space-lg);
-  text-align: center;
+  text-align: left;
+  font-size: 13.5px;
+  color: var(--text-2);
 }
 
 .tutorial-controls {

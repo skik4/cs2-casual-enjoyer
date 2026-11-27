@@ -39,7 +39,7 @@
 
 .account-name {
   font-size: 14px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
@@ -174,7 +174,7 @@
 .step-title {
   padding-top: 3px;
   font-size: 14.5px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text);
 }
 

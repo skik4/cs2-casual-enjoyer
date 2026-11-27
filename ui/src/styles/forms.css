@@ -100,8 +100,13 @@ input[type="password"]::placeholder {
 }
 
 /* Friend filter, next to the tabs */
+/* The drawn magnifier, 13 square in the placeholders' grey (the file draws it in
+   --text-3, #67707b): a field holds no element of its own to mask */
 #friend-filter-input {
   width: 210px;
   max-width: 100%;
   text-align: left;
+  padding: 0 10px 0 31px;
+  background: url("/assets/icons-svg/search.svg") 10px center / 13px 13px
+    no-repeat;
 }
