@@ -1,6 +1,6 @@
 # Plan of the 1.0 work
 
-Approved by the owner on 2026-11-07. Each step ends with its tests passing and the tree's one check (`npm run check`) clean. Commits go to the local branch `v1` as the work goes, each after a clean check; pushes, installer builds and releases wait for the owner's word (`CLAUDE.md`).
+Approved by the owner on 2026-11-07. Each step ends with its tests passing and the tree's one check (`npm run check`) clean. Commits go to the local branch `master` (named `v1` until 2026-11-28) as the work goes, each after a clean check; pushes, installer builds and releases wait for the owner's word (`CLAUDE.md`).
 
 ## Across all steps
 
@@ -87,7 +87,7 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
    - A per-user NSIS installer with the decided name, identifier and folders; shortcuts; uninstalling keeps the data.
    - Release files: the installer, a `latest.yml` for 0.9's updater, Tauri's manifest and signature.
    - Checks: the installer builds, the manifests match the files, nothing unexpected is packed.
-   - Before the release: the in-game checks with the owner and the whole path from 0.9.7. Then, at the owner's word, `v1` becomes `master`.
+   - Before the release: the in-game checks with the owner and the whole path from 0.9.7. `v1` already became `master` on 2026-11-28 ([README](README.md)).
    - Decided by the owner on 2026-11-08:
      - Tauri's own installer pages, with the desktop shortcut chosen on the finish page and the Start menu shortcut always made (07 P1);
      - the uninstaller's "Delete app data" also deletes the app's data folder (07 P5).

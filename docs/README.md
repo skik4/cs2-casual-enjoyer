@@ -51,6 +51,7 @@ The 0.x code stays the reference. The `path:line` references point at commit `4f
 ## Decided by the owner, later on 2026-11-07
 
 - **Repository**: a fresh clone and a new branch `v1` with no history. `v1` becomes `master` at the 1.0 release, on the owner's word only, after checking `legacy/electron` and the tags on GitHub. Until then the repository's page keeps showing the working 0.9.7: the 0.9 updater reads releases, not branches, so replacing `master` early would gain nothing.
+  - **Changed by the owner on 2026-11-27:** `v1` became `master` before the release, on 2026-11-28. Tools that start from the default branch, such as a subagent's own worktree, then start from 1.0, and 1.0 has a copy on GitHub. Checked first: `legacy/electron` and `master` were both at `ce01fc7`, the 16 tags were on GitHub, and neither 0.9.7 nor 1.0 reads files from `master`. The 0.9 updater reads releases, so installed copies see no change. The repository's page shows 1.0's README, which points to the releases for 0.9.7.
 - **Name, identifier and folders**:
   - the product name is "Casual Enjoyer" wherever the user sees it, and the repository keeps its name: whether the 0.9 updater follows GitHub's redirect after a rename is not checked;
   - the app identifier is `io.github.skik4.cs2casualenjoyer`. It never changes after release, since Tauri names its data and WebView2 folders after it;
@@ -71,7 +72,7 @@ The 0.x code stays the reference. The `path:line` references point at commit `4f
    - Already there before: WebView2 157, Node.js 24 with npm 11, Git, winget 1.29.
    - The Tauri CLI comes as a dev dependency of the project; nothing global is needed.
    - A shell opened before the install does not see the new PATH yet; open a new one, or call `%USERPROFILE%\.cargo\bin\cargo.exe` directly.
-3. **Working tree**: a fresh clone of `skik4/cs2-casual-enjoyer` in `D:\Repository\my_projects\GitHub\cs2-casual-enjoyer`, on the branch `v1` with no history. This folder came in as `docs/`, and `working-rules.md` as `CLAUDE.md`.
+3. **Working tree**: a fresh clone of `skik4/cs2-casual-enjoyer` in `D:\Repository\my_projects\GitHub\cs2-casual-enjoyer`, on the branch `v1` with no history, renamed `master` on 2026-11-28. This folder came in as `docs/`, and `working-rules.md` as `CLAUDE.md`.
 
 The work goes on by [plan.md](plan.md): the scaffold in the layout of [architecture.md](architecture.md), then the parts in the order below, each with its tests. The anonymised fixtures (see [test-plan.md](test-plan.md)) come with the parts that replay them.
 

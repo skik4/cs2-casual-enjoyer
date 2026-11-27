@@ -81,5 +81,4 @@ On the owner's word only: a release is public at once, and installed copies of 0
 
 ## 5. After 1.0.0
 
-- `v1` becomes `master` on the owner's separate command, after checking that the branch `legacy/electron` and the tags are on GitHub ([README](README.md)).
-- Before that, the repository's page still shows 0.9.7. 0.9's updater reads releases, not branches, so this delays no update.
+- `v1` became `master` early, on 2026-11-28, after checking that the branch `legacy/electron` and the tags are on GitHub ([README](README.md)). 0.9's updater reads releases, not branches, so the switch moved no installed copy.

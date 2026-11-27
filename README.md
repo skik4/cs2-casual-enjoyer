@@ -1,6 +1,6 @@
 # CS2 Casual Enjoyer 1.0, in progress
 
-The rewrite of CS2 Casual Enjoyer on Tauri 2: a Rust core and a page in TypeScript. The released app is 0.9.7, kept in the branch `legacy/electron` and the tags `v0.3.0` to `v0.9.7`.
+The rewrite of CS2 Casual Enjoyer on Tauri 2: a Rust core and a page in TypeScript. The released app is 0.9.7, kept in the branch `legacy/electron` and the tags `v0.3.0` to `v0.9.7`. Download it from [the releases](https://github.com/skik4/cs2-casual-enjoyer/releases).
 
 - What the app does, and must keep doing: [docs/README.md](docs/README.md).
 - How work is done here: [CLAUDE.md](CLAUDE.md).

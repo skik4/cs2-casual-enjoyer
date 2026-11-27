@@ -99,7 +99,7 @@ The owner's decisions that shaped the app. Areas documents hold the details.
   - Fewer requests while nobody can use them.
   - For 1.0: the coplay candidates (Steam's "recently played with" list) become a pool source, and the PR #16 UI checklist becomes tests.
   - 1.0 is a rewrite from a specification, on Tauri 2, in the same repository rebuilt from scratch with a fresh history. 0.x is kept in the branch `legacy/electron`, its tags and a local backup. The Python versions of 2024 are not kept.
-  - The fresh history grows on the branch `v1`, which becomes `master` at the 1.0 release. 1.0 is "Casual Enjoyer", app identifier `io.github.skik4.cs2casualenjoyer`, installed per user apart from 0.9, with its data in 0.9's folder. 1.0 removes 0.9 by itself, keeping the data. See the [README](../README.md).
+  - The fresh history grew on the branch `v1`, which became `master` on 2026-11-28, before the release. 1.0 is "Casual Enjoyer", app identifier `io.github.skik4.cs2casualenjoyer`, installed per user apart from 0.9, with its data in 0.9's folder. 1.0 removes 0.9 by itself, keeping the data. See the [README](../README.md).
   - Found in game the same evening, with 0.9.7: a map was pinned, the owner closed CS2, and the app's connect started CS2 again. See [03](03-joining.md), 4.6.
   - Later that night, the open choices of the specification, each as recommended to the owner:
     - a token renewed for the same account keeps the running joins and the tokens they sent; only another account starts over ([03](03-joining.md), 9);
