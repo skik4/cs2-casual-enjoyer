@@ -130,7 +130,7 @@ describe("the lists", () => {
   });
 });
 
-describe("the Maps tab", () => {
+describe("the Servers tab", () => {
   const maps = snapshot().maps;
 
   // spec: 04 §10.2
@@ -139,14 +139,14 @@ describe("the Maps tab", () => {
     expect(statusText({ ...maps, refreshing: true })).toBe("searching…");
     const at = new Date(2026, 10, 7, 21, 5, 3).getTime();
     expect(statusText({ ...maps, lastRoundAt: at, polled: 1234 })).toBe(
-      "updated 21:05:03 · searching 1,234 players"
+      "updated 21:05:03 · players searched: 1,234"
     );
   });
 
   // spec: 04 §10.2
   it("explains an empty list by the first reason that applies", () => {
     expect(emptyText({ ...maps, hasCredential: false })).toMatch(
-      /^Enter your Steam/
+      /^A Steam Web API token or key and SteamID64 are needed first/
     );
     expect(emptyText({ ...maps, hiddenByPrimeOnly: true })).toMatch(
       /Prime only/
@@ -165,6 +165,7 @@ describe("the Maps tab", () => {
       here: false,
       primePlayers: 0,
       check: null,
+      friends: [],
       join: null,
     };
     expect(serverTitle(server)).toBe("Round 5 · 3 : 1");

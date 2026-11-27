@@ -102,7 +102,7 @@ describe("the page", () => {
     expect(shell.sent.at(-1)).toEqual({ type: "setLanguage", language: "ru" });
     expect(
       document.querySelector(".view-tab[data-view=maps] span")?.textContent
-    ).toBe("Карты");
+    ).toBe("Серверы");
     expect(document.querySelector("#friends .game-text")?.textContent).toBe(
       "Не в CS2"
     );
@@ -129,22 +129,49 @@ describe("the page", () => {
         ?.classList.contains("hidden")
     ).toBe(true);
     expect(
-      document.getElementById("map-finder-status")?.classList.contains("hidden")
+      document.getElementById("maps-prime-only")?.classList.contains("hidden")
+    ).toBe(false);
+    app.showView("friends");
+    expect(
+      document.getElementById("maps-prime-only")?.classList.contains("hidden")
+    ).toBe(true);
+    expect(
+      document
+        .getElementById("friend-filter-input")
+        ?.classList.contains("hidden")
     ).toBe(false);
   });
 
   // spec: 07 L4, 02 §15
-  it("has two tabs, Friends and Maps, and no fake friends anywhere", () => {
+  it("has two tabs, Friends and Servers, and no fake friends anywhere", () => {
     const tabs = [...document.querySelectorAll<HTMLElement>(".view-tab")].map(
-      (tab) => tab.dataset.view
+      (tab) => [tab.dataset.view, tab.querySelector("span")?.textContent]
     );
-    expect(tabs).toEqual(["friends", "maps"]);
+    // The Servers tab keeps the core's name for its view, "maps" (04 §6.1).
+    expect(tabs).toEqual([
+      ["friends", "Friends"],
+      ["maps", "Servers"],
+    ]);
     expect(document.querySelectorAll(".app-view")).toHaveLength(2);
     shell.push(snapshot({ friends: [friend()] }));
     expect(
       document.querySelectorAll("#friends .friend button[data-action]")
     ).toHaveLength(1);
     expect(document.body.innerHTML).not.toMatch(/fake/i);
+  });
+
+  // spec: 02 FL-6
+  it("with no friend in casual, points to the Servers tab by its new name", () => {
+    shell.push(snapshot({ friends: [] }));
+    const empty = document.getElementById("friends-empty");
+    expect(empty?.classList.contains("hidden")).toBe(false);
+    expect(empty?.textContent).toBe(
+      "None of your friends is in casual right now. Try the Servers tab."
+    );
+    click("#language-btn");
+    expect(empty?.textContent).toBe(
+      "Никого из друзей сейчас нет в casual. Серверы casual — на вкладке «Серверы»."
+    );
   });
 
   // spec: 02 AP-4
@@ -173,6 +200,7 @@ describe("the page", () => {
       here: false,
       primePlayers: 1,
       check: null,
+      friends: [],
       join: null,
     };
     shell.push(

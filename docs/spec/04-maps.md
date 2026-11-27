@@ -635,6 +635,7 @@ Tests: `map-finder.test.js:1023` "a player once seen with a sign of Prime keeps 
   - With "Prime only" on there is no tag, since every listed server has one.
   - It is a tag rather than more words, so that its number does not run into the free-slot count beside it (owner's screenshot, 2026-11-05).
 - The pool's clear can keep the players with a sign of Prime (10.3).
+- **1.0, variant 1 (design/components.md, "Map and server rows"):** the tag is 18 high, 11 bold in gold, with a 1 px gold outline 6 around the word; "Prime?" has the outline dashed, in the same gold. The map row's tag reads "Prime N", as the render 08 draws it. _Test_: `ui/src/tests/style.test.ts` "draws the Prime tag 18 high, 11 bold in gold, outlined in gold 6 around the word, and Prime? with the outline broken"; `ui/src/tests/servers.test.ts` "draws the servers under their map: …".
 
 Tests: `map-finder.test.js:1013` "buildServers counts the players with a sign of Prime", `:1034` "with Prime only off every server is listed, and maps count those with Prime", `map-finder-view.test.js:362` "a server where someone shows a sign of Prime is marked, and its map counts them".
 
@@ -652,6 +653,7 @@ Rules:
 - A running map or pinned join reads the switch again in every iteration, and judges each server by that iteration's fresh presence. A Prime candidate who moved on takes the server's mark along (`src/game/join-manager.js:259-276`).
 - It is saved in the settings as `maps_prime_only: true`, and removed when off. It is restored at start (`src/ui/map-finder-view.js:270-280`, `src/core/app.js:302`). A failed save is logged, and the switch stays as clicked.
 - When it hides every known server, the empty list says "No server with a visible Prime player right now. The others are hidden by "Prime only". Still searching."
+- **1.0, variant 1 (design/components.md, "Check box"):** the switch is the Servers tab's tool, beside the tabs ([07](07-ui-shell-security-and-updates.md) L6): a check box 16 square, radius 2, outlined in the edge colour while off, filled blue with a drawn white check while on, 8 from its label "Prime only" ("Только Prime") in the secondary grey. It is a button announced as a check box, checked as the core's snapshot says; a click asks the core to turn it over. _Test_: `ui/src/tests/servers.test.ts` "has Prime only as a check box, checked as the core says, which a click asks the core to turn over"; `ui/src/tests/style.test.ts` "draws Prime only as the design's check box: …".
 
 Why:
 
@@ -826,6 +828,19 @@ Save and Delete (`src/ui/map-finder-view.js:285-329`):
 - Deleting keeps everything found: the key is only needed to read the lists again, so it can be used once and deleted.
 - A failed settings write is logged, and the field keeps its value.
 
+**1.0, variant 1 (design/components.md, "Sources and key"):** the key line becomes the "Steam Web API key" section of the Servers tab (10.1), and its links become long buttons.
+
+- A row says what there is, with its sentence under it:
+  - "Key saved" ("Ключ сохранён"), "Friends lists are read only with Read lists." ("Списки друзей читаются только по кнопке «Прочитать»."), and Change ("Изменить");
+  - "No key saved" ("Ключ не задан"), with the hint for no key, or for no key with friends of friends kept; no button;
+  - "The main API key is used" ("Используется основной ключ API"), "The main API key reads the friends lists."; no button and no field.
+- Under it, the field row: the password field across the row, 32 high and outlined as every field is, then Save ("Сохранить") in Join's look and Delete ("Удалить") in grey.
+  - It shows with no key saved, on Change (which then closes it again), and after a read of friends of friends failed, with "No friends list could be read with this key. The key may be wrong." ("…Возможно, ключ неверен.").
+  - Delete is off, not hidden, with no key saved.
+  - A saved or deleted key closes it.
+- A value that is not a key marks the field invalid and the row's sentence says so, until the field is typed in again.
+- _Test_: `ui/src/tests/servers.test.ts` "shows a saved key as a row with Change, and on Change the field with Save and Delete", "opens the field at once with no key, after a failed read, and never with the main key".
+
 ### 9.4 Failures
 
 - A private list answers HTTP 401 to a key. It is read as an empty list (`src/steam/steam-api-client.js:635-649`). A failed request, a 429 or a 5xx is read the same way.
@@ -860,6 +875,20 @@ Look: Steam's compact, friends-list-like style (**Decision (owner, 2026-11-03)**
 - The triangles and the check box are drawn, not typed, and there is no emoji.
 - The owner kept this UI on 2026-11-03 after seeing dot and larger-size variants.
 
+**1.0, variant 1 (design/components.md, "Tabs", "Map and server rows", "Sources and key"; design/screens/08-servers.png, 09-sources.png):**
+
+- The tab is "Servers" ("Серверы"), in the Maps tab's place, with the same count ([07](07-ui-shell-security-and-updates.md) L4, L5). The core still calls its view `maps` (6.1).
+- The tab's tool beside the tabs is the "Prime only" check box (8.4; 07 L6). The status line leaves the tab bar.
+- The tab's content, top to bottom, on the window's ground with no box or line:
+  - the status line (10.2);
+  - the pinned row while maps are pinned (12.2), until the lobby replaces it (design/plan.md, stage 8);
+  - the map rows, each opening into its server rows (10.4, 10.5), or the empty text (10.2);
+  - "Player sources" ("Источники игроков"), a head 15 regular, over one row per source (10.3);
+  - "Steam Web API key" ("Ключ Steam Web API"), a head of the same look, over the key's rows (9.3).
+- The heads are 26 below the list and 22 apart, their rows 6 under them.
+- A map row's sign is a drawn chevron in place of the triangle (10.4). The links of the sources and the key are long buttons.
+- _Test_: `ui/src/tests/servers.test.ts` "is named Servers, counts its maps, and has Prime only beside the tabs and the status line over its rows"; `ui/src/tests/page.test.ts` "tells the core which tab is open, and shows each tab's tool with it alone".
+
 ### 10.2 Status line and empty list
 
 Status line (`src/ui/map-finder-view.js:810-828`):
@@ -875,6 +904,18 @@ Empty list, the first that applies (`src/ui/map-finder-view.js:789-804`):
 2. "Prime only" hides every known server: the message of 8.4;
 3. a round runs or none has finished yet: "Looking for players on official servers…";
 4. otherwise: "Nobody found on official casual servers right now. The search keeps going."
+
+**1.0, variant 1 (design/texts.md, "Tabs and lists"):**
+
+- The status line sits on top of the tab's content, 12 above the rows, 13.5 in the secondary grey: "updated HH:MM:SS · players searched: N" ("обновлено в HH:MM:SS · игроков в поиске: N").
+  - N has the thousands set apart as the language writes them, as the source counts do: "1 214", "1,214". This closes the second point of smell 24.
+  - "searching…" ("поиск…") while the first round runs, and nothing, taking no room, before any. A narrow window still cuts the line with an ellipsis.
+- The empty texts stay, the first that applies. The Russian is impersonal (design/texts.md, rules), and so is the English of the first:
+  1. "A Steam Web API token or key and SteamID64 are needed first." ("Сначала нужен токен или ключ Steam Web API и SteamID64.");
+  2. the message of 8.4, whose Russian names the check box: "…скрыты галочкой «Только Prime»…";
+  3. "Looking for players on official servers…" ("Поиск игроков на официальных серверах…");
+  4. "Nobody found on official casual servers right now. The search keeps going." ("На официальных серверах casual сейчас никого не найдено. Поиск продолжается.").
+- _Test_: `ui/src/tests/servers.test.ts` "says when it last looked and how many players it searches, in both languages", "keeps the empty texts, the first that applies, in both languages"; `ui/src/tests/views.test.ts` "says when it last looked and how many it asked about".
 
 ### 10.3 Sources block
 
@@ -909,6 +950,19 @@ Why:
 - The clears of friends lists take a second click, as a fake friend's remove button does (`CLEAR_CONFIRM_MS` = 3 s).
 - The pool's clear asks whom to forget.
 
+**1.0, variant 1 (design/components.md, "Sources and key"):** the block is the "Player sources" section (10.1), and its actions are long grey buttons.
+
+- Each source is a row:
+  - the name ("Пул", "Друзья игроков пула", "Друзья друзей");
+  - a second line: what the source is, in place of 0.9.7's tooltip; "reading: D of T" ("чтение: D из T") with the drawn spinner, in Steam's blue, while a read runs; "read DD.MM" ("прочитано DD.MM") after a read of friends of friends; "no list could be read" after one that failed;
+  - the count, right-aligned in 80, 15 regular with tabular figures;
+  - its buttons. The pool has Clear ("Очистить"). Each friends list has Read lists ("Прочитать") and Clear, in two columns at the right edge, so the counts and the Clear buttons line up from row to row.
+- Read lists is off, not hidden, while its read runs; it stays off without a key or with no list to read, its tooltip saying why.
+- The pool's clear asks in place, in a row of its own under the pool: "Remove from the pool:" ("Удалить из пула:"), then Everyone ("Всех"), "Without Prime: N" ("Без Prime: N"), off when N is 0, and Cancel ("Отмена"). A choice clears at once and the row goes; the question does not expire.
+- The friends-list clears keep their two clicks: the first turns Clear into "Confirm" ("Подтвердить") for 3 s.
+- The design draws one button per source row and keeps the friends-list clears (design/spec-changes.md, "04 Maps"); both fit as the two columns above. Not yet reviewed by the design session.
+- _Test_: `ui/src/tests/servers.test.ts` "lists each source with what it is, its count, and its buttons, in both languages", "shows a read under way in its row with the spinner, Read lists off meanwhile, and a failed read", "asks before clearing the pool, in a row of its own: Everyone, Without Prime: N, Cancel", "clears a friends list on a second click within 3 s, and forgets the first click after".
+
 Tests: `map-finder-view.test.js:219` "each source shows how many players it holds", `:241` "the pool's clear asks whom to forget: everyone, or those without a sign of Prime", `:270` "the other clears ask on the first click and clear on the second", `:289` "a clear forgets its first click after a few seconds", `:311` "clears are off with nothing to clear", `:319` "lists are read only on a click, and only with a key"; `map-finder.test.js:883`, `:906` "clearing the pool can keep the players seen with a sign of Prime", `:919`.
 
 ### 10.4 Map rows
@@ -938,6 +992,13 @@ Behaviour:
   - The second line is "N servers" and the Prime tag. The words "{count} with a free slot", "free slot" and "no free slot" go, and so does the map row's count of free servers in the snapshot.
   - The row's name is in the secondary grey while its Join is off.
   - _Test_: `ui/src/tests/rows.test.ts` "have Join, Cancel while running, and Join off on the user's map and server and a finished match".
+- **1.0, variant 1, the row's parts (design/screens/08-servers.png):**
+  - a drawn chevron, 16 square in the secondary grey, right while the row is closed and down while open, from the design's icons, in place of the CSS triangle. It is the row's sign, so the name starts 30 in, level with the servers under it;
+  - the map's name, 14.5 medium;
+  - the second line: "N servers" ("12 серверов") and the Prime tag "Prime N", without 0.9.7's colon (8.3), then the reason after a middle dot;
+  - the pin, until the lobby replaces it (12.1; design/plan.md, stage 8): a square button with the drawn pin as a mask over a token colour, grey, and while pinned Steam's online blue on the lobby square's tint. 08-servers.png has no place for it, so it stays where 0.9.7 had it, before Join;
+  - Join.
+  - _Test_: `ui/src/tests/servers.test.ts` "draws a map row: the chevron, the name, its servers and Prime tag, and Join, off on the user's map"; `ui/src/tests/style.test.ts` "draws a map's chevron, right while closed and down while open, 16 square in the secondary grey, from the design's icons".
 - Map names: a fixed table of 13 maps (Dust II, Mirage, Inferno and the rest). Any other code is shown without its two-letter prefix, capitalised (`src/shared/map-labels.js:5-32`). Test: `map-labels.test.js:7` "mapLabel names known maps and tidies unknown ones".
 
 ### 10.5 Server rows
@@ -968,6 +1029,13 @@ The button: disabled on the user's server and when the match is over; "Wait for 
   - the user's own server, or the server's join showing that it landed: "current server" ("текущий сервер"), in Steam's online blue.
 - The words "free slot" and "no free slot" go, and so does the server's free slot in the snapshot. The row's title is in the secondary grey while its Join is off.
 - _Test_: `ui/src/tests/rows.test.ts` "have Join, Cancel while running, and Join off on the user's map and server and a finished match", "say it in Russian, the pinned row too".
+- The rows sit under their map, 30 in, level with the map's name. The title is 14.5 medium: "Round R · X : Y" ("Раунд R · X : Y"), "No score yet" ("Счёта пока нет") or "Final score X : Y" ("Итог X : Y").
+- The second line, its groups a middle dot apart:
+  - "new match" ("новый матч") under "No score yet", and the Prime tag (8.3), side by side;
+  - the friends in casual on the server, by name as the Friends tab orders them, joined by ", ". The core takes them from the friends list's own round ([02](02-account-and-friends.md) AR), the source of the Friends tab's rows, so a friend's server is decided once;
+  - the reason Join is off, as above.
+  - _Test_: `core/src/app/tests.rs` "a server row names the friends in casual on it"; `ui/src/tests/servers.test.ts` "draws the servers under their map: the round, no score yet as a new match, or the final score; the Prime tag, the friends, and why Join is off".
+- "сервер лобби" in the second line comes with the lobby (design/plan.md, stage 8).
 
 ### 10.6 Labels and buttons
 
@@ -1093,6 +1161,8 @@ History: "keep the map" was built on 2026-11-03 at the owner's request. The pins
 
 Test: `map-finder-view.test.js:131` "the pin keeps a map, and a second click lets it go".
 
+**1.0, variant 1, until the lobby replaces the pins (design/plan.md, stage 8):** the pin is a square button with the drawn pin, a mask over a token colour in place of 0.9.7's filter chain: grey, and while pinned Steam's online blue on the lobby square's tint, announced as pressed. The second tooltip is impersonal: "Pinned. A click unpins it" ("Карта закреплена. Нажатие снимает её"). _Test_: `ui/src/tests/servers.test.ts` "keeps the pins until the lobby: a drawn pin on each map row, and the pinned row with Unpin all as a button"; `ui/src/tests/style.test.ts` "draws the pin as a mask over a token colour, never through a filter chain".
+
 ### 12.2 The pinned row and its join
 
 The pinned row stands above the map rows while maps are pinned (`src/ui/map-finder-view.js:610-633`):
@@ -1103,7 +1173,7 @@ The pinned row stands above the map rows while maps are pinned (`src/ui/map-find
   - else "{count} with a free slot" when there is more than one;
   - else "free slot" or "no free slot".
 - The count adds up the free joinable servers of the pinned maps that are listed, with "Prime only" applied.
-- **1.0, variant 1, until the lobby replaces this row (design/plan.md, stage 8):** the label and the count go, and the row's button is a map row's (10.4, 10.6): Join, Cancel while the pinned-maps join runs, Join off with "current map" while the user plays a pinned map.
+- **1.0, variant 1, until the lobby replaces this row (design/plan.md, stage 8):** the label and the count go, and the row's button is a map row's (10.4, 10.6): Join, Cancel while the pinned-maps join runs, Join off with "current map" while the user plays a pinned map. The row has the drawn pin where a map row has its chevron, so its name lines up with theirs, and "Unpin all" ("Снять все") is a long grey button before Join. _Test_: `ui/src/tests/servers.test.ts` "keeps the pins until the lobby: …".
 
 The pinned-maps join (`src/game/map-keeper.js:101-113`):
 

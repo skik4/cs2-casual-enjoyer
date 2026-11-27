@@ -80,9 +80,9 @@ describe("the languages", () => {
 
   // spec: 07 I4
   it("switch at once, and a missing key reads as itself", () => {
-    expect(t("views.maps")).toBe("Maps");
+    expect(t("views.servers")).toBe("Servers");
     setLanguage("ru");
-    expect(t("views.maps")).toBe("Карты");
+    expect(t("views.servers")).toBe("Серверы");
     expect(t("no.such.key")).toBe("no.such.key");
   });
 

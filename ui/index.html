@@ -263,13 +263,15 @@
               <span data-i18n="views.friends">Friends</span>
               <span id="tab-count-friends" class="tab-count"></span>
             </button>
+            <!-- The Servers tab, 0.9's Maps tab (07 L4): the core still calls its view
+                 "maps" (04 §6.1) -->
             <button
               class="view-tab"
               data-view="maps"
               role="tab"
               aria-selected="false"
             >
-              <span data-i18n="views.maps">Maps</span>
+              <span data-i18n="views.servers">Servers</span>
               <span id="tab-count-maps" class="tab-count"></span>
             </button>
             <div class="view-tools">
@@ -281,11 +283,20 @@
                 data-i18n="index.friendFilterPlaceholder"
                 data-i18n-attr="placeholder"
               />
-              <span
-                id="map-finder-status"
-                class="view-tool map-finder-status hidden"
+              <!-- "Prime only" (04 §8.4): the Servers tab's tool, a drawn check box -->
+              <button
+                id="maps-prime-only"
+                class="view-tool check-box hidden"
                 data-tool-for="maps"
-              ></span>
+                type="button"
+                role="checkbox"
+                aria-checked="false"
+                data-i18n="mapFinder.primeOnlyTitle"
+                data-i18n-attr="title"
+              >
+                <span class="check-box-mark" aria-hidden="true"></span>
+                <span data-i18n="mapFinder.primeOnly">Prime only</span>
+              </button>
             </div>
           </div>
           <div id="friends-view" class="app-view">
@@ -296,49 +307,64 @@
               data-i18n="views.friendsEmpty"
             ></div>
           </div>
-          <div id="maps-view" class="app-view hidden">
-            <div class="maps-toolbar">
-              <button
-                id="maps-prime-only"
-                class="prime-only-btn"
-                aria-pressed="false"
-              ></button>
-            </div>
+          <!-- The Servers tab (04 §10.1): the status line, the map rows with their
+               servers or the empty text, then the player sources and the key -->
+          <div id="maps-view" class="app-view servers-view hidden">
+            <div id="map-finder-status" class="maps-status"></div>
             <div class="friend-list" id="maps-list"></div>
             <div id="maps-empty" class="view-empty hidden"></div>
-            <div class="fof-key" id="fof-key-section">
+            <section class="maps-section">
+              <h2 class="maps-section-head" data-i18n="mapFinder.sourcesTitle">
+                Player sources
+              </h2>
               <div id="map-sources" class="map-sources"></div>
-              <div class="fof-line">
-                <span id="fof-summary" class="fof-summary"></span>
-                <button id="fof-key-toggle" class="link-btn"></button>
-              </div>
-              <div id="fof-key-details" class="fof-key-details hidden">
-                <div class="fof-key-row" id="fof-key-row">
-                  <input
-                    id="fof-key-input"
-                    type="password"
-                    autocomplete="off"
-                    data-i18n="mapFinder.fofKeyPlaceholder"
-                    data-i18n-attr="placeholder"
-                  />
-                  <button
-                    id="fof-key-save"
-                    class="action-btn"
-                    data-i18n="mapFinder.fofKeySave"
-                  >
-                    Save
-                  </button>
-                  <button
-                    id="fof-key-delete"
-                    class="action-btn cancel-btn hidden"
-                    data-i18n="mapFinder.fofKeyDelete"
-                  >
-                    Delete key
-                  </button>
+            </section>
+            <section class="maps-section" id="fof-key-section">
+              <h2 class="maps-section-head" data-i18n="mapFinder.keyTitle">
+                Steam Web API key
+              </h2>
+              <div class="friend key-row">
+                <div class="friend-info">
+                  <span id="fof-summary" class="personaname"></span>
+                  <span id="fof-key-hint" class="game-line key-hint"></span>
                 </div>
-                <div id="fof-key-hint" class="map-finder-hint"></div>
+                <button
+                  id="fof-key-toggle"
+                  class="action-btn cancel-btn"
+                  type="button"
+                  aria-controls="fof-key-details"
+                  data-i18n="mapFinder.changeKey"
+                >
+                  Change
+                </button>
               </div>
-            </div>
+              <div id="fof-key-details" class="friend key-field-row hidden">
+                <input
+                  id="fof-key-input"
+                  type="password"
+                  autocomplete="off"
+                  spellcheck="false"
+                  data-i18n="mapFinder.fofKeyPlaceholder"
+                  data-i18n-attr="placeholder"
+                />
+                <button
+                  id="fof-key-save"
+                  class="action-btn"
+                  type="button"
+                  data-i18n="mapFinder.fofKeySave"
+                >
+                  Save
+                </button>
+                <button
+                  id="fof-key-delete"
+                  class="action-btn cancel-btn"
+                  type="button"
+                  data-i18n="mapFinder.fofKeyDelete"
+                >
+                  Delete
+                </button>
+              </div>
+            </section>
           </div>
         </div>
       </div>

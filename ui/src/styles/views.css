@@ -1,4 +1,4 @@
-/* View tabs and the map finder view */
+/* The view tabs and the Servers tab */
 
 /* The tabs: names 24 apart, no line under the strip; only the active tab
    is underlined. The tab's tool sits level with them at the right, and
@@ -53,7 +53,8 @@
   display: none;
 }
 
-/* The filter or search status next to the tabs */
+/* The tab's own tool at the right of the tabs: the nickname filter for
+   Friends, "Prime only" for Servers (07 L6) */
 .view-tools {
   margin-left: auto;
   min-width: 0;
@@ -61,27 +62,11 @@
   align-items: center;
 }
 
-/* A narrow window cuts the status short rather than pushing it past the
-   edge or squeezing the tabs */
-.map-finder-status {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 13px;
-  color: var(--text-2);
-  white-space: nowrap;
-}
-
-/* A slim row above the maps for what filters them */
-.maps-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  padding: 0 0 8px;
-}
-
-/* Prime only: a check box drawn the way Steam's dialogs draw theirs */
-.prime-only-btn {
-  position: relative;
+/* A check box drawn the way Steam's dialogs draw theirs
+   (design/components.md, "Check box"): 16 square, radius 2, 8 from its
+   label in the secondary grey; off, a 1 outline in the edge colour; on,
+   filled blue with a drawn white check. "Prime only" (04 §8.4) */
+.check-box {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -95,56 +80,78 @@
   cursor: pointer;
 }
 
-.prime-only-btn:hover,
-.prime-only-btn[aria-pressed="true"] {
+.check-box:hover {
   color: var(--text);
 }
 
-.prime-only-btn::before {
-  content: "";
-  flex-shrink: 0;
+.check-box-mark {
+  flex: none;
   box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 16px;
   height: 16px;
-  border: 1px solid var(--edge);
   border-radius: var(--radius-control);
+  box-shadow: inset 0 0 0 1px var(--edge);
 }
 
-.prime-only-btn[aria-pressed="true"]::before {
-  border-color: var(--blue);
+.check-box[aria-checked="true"] .check-box-mark {
   background: var(--blue);
+  box-shadow: none;
 }
 
-/* The tick inside the box */
-.prime-only-btn[aria-pressed="true"]::after {
+/* The check, 12 square: the drawn file as a mask over white */
+.check-box[aria-checked="true"] .check-box-mark::after {
   content: "";
-  position: absolute;
-  left: 6px;
-  top: 50%;
-  width: 4px;
-  height: 8px;
-  border: solid var(--white);
-  border-width: 0 2px 2px 0;
-  transform: translateY(-65%) rotate(45deg);
+  width: 12px;
+  height: 12px;
+  background: var(--white);
+  mask: url("/assets/icons-svg/check.svg") center / contain no-repeat;
 }
 
-/* A server where someone shows a sign of Prime */
+/* The Servers tab, top to bottom (04 §10.1): the status line, the map
+   rows or the empty text, then the player sources and the key */
+.servers-view {
+  display: flex;
+  flex-direction: column;
+}
+
+/* "updated at 00:13:47 · players searched: 1 214", 12 above the rows. A
+   narrow window cuts it short; with nothing to say it takes no room
+   (04 §10.2) */
+.maps-status {
+  margin-bottom: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+
+.maps-status:empty {
+  display: none;
+}
+
+/* The gold Prime tag (04 §8.3): 18 high, 11 bold, a 1 outline in gold, 6
+   in. "Prime?", where each player with a sign of Prime sits with a friend
+   who shows none, has the outline broken, so it reads as a doubt beside
+   the others, not as a different mark */
 .prime-tag {
   flex-shrink: 0;
-  padding: 0 5px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
   border: 1px solid var(--gold);
   border-radius: var(--radius-control);
   color: var(--gold);
   font-size: 11px;
-  font-weight: var(--font-weight-semibold);
-  line-height: 15px;
+  font-weight: var(--font-weight-bold);
   cursor: default;
 }
 
-/* The same tag where each player with a sign of Prime sits with a friend
-   who shows none: they may have joined that friend's match without Prime.
-   A broken border, so it reads as a doubt beside the others, not as a
-   different mark. */
 .prime-tag.doubt {
   border-style: dashed;
 }
@@ -155,7 +162,7 @@
   color: var(--text-2);
 }
 
-/* Map cards: a map row that expands into its servers */
+/* Map cards: a map row that opens into its servers */
 
 .map-card:not(:last-child) {
   margin-bottom: var(--row-gap);
@@ -166,52 +173,48 @@
   cursor: pointer;
 }
 
-/* A drawn triangle, pointing down once the map is open: the ▸ and ▾
-   glyphs are in neither Motiva Sans nor Arial */
-.map-expander {
+/* A row's sign before its name, so names start 30 in: a map's chevron,
+   right while closed and down while open, and the pinned row's pin. 16
+   square in the secondary grey: the drawn file as a mask */
+.row-sign {
+  flex: none;
   width: 16px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  height: 16px;
   color: var(--text-2);
+  background: currentColor;
+  mask-position: center;
+  mask-size: contain;
+  mask-repeat: no-repeat;
 }
 
-.map-expander::before {
-  content: "";
-  border-style: solid;
-  border-width: 4px 0 4px 6px;
-  border-color: transparent transparent transparent currentColor;
+.map-chevron {
+  mask-image: url("/assets/icons-svg/chevron-right.svg");
 }
 
-.map-card.expanded .map-expander::before {
-  transform: rotate(90deg);
+.map-card.expanded .map-chevron {
+  mask-image: url("/assets/icons-svg/chevron-down.svg");
 }
 
-/* The pinned maps, above the list, joined as one */
-.pinned-row {
-  margin-bottom: var(--row-gap);
+.pinned-sign {
+  mask-image: url("/assets/icons-svg/keep.svg");
 }
 
-.link-btn.unpin-all-btn {
-  flex-shrink: 0;
-  font-size: 12.5px;
-  color: var(--text-2);
-}
-
-/* Pin that adds a map to the pinned ones; lit while it is pinned */
-.keep-btn {
-  flex-shrink: 0;
+/* The pin on a map row, until the lobby replaces it (design/plan.md,
+   stage 8): a square button with the drawn pin, grey; while the map is
+   pinned, lit as the lobby's square is, Steam's online blue on its blue
+   tint (04 §12.1) */
+.keep-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: url("/assets/icons-svg/keep.svg") center / contain no-repeat;
 }
 
 .keep-btn.active,
 .keep-btn.active:hover:not(:disabled) {
   background: var(--in-lobby);
-}
-
-.keep-btn.active img {
-  filter: brightness(0) saturate(100%) invert(72%) sepia(39%) saturate(1013%)
-    hue-rotate(184deg) brightness(102%) contrast(101%);
+  color: var(--online);
 }
 
 /* A map's servers sit under it, 30 in, level with the map's name */
@@ -226,116 +229,98 @@
   margin-bottom: 0;
 }
 
-.server-row .personaname {
-  font-size: 14px;
-}
-
-/* Where the map finder's players come from, and the friends-of-friends key */
-
-.fof-key {
-  margin-top: var(--space-sm);
-}
-
-.fof-line {
+/* The player sources and the key, each under its head (15 regular): 26
+   below the list, 22 apart, the rows 6 under their head
+   (design/screens/09-sources.png) */
+.maps-section {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 0;
-  font-size: 13px;
-  color: var(--text-2);
+  flex-direction: column;
+  gap: 6px;
+  margin-top: var(--zone-gap);
 }
 
-.fof-summary {
-  flex: 1;
-  min-width: 0;
+.maps-section + .maps-section {
+  margin-top: 22px;
 }
 
-.fof-key-details {
-  padding: var(--space-sm) 0 0;
-}
-
-/* Where the map finder's players come from: one row per source, with what
-   can be done about it. Lists are read and cleared only on a click. */
-.map-sources {
-  margin-bottom: 6px;
-  font-size: 13px;
-  color: var(--text-2);
-}
-
-.source-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 34px;
-}
-
-.source-name {
-  flex-shrink: 0;
-  width: 175px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.maps-section-head {
+  margin: 0;
+  font-size: 15px;
+  font-weight: var(--font-weight-normal);
   color: var(--text);
 }
 
-.source-count {
-  flex-shrink: 0;
-  width: 64px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+/* One row per source: its name over what it is or its read, the count,
+   then its buttons. Lists are read and cleared only on a click */
+.map-sources {
+  display: flex;
+  flex-direction: column;
 }
 
-.source-state {
+/* The count, right-aligned in 80 with tabular figures */
+.source-count {
+  flex: none;
+  width: 80px;
+  text-align: right;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* Read lists, then Clear, in two columns at the right edge, so the counts
+   and the Clear buttons line up from row to row */
+.source-actions {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+  width: calc(var(--button-width) * 2 + 14px);
+}
+
+/* A read under way: the spinner and "reading: 12 of 40" in Steam's blue,
+   as the design draws it */
+.source-reading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--blue);
+}
+
+/* The pool's clear asks in a row of its own: the question, then
+   Everyone, Without Prime and Cancel at the right */
+.pool-ask-label {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.source-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-shrink: 0;
-}
-
-/* Quieter than the other links: these throw data away */
-.link-btn.clear-btn {
+  font-size: 13.5px;
   color: var(--text-2);
 }
 
-.link-btn.clear-btn:hover:not(:disabled) {
-  color: var(--red-text);
+/* The key: a row that says whether a key is saved, with its sentence and
+   Change; its sentence may run to two lines */
+.key-row {
+  height: auto;
+  min-height: var(--row-height);
 }
 
-.link-btn.clear-btn.armed {
-  color: var(--red-text);
-  font-weight: var(--font-weight-semibold);
+.game-line.key-hint {
+  display: block;
+  line-height: 1.4;
 }
 
-/* A link that cannot be followed, in the placeholders' grey; after the
-   clear links, so it wins over them */
-.link-btn:disabled,
-.link-btn.clear-btn:disabled {
-  color: var(--text-3);
-  text-decoration: none;
-  cursor: default;
-}
-
-.fof-key-row {
-  display: flex;
-  gap: var(--space-sm);
-}
-
-.fof-key-row input {
+/* The field across the row, then Save and Delete */
+.key-field-row input {
   flex: 1;
+  min-width: 0;
+  width: auto;
   text-align: left;
 }
 
-.map-finder-hint {
-  margin-top: var(--space-xs);
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--text-2);
+/* A link that cannot be followed, in the placeholders' grey */
+.link-btn:disabled {
+  color: var(--text-3);
+  text-decoration: none;
+  cursor: default;
 }

@@ -644,6 +644,62 @@ fn the_maps_tab_lists_maps_with_their_servers_and_their_facts() {
     assert_eq!(pinned.label.as_str(), "Mirage");
 }
 
+// spec: 04 §10.5
+#[test]
+fn a_server_row_names_the_friends_in_casual_on_it() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2, 3, 4]), log_closed());
+    let named = |name: &str, account: Option<SteamAccount>| {
+        account.map(|account| SteamAccount {
+            persona_name: name.to_owned(),
+            ..account
+        })
+    };
+    test.input(Input::Presence {
+        request: PresenceRequest::Friends,
+        answer: BTreeMap::from([
+            (id(2), named("Kolya", on_official("de_mirage", SERVER))),
+            (id(3), named("Misha", on_official("de_mirage", SERVER))),
+            (id(4), named("Sasha", out_of_cs2())),
+        ]),
+    });
+    let effects = test.input(Input::SetView(View::Maps));
+    let Some((request, _)) = asks(&effects)
+        .into_iter()
+        .find(|(request, _)| matches!(request, PresenceRequest::Maps(_)))
+    else {
+        panic!("a round");
+    };
+    test.input(Input::Presence {
+        request,
+        answer: BTreeMap::from([
+            (id(2), on_official("de_mirage", SERVER)),
+            (id(4), on_official("de_mirage", "90071992547409922")),
+        ]),
+    });
+    let maps = test.snapshot().maps;
+    let [row] = maps.maps.as_slice() else {
+        panic!("one map, not {:?}", maps.maps);
+    };
+    let friends: Vec<(&str, Vec<&str>)> = row
+        .rows
+        .iter()
+        .map(|server| {
+            (
+                server.server.as_str(),
+                server.friends.iter().map(String::as_str).collect(),
+            )
+        })
+        .collect();
+    assert!(
+        friends.contains(&(SERVER, vec!["Kolya", "Misha"])),
+        "{friends:?}"
+    );
+    assert!(
+        friends.contains(&("90071992547409922", vec![])),
+        "no friend there: {friends:?}"
+    );
+}
+
 /// The user in CS2's menu, as Steam shows them.
 fn user_in_menu() -> Option<SteamAccount> {
     Some(SteamAccount {

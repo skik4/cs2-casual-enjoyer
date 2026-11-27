@@ -111,6 +111,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
    4. The tabs, in this order: **Friends, Maps, Fake Friends**. Each tab has a count badge.
       - The active tab's tool sits at the right of the tabs: the nickname filter for Friends, the search status for Maps. Fake Friends has no tool.
       - **1.0:** two tabs, Friends and Maps. There is no Fake Friends tab ([02](02-account-and-friends.md), 15).
+      - **1.0, variant 1:** Friends and Servers, the Maps tab renamed in its place; the Servers tab's tool is the "Prime only" check box, and its search status moves into the tab, over its rows (L4, L6). The Account tab follows with stage 6 of design/plan.md.
    5. The view of the active tab. The CS2 launch overlay covers the page whenever it asks a question. **1.0, variant 1:** no overlay covers the page: the launch's phases are drawn in the state block ([05](05-cs2-gsi-and-local-steam.md) 10.4).
 3. The footer, fixed at the bottom and 36 px tall:
    - the GSI indicator at the left;
@@ -125,12 +126,12 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - 1000 px once the window is at least 1200 px wide;
   - 1200 px, with wider padding, at 1600 px.
   - **1.0, variant 1:** 720 px, centred, 14 px below the title bar; 900 px from a 1200 px window and 1080 px from 1600 px, 0.9's widths scaled to 720. Its parts are 26 px apart, separated by space only.
-- L4. The tab order is Friends, Maps, Fake Friends. **1.0:** Friends, Maps; the fake friends are gone (owner, 2026-11-08).
+- L4. The tab order is Friends, Maps, Fake Friends. **1.0:** Friends, Maps; the fake friends are gone (owner, 2026-11-08). **1.0, variant 1:** Friends, Servers ("Друзья", "Серверы"): the Maps tab is named Servers, in the same place (design/components.md, "Tabs"). The page and the core still call its view `maps` ([04](04-maps.md) 6.1). _Test_: `ui/src/tests/page.test.ts` "has two tabs, Friends and Servers, and no fake friends anywhere"; `ui/src/tests/servers.test.ts` "is named Servers, counts its maps, and has Prime only beside the tabs and the status line over its rows".
   - Friends is open at every start; the choice of tab is not stored.
   - Exactly one view is visible.
   - Switching notifies listeners with the new view and the previous one. The Maps view polls only while it is shown.
-- L5. A tab's count badge shows how many entries the tab holds, and nothing at zero.
-- L6. Each tab tool is visible only with its own tab. The Maps status is cut short with an ellipsis rather than pushing the tabs aside.
+- L5. A tab's count badge shows how many entries the tab holds, and nothing at zero. **1.0, variant 1:** the count follows the name in the third grey, the active tab's in the second; the Servers tab counts the maps listed, as the Maps tab did.
+- L6. Each tab tool is visible only with its own tab. The Maps status is cut short with an ellipsis rather than pushing the tabs aside. **1.0, variant 1:** the tools are the nickname filter for Friends and the "Prime only" check box for Servers ([04](04-maps.md) 8.4). The status leaves the tab bar for the Servers tab's first line, where a narrow window still cuts it with an ellipsis ([04](04-maps.md) 10.2). _Test_: `ui/src/tests/page.test.ts` "tells the core which tab is open, and shows each tab's tool with it alone".
 - L7. The tab strip is announced as a tab list, and each tab as a tab with its selected state. The join bar and the update notice are live status regions. **1.0, variant 1:** the state block takes the join bar's place as a polite live status region (_Test_: `ui/src/tests/state.test.ts` "is a live status region, hidden with no join, that keeps its elements and goes after the joined display").
 - L8. Every word in the footer is 13 px (**1.0, variant 1:** 12.5 px, in the secondary grey, with no dimmed group). The GSI indicator is a coloured dot and a label:
 

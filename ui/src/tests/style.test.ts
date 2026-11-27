@@ -175,9 +175,17 @@ describe("the window's style", () => {
       ".notice",
       ".notice-text",
       ".view-tabs",
-      ".fof-line",
+      ".maps-status",
+      ".maps-section",
+      ".maps-section-head",
+      ".map-row",
+      ".server-row",
+      ".pinned-row",
       ".map-sources",
       ".source-row",
+      ".pool-ask",
+      ".key-row",
+      ".key-field-row",
     ]) {
       for (const rule of rulesFor(part)) {
         const drawn = [...rule.declarations.keys()].filter((name) =>
@@ -497,5 +505,150 @@ describe("the notice", () => {
       const stroke = /stroke="(#[0-9a-f]{6})"/.exec(svg)?.[1];
       expect(["#ef806c", "#8b929a"], icon).toContain(stroke);
     }
+  });
+});
+
+describe("the Servers tab", () => {
+  /** The declarations of the one rule whose selector is `selector`. */
+  function rule(selector: string): Map<string, string> {
+    const found = rules().filter((each) => each.selectors.includes(selector));
+    expect(
+      found.map((each) => each.sheet),
+      selector
+    ).toHaveLength(1);
+    return found[0]?.declarations ?? new Map<string, string>();
+  }
+
+  /** A path of the design's icon set (design/stand/common.mjs). */
+  function designPath(name: string): string {
+    const stand = read("design/stand/common.mjs");
+    const path = new RegExp(String.raw`\b${name}: \[\["p", "([^"]+)"\]\]`).exec(
+      stand
+    )?.[1];
+    expect(path, name).toBeTruthy();
+    return path ?? "";
+  }
+
+  /** An icon of the app's: the design's stroke on its 24 grid, with `path` drawn. */
+  function expectDrawn(file: string, path: string): void {
+    const svg = read(`ui/public/assets/icons-svg/${file}`);
+    for (const attribute of [
+      `viewBox="0 0 24 24"`,
+      `fill="none"`,
+      `stroke-width="1.6"`,
+      `stroke-linecap="round"`,
+      `stroke-linejoin="round"`,
+      `d="${path}"`,
+    ])
+      expect(svg, `${file}: ${attribute}`).toContain(attribute);
+  }
+
+  // spec: 04 §8.3
+  it("draws the Prime tag 18 high, 11 bold in gold, outlined in gold 6 around the word, and Prime? with the outline broken", () => {
+    const tag = rule(".prime-tag");
+    expect(tag.get("height")).toBe("18px");
+    expect(tag.get("box-sizing")).toBe("border-box");
+    expect(tag.get("padding")).toBe("0 6px");
+    expect(tag.get("border")).toBe("1px solid var(--gold)");
+    expect(tag.get("border-radius")).toBe("var(--radius-control)");
+    expect(tag.get("color")).toBe("var(--gold)");
+    expect(tag.get("font-size")).toBe("11px");
+    expect(tag.get("font-weight")).toBe("var(--font-weight-bold)");
+    expect(tokens().get("--font-weight-bold")).toBe("700");
+    expect(spelled(tokens().get("--gold") ?? "")).toBe("#d2b76a");
+    expect(rule(".prime-tag.doubt").get("border-style")).toBe("dashed");
+  });
+
+  // spec: 04 §10.4, 07 V12, 07 V13
+  it("draws a map's chevron, right while closed and down while open, 16 square in the secondary grey, from the design's icons", () => {
+    const sign = rule(".row-sign");
+    expect([sign.get("width"), sign.get("height")]).toEqual(["16px", "16px"]);
+    expect(sign.get("color")).toBe("var(--text-2)");
+    expect(sign.get("background")).toBe("currentColor");
+    expect(rule(".map-chevron").get("mask-image")).toBe(
+      `url("/assets/icons-svg/chevron-right.svg")`
+    );
+    expect(rule(".map-card.expanded .map-chevron").get("mask-image")).toBe(
+      `url("/assets/icons-svg/chevron-down.svg")`
+    );
+    expectDrawn("chevron-right.svg", designPath("chevR"));
+    expectDrawn("chevron-down.svg", designPath("chevD"));
+    // 0.9's CSS triangle is gone.
+    expect(
+      rules().filter((each) =>
+        each.selectors.some((selector) => selector.includes("map-expander"))
+      )
+    ).toEqual([]);
+    // The servers sit under their map, 30 in, level with its name.
+    expect(rule(".map-servers").get("margin")).toBe("var(--row-gap) 0 0 30px");
+  });
+
+  // spec: 04 §8.4, 07 L6, 07 V5
+  it("draws Prime only as the design's check box: 16 square, radius 2, the edge outline off, blue with a drawn white check on", () => {
+    const box = rule(".check-box");
+    expect(box.get("gap")).toBe("8px");
+    expect(box.get("font-size")).toBe("13px");
+    expect(box.get("color")).toBe("var(--text-2)");
+    const mark = rule(".check-box-mark");
+    expect([mark.get("width"), mark.get("height")]).toEqual(["16px", "16px"]);
+    expect(mark.get("border-radius")).toBe("var(--radius-control)");
+    expect(mark.get("box-shadow")).toBe("inset 0 0 0 1px var(--edge)");
+    const on = rule(`.check-box[aria-checked="true"] .check-box-mark`);
+    expect(on.get("background")).toBe("var(--blue)");
+    expect(on.get("box-shadow")).toBe("none");
+    const check = rule(
+      `.check-box[aria-checked="true"] .check-box-mark::after`
+    );
+    expect([check.get("width"), check.get("height")]).toEqual(["12px", "12px"]);
+    expect(check.get("background")).toBe("var(--white)");
+    expect(check.get("mask")).toContain(`url("/assets/icons-svg/check.svg")`);
+    expectDrawn("check.svg", designPath("check"));
+  });
+
+  // spec: 04 §10.2, 04 §10.3
+  it("writes the status line 13.5 in grey, the heads 15 regular, the counts 15 right-aligned in 80 with tabular figures, and a read in blue", () => {
+    const status = rule(".maps-status");
+    expect(status.get("font-size")).toBe("13.5px");
+    expect(status.get("color")).toBe("var(--text-2)");
+    expect(status.get("text-overflow")).toBe("ellipsis");
+    expect(rule(".maps-status:empty").get("display")).toBe("none");
+    const head = rule(".maps-section-head");
+    expect(head.get("font-size")).toBe("15px");
+    expect(head.get("font-weight")).toBe("var(--font-weight-normal)");
+    expect(head.get("color")).toBe("var(--text)");
+    const count = rule(".source-count");
+    expect(count.get("width")).toBe("80px");
+    expect(count.get("text-align")).toBe("right");
+    expect(count.get("font-size")).toBe("15px");
+    expect(count.get("font-variant-numeric")).toBe("tabular-nums");
+    expect(rule(".source-reading").get("color")).toBe("var(--blue)");
+    expect(rule(".pool-ask-label").get("font-size")).toBe("13.5px");
+  });
+
+  // spec: 04 §12.1, 07 V1, 07 V12
+  it("draws the pin as a mask over a token colour, never through a filter chain", () => {
+    const filtered = rules().filter(
+      (each) =>
+        each.selectors.some((selector) => selector.includes("keep")) &&
+        each.declarations.has("filter")
+    );
+    expect(filtered.flatMap((each) => each.selectors)).toEqual([]);
+    const icon = rule(".keep-icon");
+    expect([icon.get("width"), icon.get("height")]).toEqual(["16px", "16px"]);
+    expect(icon.get("background")).toBe("currentColor");
+    expect(icon.get("mask")).toContain(`url("/assets/icons-svg/keep.svg")`);
+    const active = rule(".keep-btn.active");
+    expect(active.get("background")).toBe("var(--in-lobby)");
+    expect(active.get("color")).toBe("var(--online)");
+    expect(rule(".pinned-sign").get("mask-image")).toBe(
+      `url("/assets/icons-svg/keep.svg")`
+    );
+    const svg = read("ui/public/assets/icons-svg/keep.svg");
+    for (const attribute of [
+      `viewBox="0 0 24 24"`,
+      `fill="none"`,
+      `stroke-width="1.6"`,
+    ])
+      expect(svg, attribute).toContain(attribute);
   });
 });

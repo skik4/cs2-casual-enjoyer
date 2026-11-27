@@ -203,6 +203,7 @@ function server(id: string, over: Partial<ServerRow> = {}): ServerRow {
     here: false,
     primePlayers: 0,
     check: null,
+    friends: [],
     join: null,
     ...over,
   };

@@ -10,7 +10,7 @@ use crate::join::{JoinId, Joins, Status};
 use crate::location::Location;
 use crate::maps::labels::map_label;
 use crate::steam::avatar::AvatarSize;
-use crate::steam::presence::{Account, Presence};
+use crate::steam::presence::{Account, GameServerId, Presence};
 use crate::steam_id::SteamId64;
 
 /// One row (02 §13).
@@ -102,6 +102,23 @@ impl Roster {
         self.answered
     }
 
+    /// The names of the friends in casual on each server, in the friends list's order, for
+    /// the Servers tab's server rows (04 §10.5). A name is the row's own (02 RW-2).
+    #[must_use]
+    pub fn names_by_server(&self, friends: &[SteamId64]) -> HashMap<GameServerId, Vec<String>> {
+        let mut on: HashMap<GameServerId, Vec<String>> = HashMap::new();
+        for id in friends {
+            let Some(Some(account)) = self.answer.get(id) else {
+                continue;
+            };
+            let presence = Presence::of(account);
+            if let (true, Some(server)) = (presence.in_supported_mode, presence.server_id) {
+                on.entry(server).or_default().push(name_of(*id, account));
+            }
+        }
+        on
+    }
+
     /// The Friends tab's rows (02 FL-1, FL-3): friends in casual, and friends whose join
     /// runs.
     #[must_use]
@@ -152,11 +169,7 @@ fn row(id: SteamId64, account: Option<&Account>, location: &Location, joins: &Jo
     let in_map = casual && presence.map.is_some();
     FriendRow {
         steam_id: id.to_string(),
-        name: if account.persona_name.is_empty() {
-            id.to_string()
-        } else {
-            account.persona_name.clone()
-        },
+        name: name_of(id, account),
         avatar: account.avatar.map(|avatar| avatar.url(AvatarSize::Full)),
         placeholder: false,
         casual,
@@ -173,6 +186,15 @@ fn row(id: SteamId64, account: Option<&Account>, location: &Location, joins: &Jo
             account.rich_presence.status().map(str::to_owned)
         },
         join: join_status(id, joins),
+    }
+}
+
+/// The persona name; the id when Steam gave none (02 RW-2).
+fn name_of(id: SteamId64, account: &Account) -> String {
+    if account.persona_name.is_empty() {
+        id.to_string()
+    } else {
+        account.persona_name.clone()
     }
 }
 

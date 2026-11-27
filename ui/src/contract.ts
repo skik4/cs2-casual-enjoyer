@@ -77,6 +77,8 @@ export interface ServerRow {
   here: boolean;
   primePlayers: number;
   check: { verdict: string; reason: string | null } | null;
+  /** The friends in casual on it, by the names their rows show (04 §10.5). */
+  friends: string[];
   join: JoinStatus | null;
 }
 

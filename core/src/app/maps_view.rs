@@ -1,6 +1,9 @@
-//! The Maps tab as the page draws it (04 §10): the status, the pinned row, the map rows and
-//! their servers with their facts, the sources and the key line. Buttons and their reasons
+//! The Servers tab, 0.9's Maps tab, as the page draws it (04 §10): the status, the pinned
+//! row, the map rows and their servers with their facts and the friends on them, the sources
+//! and the key. Buttons and their reasons
 //! come from these facts in the page (04 §10.4 to §10.6).
+
+use std::collections::HashMap;
 
 use serde::Serialize;
 
@@ -12,7 +15,7 @@ use crate::location::Location;
 use crate::maps::labels::map_label;
 use crate::maps::lists::{ReadState, Source};
 use crate::maps::servers::Server;
-use crate::steam::presence::score_sides;
+use crate::steam::presence::{GameServerId, score_sides};
 use crate::time::UnixMs;
 
 /// The Maps tab.
@@ -99,6 +102,8 @@ pub struct ServerRow {
     pub prime_players: usize,
     /// The friend check's finding, `{verdict, reason}` (04 §8.5).
     pub check: Option<serde_json::Value>,
+    /// The friends in casual on it, by the names their rows show (04 §10.5).
+    pub friends: Vec<String>,
     /// The server's join.
     pub join: Option<JoinStatus>,
 }
@@ -162,7 +167,13 @@ fn status(app: &App, join: &JoinId) -> Option<JoinStatus> {
         .and_then(|view| JoinStatus::of(view.status))
 }
 
-fn server_row(app: &App, server: &Server, location: &Location, has_key: bool) -> ServerRow {
+fn server_row(
+    app: &App,
+    server: &Server,
+    location: &Location,
+    has_key: bool,
+    friends: &HashMap<GameServerId, Vec<String>>,
+) -> ServerRow {
     ServerRow {
         server: server.server_id.to_string(),
         score: server
@@ -178,6 +189,7 @@ fn server_row(app: &App, server: &Server, location: &Location, has_key: bool) ->
             .finder
             .prime_check(server.server_id, has_key)
             .map(|check| check.to_json()),
+        friends: friends.get(&server.server_id).cloned().unwrap_or_default(),
         join: status(app, &JoinId::Server(server.server_id)),
     }
 }
@@ -189,6 +201,7 @@ impl App {
         let has_key = self.list_key().is_some();
         let round = finder.round_status();
         let shown = finder.shown_servers(location);
+        let friends = self.roster.names_by_server(self.account.friends());
         let maps: Vec<MapRow> = finder
             .maps(location)
             .into_iter()
@@ -202,7 +215,7 @@ impl App {
                 rows: finder
                     .servers_of(&entry.map, location)
                     .iter()
-                    .map(|server| server_row(self, server, location, has_key))
+                    .map(|server| server_row(self, server, location, has_key, &friends))
                     .collect(),
                 map: entry.map,
             })

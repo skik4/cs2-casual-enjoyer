@@ -120,9 +120,10 @@ export const en = {
 
   views: {
     friends: "Friends",
-    maps: "Maps",
+    // The Servers tab, 0.9's Maps tab (design/texts.md, "Tabs and lists")
+    servers: "Servers",
     friendsEmpty:
-      "None of your friends is in casual right now. Try the Maps tab.",
+      "None of your friends is in casual right now. Try the Servers tab.",
   },
 
   account: {
@@ -222,6 +223,7 @@ export const en = {
     onServer: "On the server",
   },
 
+  // The Servers tab (04 §10; design/texts.md, "Tabs and lists", and the renders 08 and 09)
   mapFinder: {
     servers: { one: "{count} server", other: "{count} servers" },
     round: "Round {round} · {score}",
@@ -229,76 +231,76 @@ export const en = {
     keep: "Pin this map. A row above the list then joins any pinned map, and when a match ends the app joins one of them by itself",
     pinnedTitle: "Any pinned map",
     unpinAll: "Unpin all",
-    keeping: "Keeping this map. Click to stop",
+    keeping: "Pinned. A click unpins it",
     noScore: "No score yet",
-    searchingAmong: {
-      one: "searching {count} player",
-      other: "searching {count} players",
-    },
+    // The second line of "No score yet"
+    noScoreSub: "new match",
+    // {count} with a thousands separator (04 smell 24)
+    searchingAmong: "players searched: {count}",
+    sourcesTitle: "Player sources",
+    keyTitle: "Steam Web API key",
+    // Each source's name, and what it is as its second line
     source: {
       pool: "Pool",
-      poolTitle: "Players from your casual matches in the last two weeks",
+      poolTitle: "players from casual matches in the last two weeks",
       poolFriends: "Friends of pool players",
-      poolFriendsTitle:
-        "Friends of pool players, from their public friends lists",
+      poolFriendsTitle: "from the pool players' public friends lists",
       fof: "Friends of friends",
-      fofTitle: "Your friends' friends, from their public friends lists",
+      fofTitle: "from the friends' public friends lists",
     },
     read: {
       button: "Read lists",
       poolFriends:
-        "Read the friends lists of pool players whose lists were not read in the last day: {count}",
+        "Reads the friends lists of pool players whose lists were not read in the last day: {count}",
       poolFriendsNone: "Every pool player's list was read in the last day",
-      fof: "Read your friends' friends lists: {count}",
-      fofNone: "No friends in your list yet",
+      fof: "Reads the friends' friends lists: {count}",
+      fofNone: "No friends in the list yet",
       needsKey:
         "Needs a Steam Web API key: a token cannot read other people's friends lists",
-      progress: "reading {done} of {total}…",
+      progress: "reading: {done} of {total}",
       failed: "no list could be read",
       at: "read {date}",
     },
     clear: "Clear",
     clearPoolTitle:
-      "Remove players from the pool: all of them, or only those without a sign of Prime",
+      "Removes players from the pool: all of them, or only those without a sign of Prime",
     clearPoolAsk: "Remove from the pool:",
-    clearPoolAll: "everyone",
-    clearPoolNoPrime: "without a sign of Prime ({count})",
+    clearPoolAll: "Everyone",
+    clearPoolNoPrime: "Without Prime: {count}",
     clearPoolNoPrimeTitle:
-      "Keep only the players seen with a sign of Prime: CS2 XP or a Premier match. The others may have Prime too; it just was not seen",
-    cancel: "cancel",
+      "Keeps only the players seen with a sign of Prime: CS2 XP or a Premier match. The others may have Prime too; it just was not seen",
+    cancel: "Cancel",
     clearPoolFriendsTitle:
-      "Forget the friends of pool players. The next read takes every pool player's list again",
-    clearFofTitle: "Forget friends of friends. Read lists brings them back",
-    confirmClear: "Sure? Click again",
-    keyNotSet: "API key not set",
-    keySaved: "API key saved",
-    keyMain: "Your main API key is used",
-    setKey: "Set key",
-    changeKey: "Change key",
-    hideKey: "Hide",
+      "Forgets the friends of pool players. The next read takes every pool player's list again",
+    clearFofTitle: "Forgets friends of friends. Read lists brings them back",
+    // A friends list's clear after its first click: the second one within 3 s clears
+    confirmClear: "Confirm",
+    keyNotSet: "No key saved",
+    keySaved: "Key saved",
+    keyMain: "The main API key is used",
+    changeKey: "Change",
     searching: "searching…",
     updatedAt: "updated {time}",
-    needAuth: "Enter your Steam Web API token or key and SteamID64 first.",
+    needAuth: "A Steam Web API token or key and SteamID64 are needed first.",
     searchingEmpty: "Looking for players on official servers…",
     nothingFound:
       "Nobody found on official casual servers right now. The search keeps going.",
-    fofTitle: "Friends of friends",
     fofKeyPlaceholder: "Steam Web API key (32 characters)",
     fofKeySave: "Save",
     fofNeedsKey:
-      "Reading friends lists - your friends' and the pool players' - needs a Steam Web API key: a token cannot read other people's lists.",
-    fofKeySaved:
-      "API key saved. Friends lists are read only when you click Read lists; without the key the players found stay, but no new ones come through friends.",
-    fofKeyDelete: "Delete key",
+      "Reading friends lists, the friends' and the pool players', needs a Steam Web API key: a token cannot read other people's lists.",
+    fofKeySaved: "Friends lists are read only with Read lists.",
+    fofKeyDelete: "Delete",
     fofKeptWithoutKey:
       "Friends of friends ({count}) are kept and checked without a key. A key is only needed to read the lists again.",
-    fofUsesMainKey: "Your main API key is used for friends lists.",
+    fofUsesMainKey: "The main API key reads the friends lists.",
     fofKeyInvalid:
       "That is not an API key: it should be 32 letters and digits.",
-    fofKeyError: "No friends list could be read with this key. Check the key.",
+    fofKeyError:
+      "No friends list could be read with this key. The key may be wrong.",
     primeOnly: "Prime only",
     primeOnlyTitle:
-      "List and join by map only servers where a player with a sign of Prime is seen: CS2 XP or a Premier match. Not a guarantee: a Prime player may have joined a friend in a match without Prime. A server you pick yourself is always joined.",
+      "Lists and joins by map only servers where a player with a sign of Prime is seen: CS2 XP or a Premier match. Not a guarantee: a Prime player may have joined a friend in a match without Prime. A server picked by hand is always joined.",
     primeTag: "Prime",
     primeTagDoubt: "Prime?",
     primeTagTitle:
@@ -317,7 +319,8 @@ export const en = {
       closed:
         "Their friends could not be checked: the friends list is private or could not be read.",
     },
-    primeServersTag: "Prime: {count}",
+    // The map row's tag, as the render 08 draws it: "Prime 2"
+    primeServersTag: "Prime {count}",
     primeServersTitle:
       "Servers where a player with a sign of Prime is seen: {count} of {total}",
     noPrimeServers:

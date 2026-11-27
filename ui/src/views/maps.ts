@@ -1,9 +1,17 @@
-// The Maps tab (04 §10): the status line, Prime only, the pinned row, the map rows with
-// their servers, the sources and the key line. The list is rewritten only when what it
-// shows changed, so rows stay steady under the mouse (04 §10.7). Each row has one long
-// button, as a friend's row has (04 §10.6, rows.ts).
+// The Servers tab, 0.9's Maps tab (04 §10; design/components.md, "Map and server rows" and
+// "Sources and key"): the status line, the pinned row, the map rows with their servers, the
+// player sources and the key. "Prime only" is the tab's tool beside the tabs. The list is
+// rewritten only when what it shows changed, so rows stay steady under the mouse (04
+// §10.7). Each row has one long button, as a friend's row has (04 §10.6, rows.ts).
 
-import type { MapRow, MapsView, ServerRow, Shell, Snapshot } from "../contract";
+import type {
+  MapRow,
+  MapsView,
+  ReadView,
+  ServerRow,
+  Shell,
+  Snapshot,
+} from "../contract";
 import { byId, h, show } from "../dom";
 import { formatCount, t, tPlural } from "../i18n";
 import {
@@ -19,16 +27,18 @@ import {
 /** The window for the confirming second click of a clear (04 §10.3, `CLEAR_CONFIRM_MS`). */
 export const CLEAR_CONFIRM_MS = 3000;
 
-const KEEP_ICON = "/assets/icons-svg/keep.svg";
+/** A Steam Web API key: 32 letters and digits (04 §9.3). */
+const KEY_FORMAT = /^[A-Za-z0-9]{32}$/;
 
-/** "updated HH:MM:SS · searching N players", "searching…", or nothing (04 §10.2). */
+/** "updated at HH:MM:SS · players searched: N", "searching…", or nothing (04 §10.2). */
 export function statusText(view: MapsView): string {
   if (view.lastRoundAt === null)
     return view.refreshing ? t("mapFinder.searching") : "";
   const time = new Date(view.lastRoundAt).toLocaleTimeString("en-GB", {
     hour12: false,
   });
-  return `${t("mapFinder.updatedAt", { time })} · ${tPlural("mapFinder.searchingAmong", view.polled)}`;
+  const count = formatCount(view.polled);
+  return `${t("mapFinder.updatedAt", { time })} · ${t("mapFinder.searchingAmong", { count })}`;
 }
 
 /** The empty list's message, the first that applies (04 §10.2). */
@@ -74,9 +84,24 @@ export function serverLook(server: ServerRow): RowLook {
   return rowLook(server.join, blocked, currentServer());
 }
 
+/** The friends on a server, by name as the Friends tab orders them (02 FL-2). */
+export function friendNames(server: ServerRow): string {
+  return [...server.friends]
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))
+    .join(", ");
+}
+
+/** "Read DD.MM": the day of a read, as the source row says it (04 §10.3). */
+export function readDay(at: number): string {
+  const day = new Date(at);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(day.getDate())}.${two(day.getMonth() + 1)}`;
+}
+
 function joinButton(look: RowLook, data: Record<string, string>): HTMLElement {
   const drawn = buttonLook(look);
   const props: Record<string, string | boolean> = {
+    type: "button",
     class: drawn.className,
     disabled: drawn.disabled,
     "data-running": look.button === "cancel" ? "1" : "0",
@@ -91,6 +116,17 @@ function rowClass(base: string, look: RowLook): string {
   return look.button === "off" ? `${base} off` : base;
 }
 
+/** The groups of a second line, a middle dot between two groups (design: "12 · Миша"). */
+function dotted(groups: Node[][]): Node[] {
+  const kept = groups.filter((group) => group.length > 0);
+  return kept.flatMap((group, index) =>
+    index === 0
+      ? group
+      : [h("span", { class: "row-dot", "aria-hidden": "true" }, "·"), ...group]
+  );
+}
+
+/** The gold Prime tag of a server row (04 §8.3): "Prime?" on the friend check's doubt. */
 function primeTag(server: ServerRow): HTMLElement | null {
   if (server.primePlayers <= 0) return null;
   const doubt = server.check?.verdict === "friend";
@@ -110,6 +146,24 @@ function primeTag(server: ServerRow): HTMLElement | null {
   );
 }
 
+/** A long grey button of the sources and the key (04 §10.3: links became buttons). */
+function greyButton(
+  data: Record<string, string>,
+  text: string,
+  title = "",
+  disabled = false
+): HTMLElement {
+  const props: Record<string, string | boolean | undefined> = {
+    type: "button",
+    class: "action-btn cancel-btn",
+    title: title || undefined,
+    disabled,
+  };
+  for (const [name, value] of Object.entries(data))
+    props[`data-${name}`] = value;
+  return h("button", props, text);
+}
+
 export class MapsTab {
   private view: MapsView | null = null;
   private drawn = "";
@@ -117,6 +171,7 @@ export class MapsTab {
   private readonly armed = new Set<string>();
   private poolAsk = false;
   private keyOpen = false;
+  private keyInvalid = false;
   private readonly list = byId("maps-list");
   private readonly sources = byId("map-sources");
 
@@ -135,18 +190,31 @@ export class MapsTab {
       this.keyOpen = !this.keyOpen;
       this.draw(true);
     });
+    const input = byId<HTMLInputElement>("fof-key-input");
+    input.addEventListener("input", () => {
+      if (!this.keyInvalid) return;
+      this.keyInvalid = false;
+      this.draw(true);
+    });
     byId("fof-key-save").addEventListener("click", () => {
-      const input = byId<HTMLInputElement>("fof-key-input");
       const key = input.value.trim();
-      if (!/^[A-Za-z0-9]{32}$/.test(key)) {
-        byId("fof-key-hint").textContent = t("mapFinder.fofKeyInvalid");
+      if (!KEY_FORMAT.test(key)) {
+        this.keyInvalid = true;
+        this.draw(true);
         return;
       }
       this.shell.send({ type: "setListKey", key });
       input.value = "";
+      this.keyInvalid = false;
+      this.keyOpen = false;
+      this.draw(true);
     });
     byId("fof-key-delete").addEventListener("click", () => {
       this.shell.send({ type: "setListKey", key: null });
+      input.value = "";
+      this.keyInvalid = false;
+      this.keyOpen = false;
+      this.draw(true);
     });
   }
 
@@ -162,10 +230,10 @@ export class MapsTab {
     byId("map-finder-status").textContent = statusText(view);
     byId("tab-count-maps").textContent =
       view.maps.length > 0 ? String(view.maps.length) : "";
-    const prime = byId<HTMLButtonElement>("maps-prime-only");
-    prime.textContent = t("mapFinder.primeOnly");
-    prime.title = t("mapFinder.primeOnlyTitle");
-    prime.setAttribute("aria-pressed", String(view.primeOnly));
+    byId("maps-prime-only").setAttribute(
+      "aria-checked",
+      String(view.primeOnly)
+    );
 
     const model = JSON.stringify([
       view.maps,
@@ -188,9 +256,9 @@ export class MapsTab {
   }
 
   /**
-   * The pinned row (04 §12.2), until the lobby replaces it (design/plan.md, stage 8): its
-   * one button as the map rows' own, off with "текущая карта" while the user plays a
-   * pinned map.
+   * The pinned row (04 §12.2), until the lobby replaces it (design/plan.md, stage 8): the
+   * drawn pin where a map row has its chevron, "Unpin all" as a long button, and the map
+   * rows' own Join, off with "текущая карта" while the user plays a pinned map.
    */
   private pinnedRow(view: MapsView): HTMLElement {
     const pinned = view.pinned;
@@ -203,6 +271,7 @@ export class MapsTab {
     return h(
       "div",
       { class: rowClass("friend pinned-row", look) },
+      h("span", { class: "row-sign pinned-sign", "aria-hidden": "true" }),
       h(
         "div",
         { class: "friend-info" },
@@ -216,11 +285,7 @@ export class MapsTab {
           )
         )
       ),
-      h(
-        "button",
-        { class: "link-btn unpin-all-btn", "data-unpin-all": "1" },
-        t("mapFinder.unpinAll")
-      ),
+      greyButton({ "unpin-all": "1" }, t("mapFinder.unpinAll")),
       joinButton(look, { kind: "pinned", id: "maps-pinned" })
     );
   }
@@ -228,6 +293,7 @@ export class MapsTab {
   private mapCard(map: MapRow, primeOnly: boolean): HTMLElement {
     const open = this.expanded.has(map.map);
     const look = mapLook(map);
+    // 04 §8.3: with "Prime only" on every listed server has a Prime player, so no tag.
     const tag =
       !primeOnly && map.primeServers > 0
         ? h(
@@ -245,11 +311,13 @@ export class MapsTab {
     const keep = h(
       "button",
       {
+        type: "button",
         class: `icon-btn keep-btn${map.pinned ? " active" : ""}`,
         "data-pin": map.map,
+        "aria-pressed": String(map.pinned),
         title: t(map.pinned ? "mapFinder.keeping" : "mapFinder.keep"),
       },
-      h("img", { src: KEEP_ICON, alt: "", class: "icon-16" })
+      h("span", { class: "keep-icon", "aria-hidden": "true" })
     );
     return h(
       "div",
@@ -259,8 +327,9 @@ export class MapsTab {
         {
           class: rowClass("friend map-row", look),
           "data-toggle-map": map.map,
+          "aria-expanded": String(open),
         },
-        h("span", { class: "map-expander", "aria-hidden": "true" }),
+        h("span", { class: "row-sign map-chevron", "aria-hidden": "true" }),
         h(
           "div",
           { class: "friend-info" },
@@ -298,9 +367,24 @@ export class MapsTab {
     );
   }
 
+  /**
+   * A server row (04 §10.5): its title, then the second line: "новый матч" under "Счёта
+   * пока нет", the Prime tag, the friends on it, and why Join is off, a middle dot between.
+   */
   private serverRow(map: MapRow, server: ServerRow): HTMLElement {
     const look = serverLook(server);
     const tag = primeTag(server);
+    const names = friendNames(server);
+    const fresh = !server.score && !server.over;
+    const where = dotted([
+      [
+        ...(fresh
+          ? [h("span", { class: "game-where" }, t("mapFinder.noScoreSub"))]
+          : []),
+        ...(tag ? [tag] : []),
+      ],
+      names ? [h("span", { class: "game-where game-friends" }, names)] : [],
+    ]);
     return h(
       "div",
       { class: rowClass("friend server-row", look) },
@@ -308,11 +392,7 @@ export class MapsTab {
         "div",
         { class: "friend-info" },
         h("span", { class: "personaname" }, serverTitle(server)),
-        h(
-          "span",
-          { class: "game-line" },
-          ...secondLine(tag ? [tag] : [], look.reason)
-        )
+        h("span", { class: "game-line" }, ...secondLine(where, look.reason))
       ),
       joinButton(look, {
         kind: "server",
@@ -380,6 +460,7 @@ export class MapsTab {
     const source = button.dataset.source;
     const action = button.dataset.action;
     if (source === "pool") {
+      // 04 §10.3: the first click asks in a row of its own; a choice clears at once.
       if (action === "clear") this.poolAsk = true;
       if (action === "clear-all")
         this.shell.send({ type: "clearPool", keepPrime: false });
@@ -408,151 +489,156 @@ export class MapsTab {
     if (this.view) this.drawSources(this.view);
   }
 
-  private button(
-    source: string,
-    action: string,
-    text: string,
-    title = "",
-    className = "",
-    disabled = false
-  ): HTMLElement {
-    return h(
-      "button",
-      {
-        class: ["link-btn", className].filter(Boolean).join(" "),
-        "data-source": source,
-        "data-action": action,
-        title: title || undefined,
-        disabled,
-      },
-      text
-    );
-  }
-
+  /** Read lists: off while reading, without a key, or with no list to read (04 §10.3). */
   private readButton(
     source: "poolFriends" | "fof",
     hasKey: boolean,
-    running: boolean,
+    reading: boolean,
     lists: number
-  ): HTMLElement | null {
-    if (running) return null;
+  ): HTMLElement {
     let title = t(`mapFinder.read.${source}`, { count: lists });
     if (!hasKey) title = t("mapFinder.read.needsKey");
     else if (!lists) title = t(`mapFinder.read.${source}None`);
-    return this.button(
-      source,
-      "read",
+    return greyButton(
+      { source, action: "read" },
       t("mapFinder.read.button"),
-      title,
-      "",
-      !hasKey || !lists
+      reading ? "" : title,
+      reading || !hasKey || !lists
     );
   }
 
+  /** A friends list's clear: a second click within 3 s confirms it (04 §10.3). */
   private clearButton(source: string, count: number): HTMLElement {
     const armed = this.armed.has(source);
-    return this.button(
-      source,
-      "clear",
+    const button = greyButton(
+      { source, action: "clear" },
       t(armed ? "mapFinder.confirmClear" : "mapFinder.clear"),
       t(
         source === "fof"
           ? "mapFinder.clearFofTitle"
           : "mapFinder.clearPoolFriendsTitle"
       ),
-      `clear-btn${armed ? " armed" : ""}`,
       !count && !armed
+    );
+    if (armed) button.dataset.armed = "1";
+    return button;
+  }
+
+  /** A source's second line: what it is, its read under way with the spinner, or its last read. */
+  private sourceLine(
+    what: string,
+    read: ReadView,
+    readAt: number | null = null
+  ): (Node | string)[] {
+    if (read.state === "reading") {
+      return [
+        h(
+          "span",
+          { class: "source-reading" },
+          h("span", { class: "loading-spinner", "aria-hidden": "true" }),
+          t("mapFinder.read.progress", { done: read.done, total: read.total })
+        ),
+      ];
+    }
+    if (read.state === "error") return [t("mapFinder.read.failed")];
+    if (readAt !== null)
+      return [t("mapFinder.read.at", { date: readDay(readAt) })];
+    return [t(what)];
+  }
+
+  private sourceRow(
+    source: string,
+    count: number,
+    line: (Node | string)[],
+    actions: HTMLElement[]
+  ): HTMLElement {
+    return h(
+      "div",
+      { class: "friend source-row", "data-source-row": source },
+      h(
+        "div",
+        { class: "friend-info" },
+        h("span", { class: "personaname" }, t(`mapFinder.source.${source}`)),
+        h(
+          "span",
+          { class: "game-line" },
+          h("span", { class: "game-where" }, ...line)
+        )
+      ),
+      h("span", { class: "source-count" }, formatCount(count)),
+      h("span", { class: "source-actions" }, ...actions)
+    );
+  }
+
+  /** "Удалить из пула:" with Всех, Без Prime: N and Отмена, in a row of its own. */
+  private poolAskRow(withoutPrime: number): HTMLElement {
+    return h(
+      "div",
+      { class: "friend source-row pool-ask", "data-source-row": "poolAsk" },
+      h("span", { class: "pool-ask-label" }, t("mapFinder.clearPoolAsk")),
+      greyButton(
+        { source: "pool", action: "clear-all" },
+        t("mapFinder.clearPoolAll")
+      ),
+      greyButton(
+        { source: "pool", action: "clear-no-prime" },
+        t("mapFinder.clearPoolNoPrime", {
+          count: formatCount(withoutPrime),
+        }),
+        t("mapFinder.clearPoolNoPrimeTitle"),
+        !withoutPrime
+      ),
+      greyButton({ source: "pool", action: "cancel" }, t("mapFinder.cancel"))
     );
   }
 
   private drawSources(view: MapsView): void {
     const s = view.sources;
-    const reading = (read: MapsView["sources"]["fofRead"]) =>
-      read.state === "reading"
-        ? t("mapFinder.read.progress", { done: read.done, total: read.total })
-        : read.state === "error"
-          ? t("mapFinder.read.failed")
-          : "";
-    const readAt = s.fofReadAt
-      ? t("mapFinder.read.at", {
-          date: new Date(s.fofReadAt)
-            .toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit" })
-            .replace("/", "."),
-        })
-      : "";
-    const pool = this.poolAsk
-      ? [
-          h("span", {}, t("mapFinder.clearPoolAsk")),
-          this.button(
-            "pool",
-            "clear-all",
-            t("mapFinder.clearPoolAll"),
-            "",
-            "clear-btn armed"
-          ),
-          this.button(
-            "pool",
-            "clear-no-prime",
-            t("mapFinder.clearPoolNoPrime", { count: s.poolWithoutPrime }),
-            t("mapFinder.clearPoolNoPrimeTitle"),
-            "clear-btn armed",
-            !s.poolWithoutPrime
-          ),
-          this.button("pool", "cancel", t("mapFinder.cancel")),
-        ]
-      : [
-          this.button(
-            "pool",
-            "clear",
+    const poolReading = s.poolFriendsRead.state === "reading";
+    const fofReading = s.fofRead.state === "reading";
+    this.sources.replaceChildren(
+      this.sourceRow(
+        "pool",
+        s.pool,
+        this.sourceLine("mapFinder.source.poolTitle", { state: "idle" }),
+        [
+          greyButton(
+            { source: "pool", action: "clear" },
             t("mapFinder.clear"),
             t("mapFinder.clearPoolTitle"),
-            "clear-btn",
             !s.pool
           ),
-        ];
-    const row = (
-      source: string,
-      count: number,
-      state: string,
-      actions: (HTMLElement | null)[]
-    ) =>
-      h(
-        "div",
-        { class: "source-row", "data-source-row": source },
-        h(
-          "span",
-          { class: "source-name", title: t(`mapFinder.source.${source}Title`) },
-          t(`mapFinder.source.${source}`)
-        ),
-        h("span", { class: "source-count" }, formatCount(count)),
-        h("span", { class: "source-state" }, state),
-        h("span", { class: "source-actions" }, ...actions)
-      );
-    this.sources.replaceChildren(
-      row("pool", s.pool, "", pool),
-      row("poolFriends", s.poolFriends, reading(s.poolFriendsRead), [
-        this.readButton(
-          "poolFriends",
-          s.hasKey,
-          s.poolFriendsRead.state === "reading",
-          s.poolDue
-        ),
-        this.clearButton("poolFriends", s.poolFriends),
-      ]),
-      row("fof", s.fof, reading(s.fofRead) || readAt, [
-        this.readButton(
-          "fof",
-          s.hasKey,
-          s.fofRead.state === "reading",
-          s.friends
-        ),
-        this.clearButton("fof", s.fof),
-      ])
+        ]
+      ),
+      ...(this.poolAsk ? [this.poolAskRow(s.poolWithoutPrime)] : []),
+      this.sourceRow(
+        "poolFriends",
+        s.poolFriends,
+        this.sourceLine("mapFinder.source.poolFriendsTitle", s.poolFriendsRead),
+        [
+          this.readButton("poolFriends", s.hasKey, poolReading, s.poolDue),
+          this.clearButton("poolFriends", s.poolFriends),
+        ]
+      ),
+      this.sourceRow(
+        "fof",
+        s.fof,
+        this.sourceLine("mapFinder.source.fofTitle", s.fofRead, s.fofReadAt),
+        [
+          this.readButton("fof", s.hasKey, fofReading, s.friends),
+          this.clearButton("fof", s.fof),
+        ]
+      )
     );
   }
 
-  /** The key line (04 §9.3). */
+  /**
+   * The key (04 §9.3): a row that says whether a key is saved, with its sentence and
+   * Change; the field with Save in Join's look and Delete under it, open with no key, on
+   * Change, or after a read with the key failed. Hidden with the main key as credential.
+   */
   private drawKey(view: MapsView): void {
+    const failed = view.sources.fofRead.state === "error";
     byId("fof-summary").textContent = t(
       view.mainIsKey
         ? "mapFinder.keyMain"
@@ -560,29 +646,25 @@ export class MapsTab {
           ? "mapFinder.keySaved"
           : "mapFinder.keyNotSet"
     );
+    byId("fof-key-hint").textContent = this.keyInvalid
+      ? t("mapFinder.fofKeyInvalid")
+      : failed
+        ? t("mapFinder.fofKeyError")
+        : view.mainIsKey
+          ? t("mapFinder.fofUsesMainKey")
+          : view.keySaved
+            ? t("mapFinder.fofKeySaved")
+            : view.sources.fof > 0
+              ? t("mapFinder.fofKeptWithoutKey", {
+                  count: formatCount(view.sources.fof),
+                })
+              : t("mapFinder.fofNeedsKey");
+    const open = !view.mainIsKey && (this.keyOpen || !view.keySaved || failed);
     const toggle = byId("fof-key-toggle");
-    toggle.textContent = t(
-      this.keyOpen
-        ? "mapFinder.hideKey"
-        : view.keySaved
-          ? "mapFinder.changeKey"
-          : "mapFinder.setKey"
-    );
-    show(toggle, !view.mainIsKey);
-    const open = this.keyOpen || view.sources.fofRead.state === "error";
-    show(byId("fof-key-details"), open && !view.mainIsKey);
-    show(byId("fof-key-delete"), view.keySaved);
-    const hint = byId("fof-key-hint");
-    if (
-      !hint.textContent ||
-      hint.textContent !== t("mapFinder.fofKeyInvalid")
-    ) {
-      hint.textContent =
-        view.sources.fofRead.state === "error"
-          ? t("mapFinder.fofKeyError")
-          : t(
-              view.keySaved ? "mapFinder.fofKeySaved" : "mapFinder.fofNeedsKey"
-            );
-    }
+    show(toggle, view.keySaved && !view.mainIsKey);
+    toggle.setAttribute("aria-expanded", String(open));
+    show(byId("fof-key-details"), open);
+    byId<HTMLButtonElement>("fof-key-delete").disabled = !view.keySaved;
+    byId("fof-key-input").classList.toggle("invalid-input", this.keyInvalid);
   }
 }
