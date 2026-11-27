@@ -72,7 +72,7 @@ Set up on 2026-11-28. One main session does the work and talks to the owner. It 
   - `screen-checker` renders the page headless and compares it with `design/screens`;
   - `reviewer` reviews a diff before its commit.
 - Each helper's model and effort are set in its file. Helpers report in English; the owner hears Russian from the main session only. Helpers start no helpers of their own.
-- Lookups may run in parallel. Only one writer works on the tree at a time, and helpers use no worktrees of their own (`isolation: worktree`).
+- Lookups may run in parallel. Only one writer works on the tree at a time, and helpers use no worktrees of their own (`isolation: worktree`). Tried on 2026-11-28: such a worktree started from the commit last pushed to GitHub's `master`, not from the local branch, and had no `node_modules` or `target/`.
 - A helper's report is not proof. The main session reads the diff and the check's result itself before a commit.
 - **A separate session** is for a big task of its own that the owner will want to steer apart.
 
