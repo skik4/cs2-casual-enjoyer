@@ -330,11 +330,11 @@ export const en = {
     // The link after "Waiting for CS2" that offers the launch (05 §6)
     launchLink: "Launch CS2",
     active:
-      "CS2 Game State Integration is connected: the app gets your game state straight from CS2.",
+      "CS2 Game State Integration is connected: the app gets the game state straight from CS2.",
     waiting:
       "CS2 Game State Integration is set up and connects when CS2 starts.",
     restart:
-      "CS2 Game State Integration was just set up, and the open CS2 reads it only after a restart. Restart CS2 once.",
+      "CS2 Game State Integration was just set up, and the open CS2 reads it only after a restart: one restart of CS2 is needed.",
     otherAccount:
       "CS2 is running on a different Steam account than the one entered here, so its game state is ignored.",
     unavailable:
