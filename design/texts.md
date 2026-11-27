@@ -143,22 +143,83 @@ The other Servers tab texts (map and server rows, Prime, sources, key) keep thei
 
 ## Notices
 
-| Key                    | Line                               | Sentence                                             | Action      |
-| ---------------------- | ---------------------------------- | ---------------------------------------------------- | ----------- |
-| `notice.noConnection`  | No connection to Steam             | The friends list did not load: Steam did not answer. | Retry       |
-|                        | Нет связи со Steam                 | Список друзей не загружен: Steam не ответил.         | Повторить   |
-| `notice.tokenExpired`  | Steam token expired                | Joins and the lobby are off until a new token.       | New token   |
-|                        | Токен Steam истёк                  | Подключение и лобби недоступны до нового токена.     | Новый токен |
-| `notice.tokenRejected` | Steam turned the token down        | Joins stopped. A new token is needed.                | New token   |
-|                        | Steam отклонил токен               | Подключение остановлено. Нужен новый токен.          | Новый токен |
-| `notice.tokenSoon`     | Token expires in {minutes} min     | A new token comes from the token page in Steam.      | New token   |
-|                        | Токен истекает через {minutes} мин | Новый токен — со страницы токена в Steam.            | Новый токен |
-| `notice.rateLimited`   | Steam asks to wait                 | Too many requests. Retrying a bit later.             | none        |
-|                        | Steam просит подождать             | Слишком много запросов. Повтор — чуть позже.         |             |
-| `notice.privacy`       | Steam returned no friends list     | The list may be hidden by privacy settings.          | Privacy     |
-|                        | Steam не вернул список друзей      | Возможно, список скрыт настройками приватности.      | Приватность |
+| Key                    | Line                               | Sentence                                                  | Action      |
+| ---------------------- | ---------------------------------- | --------------------------------------------------------- | ----------- |
+| `notice.noConnection`  | No connection to Steam             | The friends list did not load: Steam did not answer.      | Retry       |
+|                        | Нет связи со Steam                 | Список друзей не загружен: Steam не ответил.              | Повторить   |
+| `notice.tokenExpired`  | Steam token expired                | Joins and the lobby are off until a new token.            | New token   |
+|                        | Токен Steam истёк                  | Подключение и лобби недоступны до нового токена.          | Новый токен |
+| `notice.tokenRejected` | Steam turned the token down        | Joins stopped. A new token is needed.                     | New token   |
+|                        | Steam отклонил токен               | Подключение остановлено. Нужен новый токен.               | Новый токен |
+| `notice.tokenSoon`     | Token expires in {minutes} min     | A new token comes from the token page in Steam.           | New token   |
+|                        | Токен истекает через {minutes} мин | Новый токен — со страницы токена в Steam.                 | Новый токен |
+| `notice.rateLimited`   | Steam asks to wait                 | Too many requests at once. The friends list did not load. | none        |
+|                        | Steam просит подождать             | Слишком много запросов сразу. Список друзей не загружен.  |             |
+| `notice.privacy`       | Steam returned no friends list     | The list may be hidden by privacy settings.               | Privacy     |
+|                        | Steam не вернул список друзей      | Возможно, список скрыт настройками приватности.           | Приватность |
 
-Every notice has a square close. The other error keys of 02 §17 keep their texts, as a line over a sentence where they have two parts.
+Every notice has a square close: the window's own 18 px cross, so the app has one close sign. Decided in the review of stage 4:
+
+- `notice.rateLimited` promises no retry: the core does not retry a load after a 429, and an immediate retry would only meet another one, so it has no action.
+- `notice.tokenExpired` says "Joins are off until a new token." / "Подключение недоступно до нового токена." until stage 8 brings the lobby, then the text above.
+- `notice.tokenSoon` comes with stage 6, when the account bar leaves the main view; until then the bar's yellow line says it. It shows when the token has under 60 minutes left (EX-2's threshold, checked on EX-3's 60 s re-evaluation), once per token; a close hides it for that token; `notice.tokenExpired` replaces it at expiry.
+
+The other errors of 02 §17, as line / sentence / action:
+
+| Key                                  | English                                                                     | Russian                                                                 |
+| ------------------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `errors.tokenRejected`               | Steam turned the token down / A new token is needed. / New token            | Steam отклонил токен / Нужен новый токен. / Новый токен                 |
+| `errors.keyRejected`                 | Steam turned the key down / The key needs checking. / Enter key             | Steam отклонил ключ / Ключ нужно проверить. / Ввести ключ               |
+| `errors.steamUnavailable`            | Steam is unavailable right now / The friends list did not load. / Retry     | Steam сейчас недоступен / Список друзей не загружен. / Повторить        |
+| `errors.steamError`                  | Steam answered with error {status} / The friends list did not load. / Retry | Steam ответил ошибкой {status} / Список друзей не загружен. / Повторить |
+| `errors.unexpected`                  | Something went wrong / {message}                                            | Что-то пошло не так / {message}                                         |
+| `validation.vanityNotResolved`       | The profile link did not resolve / The SteamID64 is entered by hand then.   | Ссылка на профиль не распознана / SteamID64 тогда вводится вручную.     |
+| `joinBlocked.steamId`                | SteamID64 needed / An API key does not name the account. / Account          | Нужен SteamID64 / Ключ API не указывает аккаунт. / Аккаунт              |
+| `joinBlocked.turnedDown`             | Steam turned the token or key down / A new one is needed first. / New token | Steam отклонил токен или ключ / Сначала нужен новый. / Новый токен      |
+| `joinBlocked.credential`             | A Steam token or API key is needed first.                                   | Сначала нужен токен Steam или ключ API.                                 |
+| `errors.pleaseEnterSteamIdAndApiKey` | SteamID64 and API key needed                                                | Нужны SteamID64 и ключ API                                              |
+| `validation.vanityNeedsAuth`         | Profile links are read with a token or key                                  | Ссылки на профиль читаются с токеном или ключом                         |
+| `validation.validSteamIdRequired`    | A valid SteamID64 is needed                                                 | Нужен правильный SteamID64                                              |
+| `validation.validAuthRequired`       | A valid API key or token is needed                                          | Нужен правильный ключ API или токен                                     |
+| `errors.noFriendsFound`              | The friends list is empty.                                                  | Список друзей пуст.                                                     |
+
+New token is in the Join look; Enter key, Retry and Account are grey. Until stage 6 they open today's account panel.
+
+## Help cards
+
+Shown as info notices: the title as the line, the sections under it in the sentence's style, links 13.5 medium.
+
+| Key                                 | English                                                                                                                                 | Russian                                                                                                                  |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `help.apiKey.title`                 | Steam token or API key: how to get one                                                                                                  | Токен или ключ Steam API: как получить                                                                                   |
+| `help.apiKey.option1Title`          | Token (recommended)                                                                                                                     | Токен (рекомендуется)                                                                                                    |
+| `help.apiKey.getTokenLinkText`      | Open the token page in Steam                                                                                                            | Открыть страницу токена в Steam                                                                                          |
+| `help.apiKey.getTokenLinkTitle`     | Opens the token page in the Steam client.                                                                                               | Открывает страницу токена в клиенте Steam.                                                                               |
+| `help.apiKey.option1Body`           | The page may open black or blank. **Ctrl+A** and **Ctrl+C** on it, then **Ctrl+V** in the token field.                                  | Страница может открыться чёрной или пустой. **Ctrl+A** и **Ctrl+C** на ней, затем **Ctrl+V** в поле токена.              |
+| `help.apiKey.option1Bullet1`        | The token and the SteamID are read from the page                                                                                        | Токен и SteamID берутся со страницы                                                                                      |
+| `help.apiKey.option1Bullet2`        | The friends list may stay private                                                                                                       | Список друзей может оставаться закрытым                                                                                  |
+| `help.apiKey.option1Bullet3`        | A token lasts about 24 hours                                                                                                            | Токен действует около 24 часов                                                                                           |
+| `help.apiKey.option2Title`          | Steam Web API key                                                                                                                       | Ключ Steam Web API                                                                                                       |
+| `help.apiKey.getApiKeyLinkText`     | Open the API key page in Steam                                                                                                          | Открыть страницу ключа API в Steam                                                                                       |
+| `help.apiKey.getApiKeyLinkTitle`    | Opens the API key page in the Steam client.                                                                                             | Открывает страницу ключа API в клиенте Steam.                                                                            |
+| `help.apiKey.option2Body1`          | The key is registered with **localhost** as its domain, once the terms are accepted, and copied into the field.                         | Ключ регистрируется с доменом **localhost** после принятия условий и копируется в поле.                                  |
+| `help.apiKey.option2Body2`          | A key does not name the account, so the **SteamID64** is entered too: the «SteamID64» link next to its field explains where to find it. | Ключ не указывает аккаунт, поэтому нужен и **SteamID64**: ссылка «SteamID64» рядом с его полем объясняет, где его взять. |
+| `help.apiKey.option2Bullet1`        | Steam may ask for a Steam Guard or e-mail confirmation                                                                                  | Steam может запросить подтверждение через Steam Guard или почту                                                          |
+| `help.apiKey.option2Bullet2`        | The friends list has to be public at least once, so it can be cached                                                                    | Список друзей должен хотя бы раз быть открытым, чтобы его можно было сохранить                                           |
+| `help.apiKey.option2Bullet3`        | To refresh it later, it has to be public again for a while                                                                              | Чтобы обновить его позже, его снова нужно на время открыть                                                               |
+| `help.apiKey.note1`                 | The token and the key are kept on this computer only.                                                                                   | Токен и ключ хранятся только на этом компьютере.                                                                         |
+| `help.apiKey.note2`                 | Every request goes to the official Steam Web API only.                                                                                  | Все запросы идут только в официальный Steam Web API.                                                                     |
+| `help.steamId.title`                | SteamID64: where to find it                                                                                                             | SteamID64: где взять                                                                                                     |
+| `help.steamId.option1Title`         | From the profile link (recommended)                                                                                                     | По ссылке на профиль (рекомендуется)                                                                                     |
+| `help.steamId.openProfileLinkText`  | Open the profile in Steam                                                                                                               | Открыть профиль в Steam                                                                                                  |
+| `help.steamId.openProfileLinkTitle` | Opens the signed-in account's profile in the Steam client.                                                                              | Открывает профиль текущего аккаунта в клиенте Steam.                                                                     |
+| `help.steamId.option1Body`          | A click on the address at the top of the Steam window copies it; the copied link goes into the **SteamID64** field.                     | Щелчок по адресу вверху окна Steam копирует его; скопированная ссылка вставляется в поле **SteamID64**.                  |
+| `help.steamId.option1Bullet1`       | Quick, with nothing typed                                                                                                               | Быстро, без ручного ввода                                                                                                |
+| `help.steamId.option1Bullet2`       | Any Steam profile link works                                                                                                            | Подходит любая ссылка на профиль Steam                                                                                   |
+| `help.steamId.option1Bullet3`       | The link becomes the SteamID64 by itself                                                                                                | Ссылка сама превращается в SteamID64                                                                                     |
+| `help.steamId.option2Title`         | By hand                                                                                                                                 | Вручную                                                                                                                  |
+| `help.steamId.option2Body`          | A known **SteamID64** (17 digits) goes straight into the field.                                                                         | Известный **SteamID64** (17 цифр) вводится прямо в поле.                                                                 |
+| `help.steamId.note`                 | The SteamID64 names the account in Steam Web API requests.                                                                              | SteamID64 указывает аккаунт в запросах к Steam Web API.                                                                  |
 
 ## CS2 launch, in the state block
 

@@ -35,3 +35,19 @@ Reviewed on 2026-11-27.
   - the update notice's links are weight 500, like every footer link;
   - `gsi.restart` without the imperative, and "the game state" in `gsi.active` ([texts.md](texts.md)).
 - Left to the owner: whether Close or Launch takes the focus when a launch phase opens.
+
+The owner's answer on stage 3's question: Close keeps the focus when a launch phase opens (recorded in 05 §10.4).
+
+## Stage 4: notices (516f56c, fixed in 99d6fa2)
+
+Reviewed on 2026-11-27.
+
+- Matches: one notice at a time above the state block, on the ground: icon, line, sentence, action, square close.
+- Accepted as built: the help cards as info notices (title as the line, sections in the sentence's style, links 13.5 medium).
+- Decided in the review ([texts.md](texts.md), "Notices" and "Help cards"):
+  - impersonal texts for the remaining errors and both help cards;
+  - `notice.rateLimited` promises no retry;
+  - `notice.tokenExpired` names no lobby until stage 8;
+  - `notice.tokenSoon` comes with stage 6, on EX-2's 60-minute threshold;
+  - New token, Enter key, Retry and Account as the credential and load notices' actions;
+  - the window's 18 px cross as the notices' close.
