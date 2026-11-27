@@ -252,7 +252,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - grey for full;
   - dimmed for a finished match.
   - The avatar frame repeats the row's colour.
-  - **1.0, variant 1 (design/spec-changes.md, 07 §3):** status colours live only in the state block's steps: red waiting, yellow connecting, green on the server. Rows carry no status word and no frame. Steam's online blue marks the user's own place: "same server", "current server", "current map". A finished match is in the line's grey (_Test_: `ui/src/tests/style.test.ts` "draws the steps' tracks: not reached on hair, done grey, the current one red, yellow or green", "turns nothing else a status colour: not the title, the names, the avatars or the rows").
+  - **1.0, variant 1 (design/spec-changes.md, 07 §3):** status colours live only in the state block's steps: red waiting, yellow connecting, green on the server. Rows carry no status word and no frame. Steam's online blue marks the user's own place: "same server", "current server", "current map". Steam blue (`--blue`) marks Join, links, the active tab, a check box that is on, and a spinner's arc. A finished match is in the line's grey (_Test_: `ui/src/tests/style.test.ts` "draws the steps' tracks: not reached on hair, done grey, the current one red, yellow or green", "turns nothing else a status colour: not the title, the names, the avatars or the rows").
 - V8. Text fields are a 25% black shade with no border, and take a Steam-blue border on focus.
   - Valid, invalid and expired-token fields get green, red and yellow borders.
   - **1.0, variant 1:** fields are outlined, 1 px in `--hair` on the ground, blue on focus; valid, invalid and expired keep green, red and yellow outlines with no tint.

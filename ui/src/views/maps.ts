@@ -663,6 +663,8 @@ export class MapsTab {
     const toggle = byId("fof-key-toggle");
     show(toggle, view.keySaved && !view.mainIsKey);
     toggle.setAttribute("aria-expanded", String(open));
+    // A toggle says what its next click does: Hide while the field is open.
+    toggle.textContent = t(open ? "mapFinder.hideKey" : "mapFinder.changeKey");
     show(byId("fof-key-details"), open);
     byId<HTMLButtonElement>("fof-key-delete").disabled = !view.keySaved;
     byId("fof-key-input").classList.toggle("invalid-input", this.keyInvalid);

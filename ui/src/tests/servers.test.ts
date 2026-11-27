@@ -455,7 +455,7 @@ describe("the Servers tab", () => {
       },
       {
         name: "Friends of pool players",
-        line: "from the pool players' public friends lists",
+        line: "from public friends lists",
         count: "3,480",
         buttons: [
           ["Read lists", false],
@@ -495,7 +495,7 @@ describe("the Servers tab", () => {
       },
       {
         name: "Друзья игроков пула",
-        line: "из открытых списков друзей игроков пула",
+        line: "из открытых списков друзей",
         count: "3 480",
         buttons: [
           ["Прочитать", false],
@@ -651,6 +651,8 @@ describe("the Servers tab", () => {
     el("#fof-key-toggle").click();
     expect(hidden("#fof-key-details")).toBe(false);
     expect(el("#fof-key-toggle").getAttribute("aria-expanded")).toBe("true");
+    // The toggle says what its next click does.
+    expect(text("#fof-key-toggle")).toBe("Hide");
     // The field, 32 high and outlined as every field is, then Save in Join's look and
     // Delete in grey.
     const input = el("#fof-key-input") as HTMLInputElement;

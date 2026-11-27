@@ -831,7 +831,7 @@ Save and Delete (`src/ui/map-finder-view.js:285-329`):
 **1.0, variant 1 (design/components.md, "Sources and key"):** the key line becomes the "Steam Web API key" section of the Servers tab (10.1), and its links become long buttons.
 
 - A row says what there is, with its sentence under it:
-  - "Key saved" ("Ключ сохранён"), "Friends lists are read only with Read lists." ("Списки друзей читаются только по кнопке «Прочитать»."), and Change ("Изменить");
+  - "Key saved" ("Ключ сохранён"), "Friends lists are read only with Read lists." ("Списки друзей читаются только по кнопке «Прочитать»."), and Change ("Изменить"), which reads Hide ("Скрыть") while the field is open: a toggle says what its next click does;
   - "No key saved" ("Ключ не задан"), with the hint for no key, or for no key with friends of friends kept; no button;
   - "The main API key is used" ("Используется основной ключ API"), "The main API key reads the friends lists."; no button and no field.
 - Under it, the field row: the password field across the row, 32 high and outlined as every field is, then Save ("Сохранить") in Join's look and Delete ("Удалить") in grey.
@@ -883,7 +883,7 @@ Look: Steam's compact, friends-list-like style (**Decision (owner, 2026-11-03)**
   - the status line (10.2);
   - the pinned row while maps are pinned (12.2), until the lobby replaces it (design/plan.md, stage 8);
   - the map rows, each opening into its server rows (10.4, 10.5), or the empty text (10.2);
-  - "Player sources" ("Источники игроков"), a head 15 regular, over one row per source (10.3);
+  - "Player sources" ("Источники игроков"), a head 15 medium (the rows' names are 500, and a head must not read weaker), over one row per source (10.3);
   - "Steam Web API key" ("Ключ Steam Web API"), a head of the same look, over the key's rows (9.3).
 - The heads are 26 below the list and 22 apart, their rows 6 under them.
 - A map row's sign is a drawn chevron in place of the triangle (10.4). The links of the sources and the key are long buttons.
@@ -954,7 +954,7 @@ Why:
 
 - Each source is a row:
   - the name ("Пул", "Друзья игроков пула", "Друзья друзей");
-  - a second line: what the source is, in place of 0.9.7's tooltip; "reading: D of T" ("чтение: D из T") with the drawn spinner, in Steam's blue, while a read runs; "read DD.MM" ("прочитано DD.MM") after a read of friends of friends; "no list could be read" after one that failed;
+  - a second line: what the source is, in place of 0.9.7's tooltip ("from public friends lists" / "из открытых списков друзей" for both lists: the row's name says whose); "reading: D of T" ("чтение: D из T") in the line's grey after the drawn spinner, whose arc is Steam's blue, while a read runs; "read DD.MM" ("прочитано DD.MM") after a read of friends of friends; "no list could be read" after one that failed;
   - the count, right-aligned in 80, 15 regular with tabular figures;
   - its buttons. The pool has Clear ("Очистить"). Each friends list has Read lists ("Прочитать") and Clear, in two columns at the right edge, so the counts and the Clear buttons line up from row to row.
 - Read lists is off, not hidden, while its read runs; it stays off without a key or with no list to read, its tooltip saying why.

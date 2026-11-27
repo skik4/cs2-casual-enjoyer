@@ -606,7 +606,7 @@ describe("the Servers tab", () => {
   });
 
   // spec: 04 §10.2, 04 §10.3
-  it("writes the status line 13.5 in grey, the heads 15 regular, the counts 15 right-aligned in 80 with tabular figures, and a read in blue", () => {
+  it("writes the status line 13.5 in grey, the heads 15 medium, the counts 15 right-aligned in 80 with tabular figures, and a read in grey with a blue arc", () => {
     const status = rule(".maps-status");
     expect(status.get("font-size")).toBe("13.5px");
     expect(status.get("color")).toBe("var(--text-2)");
@@ -614,14 +614,17 @@ describe("the Servers tab", () => {
     expect(rule(".maps-status:empty").get("display")).toBe("none");
     const head = rule(".maps-section-head");
     expect(head.get("font-size")).toBe("15px");
-    expect(head.get("font-weight")).toBe("var(--font-weight-normal)");
+    expect(head.get("font-weight")).toBe("var(--font-weight-medium)");
     expect(head.get("color")).toBe("var(--text)");
     const count = rule(".source-count");
     expect(count.get("width")).toBe("80px");
     expect(count.get("text-align")).toBe("right");
     expect(count.get("font-size")).toBe("15px");
     expect(count.get("font-variant-numeric")).toBe("tabular-nums");
-    expect(rule(".source-reading").get("color")).toBe("var(--blue)");
+    expect(rule(".source-reading").get("color")).toBe("var(--text-2)");
+    expect(rule(".source-reading .loading-spinner").get("color")).toBe(
+      "var(--blue)"
+    );
     expect(rule(".pool-ask-label").get("font-size")).toBe("13.5px");
   });
 

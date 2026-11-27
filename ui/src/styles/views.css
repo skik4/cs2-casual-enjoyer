@@ -246,7 +246,7 @@
 .maps-section-head {
   margin: 0;
   font-size: 15px;
-  font-weight: var(--font-weight-normal);
+  font-weight: var(--font-weight-medium);
   color: var(--text);
 }
 
@@ -277,12 +277,16 @@
   width: calc(var(--button-width) * 2 + 14px);
 }
 
-/* A read under way: the spinner and "reading: 12 of 40" in Steam's blue,
-   as the design draws it */
+/* A read under way: the spinner, its arc in Steam's blue as the launch's is,
+   and "reading: 12 of 40" in the line's grey */
 .source-reading {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  color: var(--text-2);
+}
+
+.source-reading .loading-spinner {
   color: var(--blue);
 }
 
