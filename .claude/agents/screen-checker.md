@@ -20,7 +20,7 @@ Safety, from CLAUDE.md, always:
 
 How:
 
-1. Use the render harness the main session names. If there is none, build one in your temp folder: Vite serving `ui/` with a fake shell, started as `node node_modules/vite/bin/vite.js --config <harness>/vite.config.mjs`, and headless Edge taking screenshots as `design/stand/render.mjs` does, 850 px wide at scale 2.
+1. Render with the stand's harness, `node design/stand/app/render.mjs [scene prefix] --out <your temp folder>` (design/README.md, "Rendering the app's page"). Its scenes are in `design/stand/app/scenes.mjs`; a state the main session asks for that has no scene there is reported as missing, not built in the repository.
 2. Render each state the main session lists, matching the design's screens by name (`design/screens/01-idle.png` and on; `design/README.md` lists them).
 3. Look at each pair: the design's render and yours.
 

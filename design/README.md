@@ -73,4 +73,17 @@ node design/stand/render.mjs
 - `check-colors.mjs` compares every value with Steam's `sp.css` at its default path.
 - `render.mjs` draws them with headless Edge at its default path: a temporary profile, every host name unresolvable, no window. It writes `screens/*.png`. An id prefix as its argument renders only the matching screens.
 
+## Rendering the app's page
+
+The design's renders are drawn from the stand's own pages. The app's page is drawn by [stand/app](stand/app), kept in the repository at the owner's word of 2026-11-28 so each stage is checked against the design without building a harness first:
+
+```
+node design/stand/app/render.mjs [scene prefix] [--out <folder>]
+```
+
+- Vite serves `ui/` as it is, on 127.0.0.1 only, with the Tauri shell swapped for `fake-shell.mjs`: no core, nothing sent, no link opened.
+- [scenes.mjs](stand/app/scenes.mjs) holds the scenes, each the core's snapshot built with the page's test fixtures, named after the design's screen it is compared with.
+- Headless Edge draws each scene 850 wide at scale 2, at least the window's 900 high, on a temporary profile, every host name but 127.0.0.1 unresolvable. The PNGs go to `casual-enjoyer-stand` in the temp folder, never into the repository.
+- The real app window is never opened.
+
 The same screens are on two private claude.ai pages of the owner's: the design system and the canvas the design session kept.
