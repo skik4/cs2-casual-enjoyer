@@ -59,3 +59,27 @@ How the owner of this project wants work done. The rules are collected from many
 - Tests come from the specification in `docs/spec/`. A behaviour without a test is not done.
 - Each commit is tested on its own tree before it is made.
 - Changes that matter in game (joins, CS2 detection, GSI) list what is still unverified in game, and the owner checks them when they play. Logs and the join journal are read afterwards to confirm.
+
+## How the work is split
+
+Set up on 2026-11-28. One main session does the work and talks to the owner. It runs on Opus at effort high; the owner raises it to xhigh for long hard work, such as the join engine, the lobby or reading logs for a cause, and lowers it again.
+
+- **The main session works itself** on anything that needs the conversation: decisions, code, the spec, design talk with the owner. Its procedures are skills: `ui-stage` for a stage of `design/plan.md`, `core-part` for the core and the adapters.
+- **It calls a helper** from `.claude/agents/` when the work would flood its context, needs other eyes, or splits into independent pieces:
+  - `checker` runs `npm run check` and returns the first failure;
+  - `scout` looks things up across the spec, the design, the 1.0 code and 0.9.7;
+  - `log-reader` reads the owner's data and Steam's and CS2's logs, with ids removed;
+  - `screen-checker` renders the page headless and compares it with `design/screens`;
+  - `reviewer` reviews a diff before its commit.
+- Each helper's model and effort are set in its file. Helpers report in English; the owner hears Russian from the main session only. Helpers start no helpers of their own.
+- Lookups may run in parallel. Only one writer works on the tree at a time, and helpers use no worktrees of their own (`isolation: worktree`).
+- A helper's report is not proof. The main session reads the diff and the check's result itself before a commit.
+- **A separate session** is for a big task of its own that the owner will want to steer apart.
+
+## On this PC
+
+- A new shell may not have cargo on its PATH: `$env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"` in PowerShell, `export PATH="$USERPROFILE/.cargo/bin:$PATH"` in Bash.
+- In PowerShell, `[IO.File]` calls resolve paths against the process's folder, not `Set-Location`. Use absolute paths.
+- Commit as `npm run check *> log && git commit -F msg -- <paths>`. Never put `;` or a pipe between the check and the commit.
+- Stop a process a check started by its PID only. 1.0's dev build and 0.9 share the image name `Casual-Enjoyer.exe`.
+- Git's TLS through schannel sometimes fails to reach GitHub ("failed to receive handshake"). `git -c http.sslBackend=openssl <command>` got through on 2026-11-28.
