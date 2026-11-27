@@ -52,17 +52,19 @@ Placeholders:
 
 ## State block: a join
 
-| Key                      | English                                                                              | Russian                                                                                    | Replaces                   |
-| ------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | -------------------------- |
-| `joinState.cap`          | Joining                                                                              | Подключение                                                                                | `joinBar.title`            |
-| `joinState.waiting`      | Waiting for a free slot on the server: {map}, {score}.                               | Ожидание свободного места на сервере: {map}, {score}.                                      | `joinBar.waiting`          |
-| `joinState.lobbyStopped` | The lobby is stopped; its settings are kept.                                         | Лобби остановлено, его настройки сохранены.                                                | new                        |
-| `joinState.connecting`   | Connecting to the server: {map}, {score}.                                            | Подключение к серверу: {map}, {score}.                                                     | `joinBar.connecting`       |
-| `joinState.joined`       | On the server: {map}, {score}.                                                       | На сервере: {map}, {score}.                                                                | `joinBar.joined`           |
-| `joinState.missing`      | {name} is not in casual now. The attempt ends if there is no return within a minute. | {name} сейчас не в casual. Если возвращения не будет в течение минуты, попытка закончится. | `joinBar.missing`          |
-| `joinState.map`          | Waiting for a free slot on any of {count} {map} servers.                             | Ожидание свободного места на любом из {count} серверов {map}.                              | new; plural forms by 07 §4 |
+| Key                       | English                                                                              | Russian                                                                                       | Replaces                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `joinState.cap`           | Joining                                                                              | Подключение                                                                                   | `joinBar.title`                                             |
+| `joinState.waiting`       | Waiting for a free slot on the server: {map}, {score}.                               | Ожидание свободного места на сервере: {map}, {score}.                                         | `joinBar.waiting`                                           |
+| `joinState.lobbyStopped`  | The lobby is stopped; its settings are kept.                                         | Лобби остановлено, его настройки сохранены.                                                   | new                                                         |
+| `joinState.connecting`    | Connecting to the server: {map}, {score}.                                            | Подключение к серверу: {map}, {score}.                                                        | `joinBar.connecting`                                        |
+| `joinState.joined`        | On the server: {map}, {score}.                                                       | На сервере: {map}, {score}.                                                                   | `joinBar.joined`                                            |
+| `joinState.missing`       | {name} is not in casual now. The attempt ends if there is no return within a minute. | {name} сейчас не в casual. Если возвращения не будет в течение минуты, попытка закончится.    | `joinBar.missing`                                           |
+| `joinState.map`           | Waiting for a free slot on any of {count} {map} servers.                             | Ожидание свободного места на любом из {count} серверов {map}.                                 | new; plural forms by 07 §4                                  |
+| `joinState.mapOne`        | Waiting for a free slot on the {map} server.                                         | Ожидание свободного места на сервере {map}.                                                   | exactly one server; `joinState.map` for every other count   |
+| `joinState.missingServer` | No server to join now. The attempt ends if none opens within a minute.               | Сервера для подключения сейчас нет. Если он не появится в течение минуты, попытка закончится. | a map, server or pinned join with nothing to join (stage 2) |
 
-The title of a join is the friend's name or the map's name.
+The title of a join is the friend's name or the map's name. `{map}, {score}` stand for one place: the map and the score when there is a score, the map alone when there is none. A map join names the map alone while connecting, and the user's server once joined (stage 2).
 
 ## Steps
 

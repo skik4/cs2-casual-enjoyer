@@ -66,7 +66,7 @@ const row = (f) => {
     line = `${where}${f.pt ? ' · <span class="pt">сервер лобби</span>' : ""}`;
     act = btn("Подключиться", "pri");
   }
-  return `<div class="row ${f.why ? "dim" : ""}">${av(f.p)}<div class="t"><b>${f.p.n}</b><span>${line}</span></div>${sq(f.lob)}${act}</div>`;
+  return `<div class="row ${f.why || f.run === "ok" ? "dim" : ""}">${av(f.p)}<div class="t"><b>${f.p.n}</b><span>${line}</span></div>${sq(f.lob)}${act}</div>`;
 };
 const rows = (list) => `<div class="rows">${list.map(row).join("")}</div>`;
 
@@ -355,13 +355,13 @@ add(
 // servers tab
 const prime = (t, d = false) =>
   `<span class="prime ${d ? "doubt" : ""}">${t}</span>`;
-const mrow = (name, line, b, open = false) =>
-  `<div class="row"><span class="chev">${I(open ? "chevD" : "chevR")}</span><div class="t"><b>${name}</b><span>${line}</span></div>${b}</div>`;
+const mrow = (name, line, b, open = false, dim = false) =>
+  `<div class="row ${dim ? "dim" : ""}"><span class="chev">${I(open ? "chevD" : "chevR")}</span><div class="t"><b>${name}</b><span>${line}</span></div>${b}</div>`;
 const srow = (name, line, b, dim = false) =>
   `<div class="row srv ${dim ? "dim" : ""}"><div class="t"><b>${name}</b><span>${line}</span></div>${b}</div>`;
 const primeOnly = `<span class="cb"></span>Только Prime`;
 const serversBody = `<span class="muted" style="margin-bottom:-14px">обновлено в 00:13:47 · игроков в поиске: 1 214</span><div class="rows">
-  ${mrow("Dust II", `${servers(12)} ${prime("Prime 2")} · <span class="here">текущая карта</span>`, btn("Подключиться", "off"), true)}
+  ${mrow("Dust II", `${servers(12)} ${prime("Prime 2")} · <span class="here">текущая карта</span>`, btn("Подключиться", "off"), true, true)}
   ${srow("Раунд 5 · 3 : 1", `${prime("Prime")} · Миша, Коля · <span class="pt">сервер лобби</span>`, btn("Подключиться", "pri"))}
   ${srow("Раунд 6 · 1 : 4", '<span class="here">текущий сервер</span>', btn("Подключиться", "off"), true)}
   ${srow("Раунд 3 · 1 : 1", prime("Prime?", true), btn("Подключиться", "pri"))}

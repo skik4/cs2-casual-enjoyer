@@ -192,7 +192,7 @@ What the app does now. It is always there; before the first friends list loads, 
   - grey: Ожидание CS2, followed by the link "Запустить CS2";
   - yellow: Нужен перезапуск CS2, CS2 на другом аккаунте;
   - red: GSI выключен, Ошибка GSI.
-- Right: the update notice, then v1.0.0, Steam, GitHub.
+- Right: the update notice, then v1.0.0, then Steam's and GitHub's logo links, as 1.0 already draws them (the mock-ups drew text links; kept as built, 2026-11-27).
 - Update notice:
   - links in `blue`;
   - the question in `text`;
