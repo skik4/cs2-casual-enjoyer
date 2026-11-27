@@ -5,6 +5,7 @@
 pub mod app_log;
 pub mod atomic_file;
 pub mod coplay_file;
+pub mod cs2_package;
 pub mod data_dir;
 pub mod data_move;
 pub mod dpapi;

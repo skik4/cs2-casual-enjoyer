@@ -12,7 +12,6 @@ use super::friends::JoinStatus;
 use crate::credential::Credential;
 use crate::join::JoinId;
 use crate::location::Location;
-use crate::maps::labels::map_label;
 use crate::maps::lists::{ReadState, Source};
 use crate::maps::servers::Server;
 use crate::steam::presence::{GameServerId, score_sides};
@@ -203,10 +202,10 @@ impl App {
         let shown = finder.shown_servers(location);
         let friends = self.roster.names_by_server(self.account.friends());
         let maps: Vec<MapRow> = finder
-            .maps(location)
+            .maps(location, self.casual.names())
             .into_iter()
             .map(|entry| MapRow {
-                label: map_label(&entry.map),
+                label: self.casual.names().label(&entry.map),
                 servers: entry.servers,
                 prime_servers: entry.prime_servers,
                 here: location.map_to_block.as_deref() == Some(entry.map.as_str()),
@@ -222,7 +221,7 @@ impl App {
             .collect();
         let pins = self.keeper.pins();
         let pinned = (!pins.is_empty()).then(|| PinnedRow {
-            label: self.keeper.label(),
+            label: self.keeper.label(self.casual.names()),
             here: location
                 .map_to_block
                 .as_ref()

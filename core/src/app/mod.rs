@@ -32,6 +32,7 @@ use crate::gsi_state::{Gsi, GsiPost, Setup, UserState};
 use crate::join::{AttemptRef, Command, Credentials, EndReason, JoinId, Joins, Record, World};
 use crate::location::{Location, locate};
 use crate::map_store::MapStore;
+use crate::maps::casual::CasualMaps;
 use crate::maps::coplay::{self, Entry};
 use crate::maps::finder::{MapCommand, MapContext, MapFinder, MapRequest};
 use crate::maps::keeper::{Keeper, PinsChanged};
@@ -181,6 +182,8 @@ pub enum Input {
     },
     /// How the GSI setup ended (05 §4.4).
     GsiSetup(Setup),
+    /// Casual's maps and their names, read out of CS2's package once per start (05 §2.1).
+    CasualMaps(CasualMaps),
     /// Steam's coplay file changed (08, step 1).
     Coplay(Vec<Entry>),
     /// A click on the version: look for an update (07 U16).
@@ -276,6 +279,7 @@ pub struct App {
     joins: Joins,
     finder: MapFinder,
     keeper: Keeper,
+    casual: CasualMaps,
     picked: HashMap<GameServerId, PickedServer>,
     refresh: FriendsRefresh,
     startup_refresh_done: bool,
@@ -332,6 +336,7 @@ impl App {
             joins: Joins::default(),
             finder,
             keeper: Keeper::default(),
+            casual: CasualMaps::default(),
             picked: HashMap::new(),
             refresh: FriendsRefresh::default(),
             startup_refresh_done: false,
@@ -446,6 +451,10 @@ impl App {
             }
             Input::Gsi { post, lines } => self.gsi_post(now, post, lines, &mut out),
             Input::GsiSetup(setup) => self.gsi_setup = Some(setup),
+            Input::CasualMaps(casual) => {
+                self.casual = casual;
+                out.push(Effect::Changed);
+            }
             Input::Coplay(entries) => self.coplay(now, entries, &mut out),
             update @ (Input::CheckForUpdate
             | Input::InstallUpdate
@@ -1039,6 +1048,7 @@ impl App {
             location: &location,
             picked: &self.picked,
             has_key,
+            names: self.casual.names(),
         };
         let mut world = World {
             now,

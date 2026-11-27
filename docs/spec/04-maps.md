@@ -999,7 +999,8 @@ Behaviour:
   - the pin, until the lobby replaces it (12.1; design/plan.md, stage 8): a square button with the drawn pin as a mask over a token colour, grey, and while pinned Steam's online blue on the lobby square's tint. 08-servers.png has no place for it, so it stays where 0.9.7 had it, before Join;
   - Join.
   - _Test_: `ui/src/tests/servers.test.ts` "draws a map row: the chevron, the name, its servers and Prime tag, and Join, off on the user's map"; `ui/src/tests/style.test.ts` "draws a map's chevron, right while closed and down while open, 16 square in the secondary grey, from the design's icons".
-- Map names: a fixed table of 13 maps (Dust II, Mirage, Inferno and the rest). Any other code is shown without its two-letter prefix, capitalised (`src/shared/map-labels.js:5-32`). Test: `map-labels.test.js:7` "mapLabel names known maps and tidies unknown ones".
+- Map names: in 0.9.7, a fixed table of 13 maps (Dust II, Mirage, Inferno and the rest). Any other code is shown without its two-letter prefix, capitalised (`src/shared/map-labels.js:5-32`). Test: `map-labels.test.js:7` "mapLabel names known maps and tidies unknown ones".
+  - **1.0 (owner, 2026-11-27):** names come from CS2's files, `SFUI_Map_<code>` in `resource/csgo_english.txt` ([05](05-cs2-gsi-and-local-steam.md) §2.1), wherever a map is named: rows, friends' places, joins. The fixed table goes. The tidy rule stays for a code with no name there, and for every map while that file is not read. _Test_: `core/src/maps/labels.rs` "names maps from CS2's names and tidies the rest".
 
 ### 10.5 Server rows
 

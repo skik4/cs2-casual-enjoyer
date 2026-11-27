@@ -204,7 +204,7 @@ fn maps_go_by_joinable_free_servers_then_servers_then_name() {
     let list = maps(
         [&ancient, &mirage_a, &dust_free, &mirage_b, &dust_full],
         |_| true,
-        crate::maps::labels::map_label,
+        crate::maps::labels::tidy,
     );
     let order: Vec<(&str, usize, usize, usize)> = list
         .iter()

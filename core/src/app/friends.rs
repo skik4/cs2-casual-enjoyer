@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use crate::join::{JoinId, Joins, Status};
 use crate::location::Location;
-use crate::maps::labels::map_label;
+use crate::maps::labels::MapNames;
 use crate::steam::avatar::AvatarSize;
 use crate::steam::presence::{Account, GameServerId, Presence};
 use crate::steam_id::SteamId64;
@@ -127,6 +127,7 @@ impl Roster {
         friends: &[SteamId64],
         joins: &Joins,
         location: &Location,
+        names: &MapNames,
     ) -> Vec<FriendRow> {
         friends
             .iter()
@@ -135,7 +136,7 @@ impl Roster {
                 let account = self.answer.get(id).and_then(Option::as_ref);
                 let casual = account.is_some_and(|account| Presence::of(account).in_supported_mode);
                 if casual {
-                    return Some(row(*id, account, location, joins));
+                    return Some(row(*id, account, location, joins, names));
                 }
                 if !joins.is_running(&join) {
                     return None;
@@ -147,7 +148,7 @@ impl Roster {
                     .filter(|account| Presence::of(account).in_cs2)
                     .or_else(|| self.last_listed.get(id));
                 let mut kept = match shown {
-                    Some(account) => row(*id, Some(account), location, joins),
+                    Some(account) => row(*id, Some(account), location, joins, names),
                     None => placeholder(*id, joins.view(&join).and_then(|view| view.name), joins),
                 };
                 kept.casual = false;
@@ -159,7 +160,13 @@ impl Roster {
 }
 
 /// A row from Steam's answer (02 RW-1 to RW-3, §13's facts).
-fn row(id: SteamId64, account: Option<&Account>, location: &Location, joins: &Joins) -> FriendRow {
+fn row(
+    id: SteamId64,
+    account: Option<&Account>,
+    location: &Location,
+    joins: &Joins,
+    names: &MapNames,
+) -> FriendRow {
     let Some(account) = account else {
         return placeholder(id, None, joins);
     };
@@ -174,7 +181,11 @@ fn row(id: SteamId64, account: Option<&Account>, location: &Location, joins: &Jo
         placeholder: false,
         casual,
         here,
-        map: presence.map.as_deref().filter(|_| in_map).map(map_label),
+        map: presence
+            .map
+            .as_deref()
+            .filter(|_| in_map)
+            .map(|map| names.label(map)),
         score: presence.score.as_deref().filter(|_| in_map).map(|score| {
             score
                 .trim_matches(|c: char| c == '[' || c == ']' || c.is_whitespace())

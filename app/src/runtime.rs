@@ -17,11 +17,12 @@ use casual_adapters::steam::AppTransport;
 use casual_adapters::steam::client::{CredentialChange, SteamClient};
 use casual_adapters::steam::transport::HttpTransport;
 use casual_adapters::win::process_runs;
-use casual_adapters::{gsi_setup, locate, opener};
+use casual_adapters::{cs2_package, gsi_setup, locate, opener};
 use casual_core::app::{App, Effect, Input, Snapshot};
 use casual_core::gsi_state::GsiPost;
 use casual_core::join::Record;
 use casual_core::map_store::MapStore;
+use casual_core::maps::casual::CasualMaps;
 use casual_core::steam_id::SteamId64;
 use casual_core::steam_log::SteamLog;
 use casual_core::time::UnixMs;
@@ -93,6 +94,8 @@ pub async fn run(
     } else {
         locate::find_steam_dir()
     };
+    // Found once, for the GSI setup and casual's maps (05 §3).
+    let cs2_dir = steam_dir.as_deref().and_then(locate::find_cs2_dir);
     let (log_file, log) = match steam_dir.as_deref().map(GameLogFile::open) {
         Some(Ok((file, lines))) => (Some(file), SteamLog::read_back(lines)),
         Some(Err(error)) => {
@@ -127,13 +130,10 @@ pub async fn run(
     this.carry_out(start, effects);
 
     let (posts, mut post_inbox) = mpsc::unbounded_channel::<Post>();
+    read_casual_maps(cs2_dir.clone(), events.clone());
     // A check run never writes CS2's cfg: it would hand the owner's CS2 the check's own
     // GSI token, and the next real start would have to ask for a restart of CS2.
-    let cs2_for_gsi = if check_run {
-        None
-    } else {
-        this.steam_dir.as_deref()
-    };
+    let cs2_for_gsi = if check_run { None } else { cs2_dir.as_deref() };
     let gsi = gsi_setup::set_up(&data_dir, cs2_for_gsi, posts).await;
     let _endpoint: Option<GsiEndpoint> = gsi.endpoint;
     this.input(now(), Input::GsiSetup(gsi.setup));
@@ -161,6 +161,25 @@ pub async fn run(
             }
         }
     }
+}
+
+/// Reads casual's maps out of CS2's package off the loop, and hands them to the app (05
+/// §2.1). It only reads, so a check run reads them too. Without CS2 the app keeps the
+/// servers' maps and tidied names.
+fn read_casual_maps(cs2_dir: Option<PathBuf>, events: mpsc::UnboundedSender<Event>) {
+    let Some(cs2_dir) = cs2_dir else {
+        return;
+    };
+    tokio::task::spawn_blocking(move || {
+        let files = cs2_package::read_casual_files(&cs2_dir);
+        let casual = CasualMaps::read(files.gamemodes.as_deref(), files.names.as_deref());
+        let rotation = casual.maps([]).len();
+        log::info!(
+            "casual's maps from CS2's files: {rotation} maps, {} names",
+            casual.names().len()
+        );
+        let _ = events.send(Event::Input(Box::new(Input::CasualMaps(casual))));
+    });
 }
 
 /// Sleeps until `wake`, or for ever without one.

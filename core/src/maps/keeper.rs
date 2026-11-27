@@ -1,7 +1,7 @@
 //! Pinned maps and the keeper (04 §12): a pinned-maps join started by itself when the
 //! user's casual match ends or lands on a map not pinned, and the finder's "keep" need.
 
-use super::labels::map_label;
+use super::labels::MapNames;
 use crate::gsi_state::UserState;
 use crate::steam::presence::CASUAL_ROUNDS_TO_WIN;
 
@@ -37,10 +37,10 @@ impl Keeper {
 
     /// The pinned row's name: the maps' names joined by " / " (04 §12.2).
     #[must_use]
-    pub fn label(&self) -> String {
+    pub fn label(&self, names: &MapNames) -> String {
         self.pins
             .iter()
-            .map(|map| map_label(map))
+            .map(|map| names.label(map))
             .collect::<Vec<_>>()
             .join(" / ")
     }

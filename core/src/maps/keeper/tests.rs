@@ -1,6 +1,12 @@
 use super::*;
 use crate::gsi_state::{MapBlock, Score};
 
+fn names() -> MapNames {
+    MapNames::read(
+        r#""lang" { "Tokens" { "SFUI_Map_de_dust2" "Dust II" "SFUI_Map_de_mirage" "Mirage" } }"#,
+    )
+}
+
 fn casual(map: &str, phase: &str, score: Option<(u32, u32)>) -> UserState {
     UserState {
         map: Some(MapBlock {
@@ -36,9 +42,9 @@ fn pinned(pins: &[&str]) -> Keeper {
 fn pins_keep_their_order_and_name_the_pinned_row() {
     let mut keeper = pinned(&["de_dust2", "de_mirage"]);
     assert_eq!(keeper.pins(), ["de_dust2", "de_mirage"]);
-    assert_eq!(keeper.label(), "Dust II / Mirage");
+    assert_eq!(keeper.label(&names()), "Dust II / Mirage");
     keeper.toggle("de_dust2");
-    assert_eq!(keeper.label(), "Mirage");
+    assert_eq!(keeper.label(&names()), "Mirage");
 }
 
 // spec: 04 §12.3

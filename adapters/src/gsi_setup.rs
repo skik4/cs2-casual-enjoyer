@@ -13,7 +13,6 @@ use tokio::sync::mpsc;
 use crate::gsi_cfg::install_cfg;
 use crate::gsi_endpoint::{DEFAULT_PORT, GsiEndpoint, Post};
 use crate::gsi_store::{GsiLoaded, GsiStoreFile, GsiStored};
-use crate::locate::find_cs2_dir;
 use crate::win::random_bytes;
 
 /// What the setup left: the endpoint, while it listens, and the outcome for the footer.
@@ -25,10 +24,11 @@ pub struct GsiRunning {
     pub setup: Setup,
 }
 
-/// Runs the setup. Accepted posts go to `posts` for as long as the endpoint lives.
+/// Runs the setup for CS2 in `cs2_dir`, found once per start (05 §3). Accepted posts go to
+/// `posts` for as long as the endpoint lives.
 pub async fn set_up(
     data_dir: &Path,
-    steam_dir: Option<&Path>,
+    cs2_dir: Option<&Path>,
     posts: mpsc::UnboundedSender<Post>,
 ) -> GsiRunning {
     let mut store = GsiStoreFile::new(data_dir);
@@ -57,13 +57,13 @@ pub async fn set_up(
             log::warn!("gsi.json could not be saved: {error:?}");
         }
     }
-    let Some(cs2_dir) = steam_dir.and_then(find_cs2_dir) else {
+    let Some(cs2_dir) = cs2_dir else {
         return GsiRunning {
             endpoint: Some(endpoint),
             setup: Setup::Cs2NotFound,
         };
     };
-    let setup = match install_cfg(&cs2_dir, &cfg_text(port, &token)) {
+    let setup = match install_cfg(cs2_dir, &cfg_text(port, &token)) {
         Ok(installed) => Setup::Ready {
             changed: installed.changed,
         },

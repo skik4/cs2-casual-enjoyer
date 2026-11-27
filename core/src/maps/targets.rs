@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::finder::MapFinder;
 use super::keeper::Keeper;
-use super::labels::map_label;
+use super::labels::MapNames;
 use crate::join::{JoinId, MapSource, PrimeRules};
 use crate::location::Location;
 use crate::steam::presence::GameServerId;
@@ -36,6 +36,8 @@ pub struct MapTargets<'a> {
     pub picked: &'a HashMap<GameServerId, PickedServer>,
     /// A key reads friends lists.
     pub has_key: bool,
+    /// The maps' names (04 §10.4).
+    pub names: &'a MapNames,
 }
 
 impl MapSource for MapTargets<'_> {
@@ -71,9 +73,9 @@ impl MapSource for MapTargets<'_> {
 
     fn label(&self, join: &JoinId) -> Option<String> {
         match join {
-            JoinId::Map(map) => Some(map_label(map)),
+            JoinId::Map(map) => Some(self.names.label(map)),
             JoinId::Server(server) => self.picked.get(server).map(|picked| picked.label.clone()),
-            JoinId::PinnedMaps => Some(self.keeper.label()),
+            JoinId::PinnedMaps => Some(self.keeper.label(self.names)),
             JoinId::Friend(_) => None,
         }
     }

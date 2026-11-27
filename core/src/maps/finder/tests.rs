@@ -338,7 +338,12 @@ fn friends_on_official_servers_feed_the_list_but_never_join_the_pool() {
     );
     test.round();
     assert_eq!(test.finder.store.pool.len(), 0);
-    assert_eq!(test.finder.maps(&test.location).len(), 1);
+    assert_eq!(
+        test.finder
+            .maps(&test.location, &crate::maps::labels::MapNames::default())
+            .len(),
+        1
+    );
 }
 
 // spec: 04 §4.4

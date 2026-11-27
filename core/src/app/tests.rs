@@ -86,6 +86,16 @@ fn menu_post(user: u64) -> GsiPost {
     .unwrap()
 }
 
+/// CS2's names for the maps the tests play, as `resource/csgo_english.txt` gives them.
+fn cs2_names() -> Input {
+    Input::CasualMaps(CasualMaps::read(
+        None,
+        Some(
+            r#""lang" { "Tokens" { "SFUI_Map_de_dust2" "Dust II" "SFUI_Map_de_mirage" "Mirage" } }"#,
+        ),
+    ))
+}
+
 struct Test {
     now: UnixMs,
     app: App,
@@ -260,7 +270,7 @@ fn rounds_come_every_3_s_but_not_while_minimized_and_one_at_once_on_restore() {
     assert_eq!(friend_rounds(&test.input(Input::Minimized(false))), 1);
 }
 
-// spec: 02 FL-1, 02 FL-3, 02 RW-3
+// spec: 02 FL-1, 02 FL-3, 02 RW-3, 04 §10.4
 #[test]
 fn friends_in_casual_are_listed_with_their_map_and_score() {
     let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2, 3]), SteamLog::unusable());
@@ -273,7 +283,13 @@ fn friends_in_casual_are_listed_with_their_map_and_score() {
     let row = &snapshot.friends[0];
     assert_eq!(row.steam_id, id(2).to_string());
     assert!(row.casual && !row.here);
-    assert_eq!(row.map.as_deref(), Some("Dust II"));
+    assert_eq!(
+        row.map.as_deref(),
+        Some("Dust2"),
+        "tidied before CS2's names are read"
+    );
+    test.input(cs2_names());
+    assert_eq!(test.snapshot().friends[0].map.as_deref(), Some("Dust II"));
     assert_eq!(row.score.as_deref(), Some("3 : 1"));
 }
 
@@ -648,6 +664,7 @@ fn a_token_met_in_its_last_hour_is_told_at_once_its_expiry_replaces_that_and_a_n
 #[test]
 fn every_running_join_is_in_the_bar_and_an_id_reads_back() {
     let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2, 3]), log_open());
+    test.input(cs2_names());
     test.input(Input::Join(JoinRequest::Friend(id(2))));
     test.input(Input::Join(JoinRequest::Map("de_dust2".to_owned())));
     let joins = test.snapshot().joins;
@@ -712,6 +729,11 @@ fn on_official(map: &str, server: &str) -> Option<SteamAccount> {
 #[test]
 fn the_maps_tab_lists_maps_with_their_servers_and_their_facts() {
     let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_closed());
+    // A name of CS2's own that tidying could not give, so the rows must read CS2's names.
+    test.input(Input::CasualMaps(CasualMaps::read(
+        None,
+        Some(r#""lang" { "Tokens" { "SFUI_Map_de_mirage" "Mirage 2" } }"#),
+    )));
     let effects = test.input(Input::SetView(View::Maps));
     let Some((request, _)) = asks(&effects)
         .into_iter()
@@ -733,7 +755,7 @@ fn the_maps_tab_lists_maps_with_their_servers_and_their_facts() {
     };
     assert_eq!(
         (row.map.as_str(), row.label.as_str()),
-        ("de_mirage", "Mirage")
+        ("de_mirage", "Mirage 2")
     );
     assert_eq!((row.servers, row.prime_servers), (1, 1));
     let [server] = row.rows.as_slice() else {
@@ -744,7 +766,7 @@ fn the_maps_tab_lists_maps_with_their_servers_and_their_facts() {
     assert_eq!(server.prime_players, 1);
     test.input(Input::TogglePin("de_mirage".to_owned()));
     let pinned = test.snapshot().maps.pinned.unwrap();
-    assert_eq!(pinned.label.as_str(), "Mirage");
+    assert_eq!(pinned.label.as_str(), "Mirage 2");
 }
 
 // spec: 04 §10.5

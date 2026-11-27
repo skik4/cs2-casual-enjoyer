@@ -247,9 +247,12 @@ impl App {
             language: self.settings.language.map(crate::settings::Language::code),
             tutorial_done: self.settings.tutorial_done,
             account: self.account_view(now),
-            friends: self
-                .roster
-                .friend_rows(self.account.friends(), &self.joins, &location),
+            friends: self.roster.friend_rows(
+                self.account.friends(),
+                &self.joins,
+                &location,
+                self.casual.names(),
+            ),
             friends_loaded: self.account.has_friends() && self.roster.answered(),
             joins: self.join_views(),
             launch: self.launch.phase().map(|phase| LaunchView {

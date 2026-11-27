@@ -116,6 +116,8 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
 10. **The design of variant 1** ([design/plan.md](../design/plan.md)).
     - Chosen by the owner on 2026-11-26 and corrected on 11-27, after the design round of 2026-11-24 to 11-27 ([design/README.md](../design/README.md)).
     - Decided by the owner on 2026-11-27: all nine stages of that plan, the lobby included, come before the 1.0 release; the design's open questions go as it recommended.
+    - Stages 1 to 6 built, reviewed against the design and committed by 2026-11-28 (`acd348a`).
+    - Stage 7 built on 2026-11-28: casual's maps and their names come out of CS2's package (05 §2.1). Read on the owner's CS2 by an ignored test: 13 maps, named as the design lists them. Nothing shows the rotation yet; the lobby's chips of stage 8 will.
 
 ## In-game checks along the way
 

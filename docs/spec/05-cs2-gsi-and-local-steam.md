@@ -50,8 +50,35 @@ Before 0.9.7, GSI's silence was the only close signal. A join waiting for a slot
 | GSI cfg                                    | `<CS2>\game\csgo\cfg\gamestate_integration_casualenjoyer.cfg` | written when its text changes  | 4.3     |
 | Steam's game log                           | `<Steam>\logs\gameprocess_log.txt`                            | read only                      | 7, 8    |
 | Journal records `gsi`, `steam-log`, `skip` | `%APPDATA%\cs2-casual-enjoyer\join-journal.log`               | appended ([03](03-joining.md)) | 5.7, 8  |
+| Casual's maps and names                    | `<CS2>\game\csgo\pak01_dir.vpk` and its `pak01_NNN.vpk`       | read only                      | 2.1     |
 
 The app writes nothing else into Steam's or CS2's folders, and never creates a folder there.
+
+### 2.1 Casual's maps
+
+Which maps casual plays, and every map's name, come from CS2's own files (owner, 2026-11-27; design/plan.md, stage 7). The list follows CS2's updates, where 0.9.7 had a fixed table of 13 names.
+
+- Both files sit in CS2's package, `<CS2>\game\csgo\pak01_dir.vpk`, a VPK of version 2 (version 1 is read too):
+  - the header, 28 bytes in version 2 and 12 in version 1, gives the tree's size;
+  - the tree lists each file by extension, folder and name, with its archive, offset and length, and the bytes kept in the tree itself;
+  - archive 0x7fff is the dir file, its data starting right after the tree; any other is `pak01_NNN.vpk`, NNN its number in three digits;
+  - names are compared ignoring case. A length or offset outside its file is a failed read.
+- `gamemodes.txt`, through the KeyValues parser of §3:
+  - `gameTypes` → `classic` → `gameModes` → `casual` → `mapgroupsMP` → `template#include` names a template (`sddhcasual` in CS2 1.42.0.1 of 2026-11-23);
+  - that template, under `templates#include`, lists map groups in its order. A group commented out is not listed, so not read (`mg_casualcharlie` on 2026-11-23);
+  - each group's maps are `mapgroups` → the group → `maps`, in their order. A map listed twice keeps its first place.
+- `resource/csgo_english.txt`, UTF-8 with a byte order mark: `lang` → `Tokens` → `SFUI_Map_<code>` is the map's name, the code compared ignoring case. `de_ancient_night` is named "Ancient" there.
+  - Russian names are the same in `csgo_russian.txt`, so the English file alone is read.
+- Read once per start, after CS2's folder is found (§3), off the loop, so a start does not wait for it. Nothing is written.
+- Without CS2's folder, or when `gamemodes.txt` cannot be read or gives no map, casual's maps are the maps of the servers shown (04 §7.6), in their names' order, so the list does not reorder as slots open. Without the language file, names follow the tidy rule of 04 §10.4. Each file counts on its own: names come from the language file whenever it was read.
+- Read on the owner's install on 2026-11-27 and again on 11-28: 13 maps.
+  - Cobblestone (`mg_de_cbble`);
+  - Inferno, Mirage, Dust II (`mg_casualalpha`);
+  - Anubis, Nuke, Cache, Vertigo (`mg_casualdelta`);
+  - Ancient, Train, Overpass (`mg_casualsigma`, Ancient being `de_ancient_night`);
+  - Office, Italy (`mg_hostage`).
+- Unverified in game: whether the official servers' rotation matches `gamemodes.txt`.
+- _Test_: `adapters/src/cs2_package/tests.rs` (files in the dir file and in an archive, version 1, a missing file, a length past the end); `core/src/maps/casual/tests.rs` (the rotation through the template, a commented-out group, a missing template; names, a missing name; the fallback to the servers shown).
 
 ## 3. Finding Steam and CS2
 
@@ -88,7 +115,7 @@ The user sees none of this, unless CS2 is not found: the footer then reads "GSI 
   - bare words, braces, and `//` comments to the end of the line;
   - keys are matched ignoring case, as Steam does; of two equal keys the later wins;
   - broken input gives whatever parsed before the break.
-- CS2's folder is looked up once per app start, by the GSI setup (section 4); Steam's folder also by the game log reader (section 7).
+- CS2's folder is looked up once per app start, and shared by the GSI setup (section 4) and the reader of casual's maps (2.1); Steam's folder also by the game log reader (section 7).
 
 ### Edge cases
 

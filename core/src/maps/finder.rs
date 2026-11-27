@@ -11,6 +11,7 @@ use std::hash::{Hash, Hasher};
 use serde_json::{Map, Value};
 
 use super::checks::{self, Check};
+use super::labels::MapNames;
 use super::servers::{self, MapEntry, Server, build_servers, compare_servers};
 use crate::gsi_state::UserState;
 use crate::join::Record;
@@ -634,11 +635,11 @@ impl MapFinder {
 
     /// The maps of the shown servers, in the list's order (04 §7.6).
     #[must_use]
-    pub fn maps(&self, location: &Location) -> Vec<MapEntry> {
+    pub fn maps(&self, location: &Location, names: &MapNames) -> Vec<MapEntry> {
         servers::maps(
             &self.shown_servers(location),
             |server| joinable(server, location),
-            super::labels::map_label,
+            |map| names.label(map),
         )
     }
 
