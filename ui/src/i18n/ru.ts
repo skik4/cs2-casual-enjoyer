@@ -35,12 +35,32 @@ export const ru: Messages = {
 
   notifications: {
     closeButtonTitle: "Закрыть",
+  },
+
+  notice: {
+    noConnection: {
+      line: "Нет связи со Steam",
+      sentence: "Список друзей не загружен: Steam не ответил.",
+      action: "Повторить",
+    },
+    tokenExpired: {
+      line: "Токен Steam истёк",
+      sentence: "Подключение и лобби недоступны до нового токена.",
+      action: "Новый токен",
+    },
+    tokenRejected: {
+      line: "Steam отклонил токен",
+      sentence: "Подключение остановлено. Нужен новый токен.",
+      action: "Новый токен",
+    },
+    rateLimited: {
+      line: "Steam просит подождать",
+      sentence: "Слишком много запросов. Повтор — чуть позже.",
+    },
     privacy: {
-      warningMain:
-        "Список друзей не получен. Возможно, твой список друзей приватный.",
-      linkText: "Открыть твои настройки приватности Steam",
-      linkTitle: "Открыть твои настройки приватности в Steam",
-      note: 'После того как сделаешь список друзей публичным, нажми "Обновить список друзей", потом можешь вернуть приватность.',
+      line: "Steam не вернул список друзей",
+      sentence: "Возможно, список скрыт настройками приватности.",
+      action: "Приватность",
     },
   },
 
@@ -344,29 +364,34 @@ export const ru: Messages = {
 
   joinBlocked: {
     credential: "Сначала вставь токен Steam или ключ API.",
-    steamId: "Сначала введи свой SteamID64: ключ API не называет аккаунт.",
-    expired: "Токен Steam истёк: сначала получи новый.",
-    turnedDown: "Steam отклонил токен или ключ: сначала получи новый.",
+    steamId: {
+      line: "Сначала введи свой SteamID64",
+      sentence: "Ключ API не называет аккаунт.",
+    },
+    turnedDown: {
+      line: "Steam отклонил токен или ключ",
+      sentence: "Сначала получи новый.",
+    },
   },
 
   joinStopped: {
-    tokenRejected:
-      "Steam отклонил токен, поэтому подключение остановлено. Получи новый токен.",
     keyRejected: "Steam отклонил ключ API, поэтому подключение остановлено.",
   },
 
   errors: {
     pleaseEnterSteamIdAndApiKey: "Введи свой SteamID64 и API Key",
     noFriendsFound: "В твоём списке друзей никого не найдено.",
-    tokenRejected: "Steam не принял токен, получи новый.",
-    keyRejected: "Steam не принял ключ, проверь его.",
-    rateLimited:
-      "Steam просит подождать: слишком много запросов. Попробуй чуть позже.",
-    steamUnavailable: "Steam сейчас недоступен, попробуй позже.",
-    steamError: "Steam ответил ошибкой {status}, попробуй позже.",
-    noConnection:
-      "Не удалось связаться со Steam. Проверь интернет и попробуй ещё раз.",
-    unexpected: "Что-то пошло не так: {message}",
+    tokenRejected: { line: "Steam не принял токен", sentence: "Получи новый." },
+    keyRejected: { line: "Steam не принял ключ", sentence: "Проверь его." },
+    steamUnavailable: {
+      line: "Steam сейчас недоступен",
+      sentence: "Попробуй позже.",
+    },
+    steamError: {
+      line: "Steam ответил ошибкой {status}",
+      sentence: "Попробуй позже.",
+    },
+    unexpected: { line: "Что-то пошло не так", sentence: "{message}" },
   },
 
   validation: {
@@ -378,8 +403,10 @@ export const ru: Messages = {
     vanityNeedsAuth:
       "Сначала введи токен или API-ключ, чтобы распознать ссылку на профиль",
     vanityResolving: "Распознаю ссылку на профиль...",
-    vanityNotResolved:
-      "Не удалось распознать ссылку на профиль. Введи SteamID64 вручную.",
+    vanityNotResolved: {
+      line: "Не удалось распознать ссылку на профиль",
+      sentence: "Введи SteamID64 вручную.",
+    },
     vanityError: "Ошибка при распознавании ссылки на профиль: ",
   },
 

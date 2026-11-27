@@ -122,8 +122,7 @@ export class AccountPanel {
       this.auth.focus();
     });
     byId("account-edit-btn").addEventListener("click", () => {
-      this.shell.send({ type: "editAccount", open: true });
-      this.auth.focus();
+      this.edit();
     });
     byId("account-close-btn").addEventListener("click", () => {
       this.shell.send({ type: "editAccount", open: false });
@@ -141,6 +140,15 @@ export class AccountPanel {
       event.preventDefault();
       this.onHelp("token");
     });
+  }
+
+  /**
+   * Opens the panel for editing, the keyboard in the token field (02 AP-1, TF-2): the
+   * Account button, and a notice's "New token".
+   */
+  edit(): void {
+    this.shell.send({ type: "editAccount", open: true });
+    this.auth.focus();
   }
 
   update(account: AccountView): void {

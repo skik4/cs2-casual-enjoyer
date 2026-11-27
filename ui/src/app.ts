@@ -65,7 +65,9 @@ export class App {
   private readonly gsi: GsiStatus;
 
   constructor(private readonly shell: Shell) {
-    this.notifications = new Notifications(byId("notifications"), shell);
+    this.notifications = new Notifications(byId("notifications"), shell, () => {
+      this.account.edit();
+    });
     this.account = new AccountPanel(shell, (card) => {
       this.notifications.showHelp(card);
     });

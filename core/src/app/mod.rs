@@ -717,12 +717,12 @@ impl App {
             }
             SteamError::TokenRejected => ("errors.tokenRejected", Vec::new()),
             SteamError::KeyRejected => ("errors.keyRejected", Vec::new()),
-            SteamError::RateLimited => ("errors.rateLimited", Vec::new()),
+            SteamError::RateLimited => ("notice.rateLimited", Vec::new()),
             SteamError::Unavailable => ("errors.steamUnavailable", Vec::new()),
             SteamError::Other { status } => {
                 ("errors.steamError", vec![("status", status.to_string())])
             }
-            SteamError::Network => ("errors.noConnection", Vec::new()),
+            SteamError::Network => ("notice.noConnection", Vec::new()),
             SteamError::Unreadable => (
                 "errors.unexpected",
                 vec![("message", "unreadable answer".to_owned())],
@@ -745,7 +745,7 @@ impl App {
             if !commands.is_empty() {
                 let kind = match self.account.kind() {
                     Some(CredentialKind::Key) => "joinStopped.keyRejected",
-                    _ => "joinStopped.tokenRejected",
+                    _ => "notice.tokenRejected",
                 };
                 self.notify_error(&[kind]);
             }

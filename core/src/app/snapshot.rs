@@ -191,7 +191,7 @@ impl Notification {
         Self {
             serial,
             kind: NotificationKind::Privacy,
-            keys: vec!["notifications.privacy.warningMain"],
+            keys: vec!["notice.privacy"],
             params: BTreeMap::from([("steamId", user.to_string())]),
         }
     }

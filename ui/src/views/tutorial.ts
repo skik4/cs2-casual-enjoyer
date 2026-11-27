@@ -39,6 +39,7 @@ const STEP_COUNT = 10;
 const TARGETS: (string | null)[] = [
   null,
   "#api-key-help",
+  // Step 3: the token page's link in the help notice's first way (02 NT-7)
   "#notifications a[href*='ajaxgetasyncconfig']",
   "#auth",
   "#update-friends-btn",
@@ -166,7 +167,9 @@ export class Tutorial {
     this.step = step;
     this.stopCycle();
     if (leaving === 2 && step !== 2)
-      document.querySelector<HTMLElement>(".notification-close-btn")?.click();
+      document
+        .querySelector<HTMLElement>("#notifications .notice-close")
+        ?.click();
     if (step === 2) this.showHelp();
     // 07 T5: the made-up friend heads the list from step 7 on.
     this.lists.lead = step >= 6 ? [{ ...MOCK_FRIEND }] : [];

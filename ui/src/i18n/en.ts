@@ -34,12 +34,35 @@ export const en = {
 
   notifications: {
     closeButtonTitle: "Close",
+  },
+
+  // The notices the design words anew (02 §17, 07 §6; design/texts.md, "Notices"): a line
+  // over one sentence, and the action at the right. The core sends these keys as it sends
+  // the error keys below; views/notifications.ts gives each its icon and its action.
+  notice: {
+    noConnection: {
+      line: "No connection to Steam",
+      sentence: "The friends list did not load: Steam did not answer.",
+      action: "Retry",
+    },
+    tokenExpired: {
+      line: "Steam token expired",
+      sentence: "Joins and the lobby are off until a new token.",
+      action: "New token",
+    },
+    tokenRejected: {
+      line: "Steam turned the token down",
+      sentence: "Joins stopped. A new token is needed.",
+      action: "New token",
+    },
+    rateLimited: {
+      line: "Steam asks to wait",
+      sentence: "Too many requests. Retrying a bit later.",
+    },
     privacy: {
-      warningMain:
-        "No friends list returned. This could be because your friends list is set to private.",
-      linkText: "Open your Steam privacy settings",
-      linkTitle: "Open privacy settings in Steam",
-      note: 'After setting your friends list to public, click "Update Friend List", then you can set it back to private.',
+      line: "Steam returned no friends list",
+      sentence: "The list may be hidden by privacy settings.",
+      action: "Privacy",
     },
   },
 
@@ -343,32 +366,42 @@ export const en = {
       "Could not set up CS2 Game State Integration. The app uses the Steam Web API instead.",
   },
 
+  // The errors the core sends by key, each told as a notice (02 §17): a text of two parts
+  // as a line over a sentence (design/texts.md, "Notices"). An expired token, a token
+  // turned down during joins, the rate limit and no connection have their notice above.
   joinBlocked: {
     credential: "Paste your Steam token or API key first.",
-    steamId:
-      "Enter your SteamID64 first: an API key does not name your account.",
-    expired: "Your Steam token has expired: get a new one first.",
-    turnedDown: "Steam turned your token or key down: get a new one first.",
+    steamId: {
+      line: "Enter your SteamID64 first",
+      sentence: "An API key does not name your account.",
+    },
+    turnedDown: {
+      line: "Steam turned your token or key down",
+      sentence: "Get a new one first.",
+    },
   },
 
   joinStopped: {
-    tokenRejected:
-      "Steam turned the token down, so the join stopped. Get a new token.",
     keyRejected: "Steam turned the API key down, so the join stopped.",
   },
 
   errors: {
     pleaseEnterSteamIdAndApiKey: "Please enter your SteamID64 and API Key",
     noFriendsFound: "No friends found in your friends list.",
-    tokenRejected: "Steam turned the token down, get a new one.",
-    keyRejected: "Steam turned the key down, check it.",
-    rateLimited:
-      "Steam asks to slow down: too many requests. Try again a bit later.",
-    steamUnavailable: "Steam is unavailable right now, try again later.",
-    steamError: "Steam answered with error {status}, try again later.",
-    noConnection:
-      "Couldn't reach Steam. Check your internet connection and try again.",
-    unexpected: "Something went wrong: {message}",
+    tokenRejected: {
+      line: "Steam turned the token down",
+      sentence: "Get a new one.",
+    },
+    keyRejected: { line: "Steam turned the key down", sentence: "Check it." },
+    steamUnavailable: {
+      line: "Steam is unavailable right now",
+      sentence: "Try again later.",
+    },
+    steamError: {
+      line: "Steam answered with error {status}",
+      sentence: "Try again later.",
+    },
+    unexpected: { line: "Something went wrong", sentence: "{message}" },
   },
 
   validation: {
@@ -380,8 +413,10 @@ export const en = {
     vanityNeedsAuth:
       "Enter your API token or key first to resolve profile links",
     vanityResolving: "Resolving profile link...",
-    vanityNotResolved:
-      "Could not resolve the profile link. Please enter SteamID64 manually.",
+    vanityNotResolved: {
+      line: "Could not resolve the profile link",
+      sentence: "Please enter SteamID64 manually.",
+    },
     vanityError: "Error resolving the profile link: ",
   },
 

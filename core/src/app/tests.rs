@@ -290,7 +290,7 @@ fn a_join_without_a_usable_credential_says_what_is_missing_and_offers_no_launch(
         log_closed(),
     );
     test.input(Input::Join(JoinRequest::Friend(id(2))));
-    assert_eq!(notification_keys(&test), vec!["joinBlocked.expired"]);
+    assert_eq!(notification_keys(&test), vec!["notice.tokenExpired"]);
 }
 
 // spec: 03 §3, 05 §10.2
@@ -388,6 +388,55 @@ fn a_key_steam_turns_down_ends_its_joins_and_says_so() {
     assert_eq!(test.snapshot().account.state, "turnedDown");
 }
 
+// spec: 03 §9, 02 NT-2
+#[test]
+fn a_token_steam_turns_down_ends_its_joins_with_the_designs_notice() {
+    let saved = token(1, 10 * HOUR, 1);
+    let (mut test, _) = Test::new(settings(Some(1), Some(&saved), &[2]), log_open());
+    test.input(Input::Join(JoinRequest::Friend(id(2))));
+    test.input(Input::CredentialState {
+        secret: Secret::new(saved),
+        turned_down: true,
+    });
+    assert_eq!(test.snapshot().joins.len(), 0);
+    assert_eq!(notification_keys(&test), vec!["notice.tokenRejected"]);
+}
+
+// spec: 02 LD-7, 02 NT-2
+#[test]
+fn a_failed_load_names_its_notice() {
+    let cases = [
+        (SteamError::Network, "notice.noConnection"),
+        (SteamError::RateLimited, "notice.rateLimited"),
+        (SteamError::TokenRejected, "errors.tokenRejected"),
+        (SteamError::Unavailable, "errors.steamUnavailable"),
+        (SteamError::Other { status: 418 }, "errors.steamError"),
+    ];
+    for (error, key) in cases {
+        let (mut test, _) = Test::new(settings(None, None, &[]), SteamLog::unusable());
+        test.input(Input::TokenInput(KEY.to_owned()));
+        test.input(Input::SteamIdInput(id(1).to_string()));
+        let effects = test.input(Input::Load);
+        let Some(Effect::ReadOwnFriends { load, .. }) = effects
+            .iter()
+            .find(|effect| matches!(effect, Effect::ReadOwnFriends { .. }))
+            .cloned()
+        else {
+            panic!("a load");
+        };
+        test.input(Input::OwnFriends {
+            load,
+            result: Err(error),
+        });
+        assert_eq!(notification_keys(&test), vec![key], "{key}");
+        assert_eq!(
+            test.snapshot().notification.map(|shown| shown.kind),
+            Some(NotificationKind::Error),
+            "{key}"
+        );
+    }
+}
+
 // spec: 07 T2, 02 AR-9
 #[test]
 fn the_tutorial_stops_the_refresh_and_is_remembered_once_it_ends() {
@@ -430,6 +479,7 @@ fn a_load_saves_the_account_and_its_list_and_a_closed_list_warns_about_privacy()
     assert_eq!(saves(&effects).len(), 0);
     let notification = test.snapshot().notification.unwrap();
     assert_eq!(notification.kind, NotificationKind::Privacy);
+    assert_eq!(notification.keys, vec!["notice.privacy"]);
     assert_eq!(notification.params.get("steamId"), Some(&id(1).to_string()));
     let effects = test.input(Input::Load);
     let Some(Effect::ReadOwnFriends { load, .. }) = effects

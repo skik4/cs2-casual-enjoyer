@@ -103,7 +103,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 
 1. The title bar (Part 1), fixed at the top.
 2. A centred content column that scrolls between the two bars:
-   1. A card area. It holds at most one card: an error, the private-list warning, or one of the two help texts (Part 6).
+   1. A card area. It holds at most one card: an error, the private-list warning, or one of the two help texts (Part 6). **1.0, variant 1:** the notice, above the state block, taking no room while there is none (Part 6, N1).
    2. The account bar or the account panel.
       - The bar shows the avatar, the name, the token status, a square refresh button and "Account". It is shown while the credentials work.
       - The panel, "Connect to Steam", has three steps and is shown otherwise, or while the user is editing.
@@ -292,7 +292,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 
   The title bar's title is bold, secondary grey, about 17 px, and letter-spaced by 1 px.
 
-  **1.0, variant 1:** the title bar's name is 13 px regular; the footer is 12.5 px; tabs stay 15 px regular, 24 px apart, with only the active tab underlined (2 px blue) and its count after the name.
+  **1.0, variant 1:** the title bar's name is 13 px regular; the footer is 12.5 px; tabs stay 15 px regular, 24 px apart, with only the active tab underlined (2 px blue) and its count after the name. The card's sizes give way to the notice's: its line 14 px medium, its sentence, a help's sections and their links 13.5 px (N1, N4).
 
 - V16. Motion:
   - colour changes take 0.18 s;
@@ -548,6 +548,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - Every message appears inside the window. The app never uses OS notifications, sounds, taskbar flashing or badges.
 - The channels:
   1. **Cards**, at the top of the content column, one at a time: an error, the private-list warning, the SteamID help, or the token/key help. A card stays until its square close button is clicked or another card replaces it. It has no timeout.
+     - **1.0, variant 1 (design/components.md, "Notice"):** the card is a **notice**, one at a time, above the state block, on the window's ground. It keeps the card's kinds and its life: no timeout, until closed or replaced.
   2. **The CS2 launch overlay**: it dims (90%) and blurs (5 px) the page under a centred card, with Launch and Close.
      - When the offer comes from the GSI badge, the keyboard goes to Launch, or to Close when CS2 already runs.
      - When the overlay closes, the keyboard returns to the element that had it before.
@@ -558,30 +559,56 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   5. **In place**: field borders, the fake friend's error line, the account status line (clickable while it warns), tab counts and the empty-view texts.
   6. **Native tooltips** (V18).
 
+**1.0, variant 1 (owner, 2026-11-26 and 11-27; design/spec-changes.md, "07 UI shell" §6):** the channels are the notice, the state block (joins and the CS2 launch; the lobby once it exists), the footer, in place (fields, the account's status line, counts, empty texts) and tooltips. The launch overlay and the join bar leave the list.
+
 **Rules**
 
 - N1. A card is a flat `--bg-item` box with 4 px corners, padded 12 px at the top and 18 px elsewhere.
   - **1.0:** until 2026-11-27 no card ever showed. The stylesheet still hid the cards' area as 0.x did (`#notifications { display: none }`), while 1.0's page only toggles `.hidden`, so every error, help card and privacy warning stayed off the screen. Found while restyling; the area now hides only while empty (_Test_: `ui/src/tests/style.test.ts` "never hides the notices' area for good").
-  - **1.0, variant 1:** the card has no box, on the ground (stage 4 of design/plan.md redraws it as a notice).
   - Its title is 14.5 px semibold, its text and links 13 px, its lists and notes 12.5 px. A closing note is set off by a rule.
   - An error card has a 3 px red line at its left, and its title is light red.
   - The look comes only from the stylesheet: templates carry no inline style.
+  - **1.0, variant 1 (design/components.md, "Notice"; design/screens/13-notices.png):** the card is a notice on the ground, with no box, stripe or rule. Its parts sit in one row, 12 px apart, centred, at least 40 px high:
+    - a drawn icon, 20 px square;
+    - a line, 14 px medium in the primary text colour, over one sentence, 13.5 px in the secondary grey;
+    - at the right, its action, a long button, and the square close (N2).
+    - The tone lives in the icon alone: Steam's error red (`--red-text`) for errors, yellow (`--yellow`) for warnings, the secondary grey for information. The line is never coloured; the red stripe and the light red title go.
+    - The icons are the design's, drawn on a 24 grid, stroked 1.6 px with round ends: no connection, the warning sign, information. Each is its file used as a mask over the tone's colour.
+    - The look still comes only from the stylesheet.
+    - _Test_: `ui/src/tests/notices.test.ts` "draws each kind of the design: its icon in its tone, the line, the sentence, its action and a square close"; `ui/src/tests/style.test.ts` "the notice".
 - N2. The close button is the app's square button, at the card's top right, with the tooltip "Close".
+  - **1.0, variant 1:** it is the last part of the notice's row, after the action. A closed notice of the core's stays closed while later snapshots still carry it, and the core drops it (02 NT-1; _Test_: `ui/src/tests/notices.test.ts` "is hidden while there is none, and its close hides it, telling the core of its own").
 - N3. Error text:
   - the error's code picks the text, in the current language;
   - a plain string is shown as written;
   - an error with no known code shows "Something went wrong: <message>";
   - the text is always escaped.
   - A private friends list shows the privacy warning instead. When a valid SteamID64 is known, the warning links to the user's Steam privacy settings. The link is built only from a SteamID64.
+  - **1.0, variant 1 (design/texts.md, "Notices"):** the error's key picks the notice. Five are worded by the design ([02](02-account-and-friends.md) NT-2):
+
+    | The core sends         | When                               | Line / sentence                                                               | Icon               | Action                                                                                    |
+    | ---------------------- | ---------------------------------- | ----------------------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------- |
+    | `notice.noConnection`  | the friends list got no answer     | No connection to Steam / The friends list did not load: Steam did not answer. | no connection, red | Retry, grey: loads the friends list again                                                 |
+    | `notice.tokenExpired`  | an expired token keeps a join back | Steam token expired / Joins and the lobby are off until a new token.          | warning sign, red  | New token, in Join's look: opens the account for editing, the keyboard in the token field |
+    | `notice.tokenRejected` | joins ended on a turned-down token | Steam turned the token down / Joins stopped. A new token is needed.           | warning sign, red  | New token, in Join's look                                                                 |
+    | `notice.rateLimited`   | the friends list got Steam's 429   | Steam asks to wait / Too many requests. Retrying a bit later.                 | warning sign, red  | none                                                                                      |
+    | `notice.privacy`       | a key met a private friends list   | Steam returned no friends list / The list may be hidden by privacy settings.  | information, grey  | Privacy, grey: the user's Steam privacy settings, only for a SteamID64; none without one  |
+    - Every other error keeps its text, red with the warning sign and no action. A text of two parts is a line over a sentence ("Steam answered with error 503" / "Try again later."; the error's own message under "Something went wrong"); a text of one part is the line alone; several keys make one line.
+    - The text is still escaped.
+    - The design's sixth notice, "Token expires in {minutes} min" in yellow with New token, has no source: nothing in 1.0 raises it, and when it shows is not decided. No notice is yellow yet.
+    - _Test_: `ui/src/tests/notices.test.ts` "tells every other error by its key: two parts as a line over a sentence, one part as a line, red, with no action", "opens the user's privacy settings only for a SteamID64, through the shell", "retries the friends list, and opens the account for a new token".
 - N4. A help card has a title, then one section per way of doing it (its name, the Steam link, paragraphs, short points), then a closing note.
   - Every link uses the app's one link look.
   - There are no pictures and no pictographs.
+  - **1.0, variant 1:** a help is a notice for information: its title is the line, with no sentence and no action. Its ways and closing note follow under the line in the sentence's size and grey, each way's name medium in the primary colour, its links in the app's one link look at the notice's size, medium; the icon and the close stay level with the line. The design draws no help: this keeps the 0.9 content readable until the design words it. The token's way keeps its link to the token page, the target of the tutorial's step 3 (_Test_: `ui/src/tests/notices.test.ts` "draws a help as an info notice: its title the line, its ways under it, its links the app's one link look"; `ui/src/tests/tutorial.test.ts` "opens the token help on step 3 and points at its token page link; leaving the step closes it").
 - N5. A language switch re-renders the open card. The card's kind and its error are kept for this.
+  - **1.0, variant 1:** the notice is told again, its action and the close's tooltip with it (_Test_: `ui/src/tests/notices.test.ts` "is told again in the new language at a switch, its action and close with it").
 - N6. The page may not raise OS notifications: the permission policy denies them (Part 8).
 
 **Edge cases**
 
 - A new card replaces the old one without a trace.
+  - **1.0, variant 1:** a help and an error alike; the area takes no room while it holds none (_Test_: `ui/src/tests/notices.test.ts` "shows one at a time: the next replaces the one shown, a help and an error alike").
 - If the page fails to start, a card reads "Failed to initialize app: <message>".
 
 **Stored**
@@ -591,6 +618,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 **Code**
 
 - Cards: `src/ui/notification-manager.js:26-122`, re-render `:127-194`. Templates: `src/ui/notification-templates.js:21-182`. Error texts: `src/utils/error-handler.js:10-79`. Styles: `css/notifications.css:3-174`.
+- **1.0, variant 1:** `ui/src/views/notifications.ts`, `ui/src/styles/notifications.css`, the icons `ui/public/assets/icons-svg/offline.svg`, `warning.svg` and `info.svg`.
 - Launch overlay: `css/notifications.css:9-88`, focus `src/ui/cs2-launch-dialog.js:116-117`, `:218`, `:287`, language `:375`.
 - _Test_:
   - `__tests__/notification-help.test.js`: "the SteamID help opens in the same call, headed by its title alone", "every link in the help texts carries the app's one link look", "no notification sets its own look inline: notifications.css alone does", "a language switch re-renders the help that is open", "the close button is the app's square button and hides the help".

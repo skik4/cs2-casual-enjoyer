@@ -172,7 +172,8 @@ describe("the window's style", () => {
       ".account-bar",
       ".account-panel",
       ".state-block",
-      ".notification-content",
+      ".notice",
+      ".notice-text",
       ".view-tabs",
       ".fof-line",
       ".map-sources",
@@ -405,5 +406,96 @@ describe("the title bar", () => {
       )
     ).toEqual([true]);
     expect(tutorial?.getAttribute("data-i18n-attr")).toBe("title");
+  });
+});
+
+describe("the notice", () => {
+  /** The declarations of the one rule whose selector is `selector`. */
+  function rule(selector: string): Map<string, string> {
+    const found = rules().filter((each) => each.selectors.includes(selector));
+    expect(
+      found.map((each) => each.sheet),
+      selector
+    ).toHaveLength(1);
+    return found[0]?.declarations ?? new Map<string, string>();
+  }
+
+  // spec: 07 N1, 07 V15
+  it("draws a 20 square icon, then a medium line over a grey sentence, 12 apart and centred", () => {
+    const notice = rule(".notice");
+    expect(notice.get("display")).toBe("flex");
+    expect(notice.get("align-items")).toBe("center");
+    expect(notice.get("gap")).toBe("12px");
+    expect(notice.get("min-height")).toBe("40px");
+    const icon = rule(".notice-icon");
+    expect([icon.get("width"), icon.get("height")]).toEqual(["20px", "20px"]);
+    expect(icon.get("flex")).toBe("none");
+    const text = rule(".notice-text");
+    expect(text.get("font-size")).toBe("13.5px");
+    expect(text.get("color")).toBe("var(--text-2)");
+    expect(text.get("gap")).toBe("2px");
+    const line = rule(".notice-line");
+    expect(line.get("font-size")).toBe("14px");
+    expect(line.get("font-weight")).toBe("var(--font-weight-medium)");
+    expect(line.get("color")).toBe("var(--text)");
+    // A help's links are the app's one link look, in the notice's size, medium.
+    const link = rule(".notice .link-btn");
+    expect(link.get("font-size")).toBe("inherit");
+    expect(link.get("font-weight")).toBe("var(--font-weight-medium)");
+  });
+
+  // spec: 07 N1, 07 V1, 07 V7
+  it("puts the tone in the icon alone: Steam's red for errors, its yellow for warnings, the secondary grey for information", () => {
+    const tones = [
+      ["error", "--red-text", "#ef806c"],
+      ["warning", "--yellow", "#ffc82c"],
+      ["info", "--text-2", "#8b929a"],
+    ] as const;
+    for (const [tone, token, value] of tones) {
+      expect(rule(`.notice-${tone} .notice-icon`).get("color"), tone).toBe(
+        `var(${token})`
+      );
+      expect(spelled(tokens().get(token) ?? ""), token).toBe(value);
+    }
+    // The icon is its file as a mask over that colour.
+    expect(rule(".notice-icon").get("background")).toBe("currentColor");
+    // Nothing else of the notice takes a tone's colour.
+    const toned = rules().filter(
+      (each) =>
+        each.selectors.some((selector) => selector.includes(".notice")) &&
+        [...each.declarations.values()].some((value) =>
+          /var\(--(red|red-text|yellow|green)\)/.test(value)
+        )
+    );
+    expect(toned.flatMap((each) => each.selectors).sort()).toEqual([
+      ".notice-error .notice-icon",
+      ".notice-warning .notice-icon",
+    ]);
+  });
+
+  // spec: 07 V12, 07 V13
+  it("draws its icons on a 24 grid, stroked 1.6 with round ends, from the design's set", () => {
+    const icons = rules()
+      .flatMap((each) => each.selectors)
+      .map((selector) => /^\.notice-icon\[data-icon="(\w+)"\]$/.exec(selector))
+      .filter((match) => match !== null)
+      .map((match) => match[1] ?? "");
+    expect(icons.sort()).toEqual(["info", "offline", "warning"]);
+    for (const icon of icons) {
+      const image = rule(`.notice-icon[data-icon="${icon}"]`).get("mask-image");
+      expect(image, icon).toBe(`url("/assets/icons-svg/${icon}.svg")`);
+      const svg = read(`ui/public/assets/icons-svg/${icon}.svg`);
+      for (const attribute of [
+        `viewBox="0 0 24 24"`,
+        `fill="none"`,
+        `stroke-width="1.6"`,
+        `stroke-linecap="round"`,
+        `stroke-linejoin="round"`,
+      ])
+        expect(svg, `${icon}: ${attribute}`).toContain(attribute);
+      // Drawn in the colour of the tone it shows, should it ever be drawn as a picture.
+      const stroke = /stroke="(#[0-9a-f]{6})"/.exec(svg)?.[1];
+      expect(["#ef806c", "#8b929a"], icon).toContain(stroke);
+    }
   });
 });

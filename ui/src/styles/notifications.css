@@ -1,88 +1,121 @@
-/* Notifications Component */
+/* The notice (design/components.md, "Notice"; 07 N1): one at a time, above
+   the state block, on the window's ground with no box or stripe */
 
-/* Holds one card at a time; the card itself is .notification-content. Out
-   of the column while it holds none, so it leaves no gap */
-#notifications {
-  position: relative;
-}
-
+/* Holds the one notice. Out of the column while it holds none, so it leaves
+   no gap */
 #notifications:empty {
   display: none;
 }
 
-/* ===== Cards: errors, the privacy warning, the help texts ===== */
-/* On the window's ground with no box or stripe, in the rows' sizes: a
-   14.5px title, 13px text and links, 12.5px lists and notes */
-.notification-content {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--text-2);
-}
-
-/* The close button, the app's square one, at the card's top right */
-.notification-header {
-  position: absolute;
-  top: 0;
-  right: 0;
-}
-
-/* The card's title, or the error itself. As tall as the close button, so
-   the two sit level, and kept clear of it */
-.notification-main-text {
+/* A drawn icon, the words, then the action and a square close, 12 apart */
+.notice {
   display: flex;
   align-items: center;
-  min-height: var(--icon-button-size);
-  padding-right: calc(var(--icon-button-size) + var(--space-xs));
-  font-size: 14.5px;
-  font-weight: var(--font-weight-semibold);
-  line-height: 1.3;
-  color: var(--text);
+  gap: 12px;
+  min-height: 40px;
 }
 
-/* An error says so in Steam's red for error words */
-.notification-content.error .notification-main-text {
+/* A help runs long: its icon and close stay level with its line */
+.notice[data-kind="help"] {
+  align-items: flex-start;
+}
+
+/* The icon, 20 square: the drawn file as a mask over the tone's colour */
+.notice-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask-position: center;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.notice-icon[data-icon="offline"] {
+  mask-image: url("/assets/icons-svg/offline.svg");
+}
+
+.notice-icon[data-icon="warning"] {
+  mask-image: url("/assets/icons-svg/warning.svg");
+}
+
+.notice-icon[data-icon="info"] {
+  mask-image: url("/assets/icons-svg/info.svg");
+}
+
+/* The tone lives in the icon alone: Steam's red for error words, its yellow
+   for warnings, the secondary grey for information */
+.notice-error .notice-icon {
   color: var(--red-text);
 }
 
-/* One way to do what the card explains: its name, the Steam link and the
-   steps */
-.notification-section {
+.notice-warning .notice-icon {
+  color: var(--yellow);
+}
+
+.notice-info .notice-icon {
+  color: var(--text-2);
+}
+
+/* A bold line over one sentence in the secondary grey */
+.notice-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.notice-line {
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
+}
+
+/* A help's ways of doing it, under its line in the sentence's size and grey:
+   each way's name, its Steam link, its paragraphs and points, then a closing
+   note. The design draws no help; this keeps the content readable */
+.notice-more {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.notice-section {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 4px;
 }
 
-.notification-section-title {
-  font-weight: var(--font-weight-semibold);
+.notice-section-title {
+  font-weight: var(--font-weight-medium);
   color: var(--text);
 }
 
-.notification-text {
+.notice-more p,
+.notice-more ul {
   margin: 0;
 }
 
-/* Keys to press and field names stand out, as the map name does in a row */
-.notification-content strong {
-  font-weight: var(--font-weight-semibold);
-  color: var(--text);
-}
-
-.notification-list {
-  margin: 0;
+.notice-more ul {
   padding-left: 18px;
-  font-size: 12.5px;
 }
 
-.notification-list li + li {
-  margin-top: 2px;
+/* Keys to press and field names stand out, as the line does */
+.notice-more strong {
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
 }
 
-/* A closing remark, set off by space alone */
-.notification-content .note {
-  padding-top: var(--space-xs);
-  font-size: 12.5px;
+/* The app's one link look, in the notice's size and medium, as the footer's
+   and the setup's links are */
+.notice .link-btn {
+  font-size: inherit;
+  font-weight: var(--font-weight-medium);
 }

@@ -1,10 +1,12 @@
-// The notification area (02 §17): the core's errors, information and the privacy warning,
-// and the page's own help cards. A new one replaces the one shown; a language switch tells
-// the shown one again (NT-3).
+// The notice (02 §17, 07 §6; design/components.md, "Notice"): one at a time, above the state
+// block, on the window's ground with no box or stripe. A drawn icon in its tone, a line over
+// one sentence, at the right its action and a square close. It tells the core's errors, the
+// privacy warning and the page's own help cards; a new one replaces the one shown, and a
+// language switch tells the shown one again (07 N5).
 
 import type { Notification, Shell } from "../contract";
 import { h, rich } from "../dom";
-import { t } from "../i18n";
+import { has, t } from "../i18n";
 
 export type HelpCard = "steamId" | "token";
 
@@ -12,20 +14,150 @@ type Shown =
   | { kind: "core"; notification: Notification }
   | { kind: "help"; card: HelpCard };
 
+/** Red for errors, yellow for warnings, grey for information (design/components.md). */
+export type Tone = "error" | "warning" | "info";
+
+/** The drawn icons, one file each in ui/public/assets/icons-svg. */
+export type Icon = "offline" | "warning" | "info";
+
+/**
+ * What a notice's button does: load the friends again, open the account for a new token,
+ * or open the user's privacy settings in Steam.
+ */
+export type ActionKind = "retry" | "newToken" | "privacy";
+
+export interface NoticeAction {
+  kind: ActionKind;
+  label: string;
+  /** Join's look: the action is the way out (design/components.md, "Notice"). */
+  join: boolean;
+  /** A link's address; the click leaves through the shell's allow-list (07 C6). */
+  href: string | null;
+}
+
+/** A notice as the user reads it. */
+export interface Notice {
+  /** The design's name for it, "privacy", "help", or "error" for every other error. */
+  name: string;
+  tone: Tone;
+  icon: Icon;
+  line: string;
+  sentence: string | null;
+  action: NoticeAction | null;
+}
+
+/**
+ * The errors the design words anew (design/texts.md, "Notices"), by the key the core sends:
+ * the friends list unanswered, a join kept from starting by an expired token, joins stopped
+ * by a turned-down token, Steam's rate limit. The privacy warning is a kind of its own.
+ */
+const DESIGNED = new Map<string, { icon: Icon; action: ActionKind | null }>([
+  ["notice.noConnection", { icon: "offline", action: "retry" }],
+  ["notice.tokenExpired", { icon: "warning", action: "newToken" }],
+  ["notice.tokenRejected", { icon: "warning", action: "newToken" }],
+  ["notice.rateLimited", { icon: "warning", action: null }],
+]);
+
 const CLOSE_ICON =
   "/assets/icons-svg/close_24dp_000000_FILL0_wght400_GRAD0_opsz24.svg";
 
-/** The words of a core notification: its keys in the current language, joined (02 LD-3). */
-export function notificationText(notification: Notification): string {
-  return notification.keys
-    .map((key) => t(key, notification.params).replace(/[:\s]+$/, ""))
-    .join(". ");
+const STEAM_ID64 = /^\d{17}$/;
+
+/** A text of one or two parts: a line, and a sentence when the text has a second part. */
+function words(
+  key: string,
+  params: Record<string, string>
+): { line: string; sentence: string | null } {
+  if (has(`${key}.line`))
+    return {
+      line: t(`${key}.line`, params),
+      sentence: has(`${key}.sentence`) ? t(`${key}.sentence`, params) : null,
+    };
+  return { line: t(key, params).replace(/[:\s]+$/, ""), sentence: null };
+}
+
+function action(
+  kind: ActionKind,
+  key: string,
+  href: string | null = null
+): NoticeAction {
+  return {
+    kind,
+    label: t(`${key}.action`),
+    join: kind === "newToken",
+    href,
+  };
+}
+
+/**
+ * The core's notification as a notice (02 NT-2, NT-6): a designed one by its key, else its
+ * own text, red, with no action. Several keys are one line, joined (02 LD-3).
+ */
+export function coreNotice(notification: Notification): Notice {
+  if (notification.kind === "privacy") {
+    // 02 NT-6: the button opens the settings of a SteamID64 only.
+    const id = notification.params.steamId ?? "";
+    return {
+      name: "privacy",
+      tone: "info",
+      icon: "info",
+      ...words("notice.privacy", {}),
+      action: STEAM_ID64.test(id)
+        ? action(
+            "privacy",
+            "notice.privacy",
+            `steam://openurl/https://steamcommunity.com/profiles/${id}/edit/settings/`
+          )
+        : null,
+    };
+  }
+  const [first = ""] = notification.keys;
+  const designed =
+    notification.keys.length === 1 ? DESIGNED.get(first) : undefined;
+  if (designed) {
+    return {
+      name: first.replace(/^notice\./, ""),
+      tone: "error",
+      icon: designed.icon,
+      ...words(first, {}),
+      action: designed.action ? action(designed.action, first) : null,
+    };
+  }
+  const told =
+    notification.keys.length === 1
+      ? words(first, notification.params)
+      : {
+          line: notification.keys
+            .map((key) => words(key, notification.params).line)
+            .join(". "),
+          sentence: null,
+        };
+  return {
+    name: "error",
+    tone: "error",
+    icon: "warning",
+    ...told,
+    action: null,
+  };
+}
+
+/** A help card as a notice (02 NT-7): its title is the line; its ways follow under it. */
+export function helpNotice(card: HelpCard): Notice {
+  return {
+    name: "help",
+    tone: "info",
+    icon: "info",
+    line: t(card === "steamId" ? "help.steamId.title" : "help.apiKey.title"),
+    sentence: null,
+    action: null,
+  };
 }
 
 function link(url: string, text: string, title: string): HTMLElement {
   return h("a", { href: url, class: "link-btn", title }, text);
 }
 
+/** One way of doing what the help explains: its name, the Steam link, paragraphs, points. */
 function section(
   title: string,
   texts: string[],
@@ -34,27 +166,23 @@ function section(
 ): HTMLElement {
   return h(
     "div",
-    { class: "notification-section" },
-    h("div", { class: "notification-section-title" }, title),
+    { class: "notice-section" },
+    h("div", { class: "notice-section-title" }, title),
     linked ?? null,
-    ...texts.map((text) =>
-      h("p", { class: "notification-text" }, ...rich(text))
-    ),
+    ...texts.map((text) => h("p", {}, ...rich(text))),
     points.length
-      ? h(
-          "ul",
-          { class: "notification-list" },
-          ...points.map((point) => h("li", {}, ...rich(point)))
-        )
+      ? h("ul", {}, ...points.map((point) => h("li", {}, ...rich(point))))
       : null
   );
 }
 
-/** The help cards (02 NT-7): a title in words, every link the app's one link look. */
-export function helpCard(card: HelpCard): Node[] {
+/**
+ * The help's ways and closing note, under its line (02 NT-7; 07 N4): every link the app's
+ * one link look. The token's way links the token page, the target of the tutorial's step 3.
+ */
+export function helpSections(card: HelpCard): Node[] {
   if (card === "steamId") {
     return [
-      h("div", { class: "notification-main-text" }, t("help.steamId.title")),
       section(
         t("help.steamId.option1Title"),
         [t("help.steamId.option1Body")],
@@ -74,11 +202,10 @@ export function helpCard(card: HelpCard): Node[] {
         [t("help.steamId.option2Body")],
         []
       ),
-      h("div", { class: "note" }, t("help.steamId.note")),
+      h("p", { class: "notice-note" }, t("help.steamId.note")),
     ];
   }
   return [
-    h("div", { class: "notification-main-text" }, t("help.apiKey.title")),
     section(
       t("help.apiKey.option1Title"),
       [t("help.apiKey.option1Body")],
@@ -108,44 +235,22 @@ export function helpCard(card: HelpCard): Node[] {
       )
     ),
     h(
-      "div",
-      { class: "note" },
+      "p",
+      { class: "notice-note" },
       `${t("help.apiKey.note1")} ${t("help.apiKey.note2")}`
     ),
   ];
-}
-
-/** The privacy warning (02 NT-6): a link to the settings only for a SteamID64. */
-export function privacyWarning(steamId: string | undefined): Node[] {
-  const valid = /^\d{17}$/.test(steamId ?? "");
-  return [
-    h(
-      "div",
-      { class: "notification-main-text" },
-      t("notifications.privacy.warningMain")
-    ),
-    valid
-      ? h(
-          "div",
-          { class: "notification-section" },
-          link(
-            `steam://openurl/https://steamcommunity.com/profiles/${steamId ?? ""}/edit/settings/`,
-            t("notifications.privacy.linkText"),
-            t("notifications.privacy.linkTitle")
-          )
-        )
-      : null,
-    h("div", { class: "note" }, t("notifications.privacy.note")),
-  ].filter((node): node is HTMLDivElement => node !== null);
 }
 
 export class Notifications {
   private shown: Shown | null = null;
   private lastSerial = 0;
 
+  /** `newToken` opens the account for a new token, as its own Account button does. */
   constructor(
     private readonly container: HTMLElement,
-    private readonly shell: Shell
+    private readonly shell: Shell,
+    private readonly newToken: () => void = () => undefined
   ) {}
 
   /** The core's notification, when a new one came or the shown one went (02 NT-4). */
@@ -166,7 +271,7 @@ export class Notifications {
     this.draw();
   }
 
-  /** The language changed: the same notification in the new language (02 NT-3). */
+  /** The language changed: the same notice in the new language (02 NT-3, 07 N5). */
   redraw(): void {
     this.draw();
   }
@@ -178,6 +283,26 @@ export class Notifications {
     this.draw();
   }
 
+  private act(kind: ActionKind): void {
+    if (kind === "retry") this.shell.send({ type: "load" });
+    else if (kind === "newToken") this.newToken();
+  }
+
+  private button(found: NoticeAction): HTMLElement {
+    const className = `action-btn${found.join ? "" : " cancel-btn"} notice-action`;
+    if (found.href !== null)
+      return h("a", { href: found.href, class: className }, found.label);
+    const button = h(
+      "button",
+      { type: "button", class: className },
+      found.label
+    );
+    button.addEventListener("click", () => {
+      this.act(found.kind);
+    });
+    return button;
+  }
+
   private draw(): void {
     const shown = this.shown;
     if (!shown) {
@@ -185,29 +310,15 @@ export class Notifications {
       this.container.classList.add("hidden");
       return;
     }
-    let kind: string;
-    let body: Node[];
-    if (shown.kind === "help") {
-      kind = "info";
-      body = helpCard(shown.card);
-    } else if (shown.notification.kind === "privacy") {
-      kind = "error";
-      body = privacyWarning(shown.notification.params.steamId);
-    } else {
-      kind = shown.notification.kind;
-      body = [
-        h(
-          "div",
-          { class: "notification-main-text" },
-          notificationText(shown.notification)
-        ),
-      ];
-    }
+    const notice =
+      shown.kind === "help"
+        ? helpNotice(shown.card)
+        : coreNotice(shown.notification);
     const close = h(
       "button",
       {
         type: "button",
-        class: "icon-btn notification-close-btn",
+        class: "icon-btn notice-close",
         title: t("notifications.closeButtonTitle"),
       },
       h("img", { src: CLOSE_ICON, alt: "", class: "icon-16" })
@@ -216,8 +327,28 @@ export class Notifications {
       this.close();
     });
     this.container.replaceChildren(
-      h("div", { class: "notification-header" }, close),
-      h("div", { class: `notification-content ${kind}` }, ...body)
+      h(
+        "div",
+        { class: `notice notice-${notice.tone}`, "data-kind": notice.name },
+        h("span", {
+          class: "notice-icon",
+          "data-icon": notice.icon,
+          "aria-hidden": "true",
+        }),
+        h(
+          "div",
+          { class: "notice-text" },
+          h("span", { class: "notice-line" }, notice.line),
+          notice.sentence === null
+            ? null
+            : h("span", { class: "notice-sentence" }, notice.sentence),
+          shown.kind === "help"
+            ? h("div", { class: "notice-more" }, ...helpSections(shown.card))
+            : null
+        ),
+        notice.action ? this.button(notice.action) : null,
+        close
+      )
     );
     this.container.classList.remove("hidden");
   }

@@ -48,6 +48,11 @@ function format(
   );
 }
 
+/** Whether `key` names a text, or a group of texts, in the current language. */
+export function has(key: string): boolean {
+  return resolve(key) !== undefined;
+}
+
 /** The text of `key` in the current language; the key itself when it has none. */
 export function t(
   key: string,

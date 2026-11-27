@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { savedPlaceholder, statusLine } from "../views/account";
 import { filterRows, tabCount } from "../views/lists";
 import { emptyText, serverTitle, statusText } from "../views/maps";
-import { notificationText, privacyWarning } from "../views/notifications";
 import { buttonLook, matchOver, rowLook, sameServer } from "../views/rows";
 import { joinName } from "../views/state";
 import { friend, snapshot } from "./fixtures";
@@ -173,41 +172,5 @@ describe("the Maps tab", () => {
       "Final score 8 : 4"
     );
     expect(serverTitle({ ...server, score: null })).toBe("No score yet");
-  });
-});
-
-describe("notifications", () => {
-  // spec: 02 LD-3, 02 NT-2
-  it("tell an error by its keys in the current language", () => {
-    expect(
-      notificationText({
-        serial: 1,
-        kind: "error",
-        keys: [
-          "validation.validSteamIdRequired",
-          "validation.validAuthRequired",
-        ],
-        params: {},
-      })
-    ).toBe("Valid SteamID64 is required. Valid API Key or Token is required");
-    expect(
-      notificationText({
-        serial: 2,
-        kind: "error",
-        keys: ["errors.steamError"],
-        params: { status: "418" },
-      })
-    ).toBe("Steam answered with error 418, try again later.");
-  });
-
-  // spec: 02 NT-6
-  it("link the privacy settings only for a SteamID64", () => {
-    const linked = (id: string | undefined) =>
-      privacyWarning(id).some(
-        (node) => (node as HTMLElement).querySelector("a") !== null
-      );
-    expect(linked("76561198000000001")).toBe(true);
-    expect(linked("123")).toBe(false);
-    expect(linked(undefined)).toBe(false);
   });
 });

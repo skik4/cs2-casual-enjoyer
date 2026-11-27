@@ -121,7 +121,7 @@ const fn missing_key(missing: Missing) -> &'static str {
     match missing {
         Missing::Credential => "joinBlocked.credential",
         Missing::SteamId => "joinBlocked.steamId",
-        Missing::Expired => "joinBlocked.expired",
+        Missing::Expired => "notice.tokenExpired",
         Missing::TurnedDown => "joinBlocked.turnedDown",
     }
 }

@@ -121,6 +121,24 @@ describe("the tutorial", () => {
     ).toBeNull();
   });
 
+  // spec: 07 T4, 07 T6, 02 NT-7
+  it("opens the token help on step 3 and points at its token page link; leaving the step closes it", () => {
+    shell.push(snapshot());
+    app.tutorial.start();
+    key("Enter");
+    key("Enter");
+    expect(counter()).toBe("3 of 10");
+    const target = document.querySelector(
+      "#notifications a[href*='ajaxgetasyncconfig']"
+    );
+    expect(target).not.toBeNull();
+    expect(target?.closest(".notice")?.getAttribute("data-kind")).toBe("help");
+    expect(target?.classList.contains("tutorial-highlight")).toBe(true);
+    key("Enter");
+    expect(counter()).toBe("4 of 10");
+    expect(document.querySelector("#notifications .notice")).toBeNull();
+  });
+
   // spec: 07 T9
   it("shows the current step again in the new language", () => {
     shell.push(snapshot());
