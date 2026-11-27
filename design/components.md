@@ -138,15 +138,15 @@ What the app does now. It is always there; before the first friends list loads, 
 
 ## Sources and key (Servers tab, further down)
 
-- Section heads: "Источники игроков" and "Ключ Steam Web API", 15 regular.
+- Section heads: "Источники игроков" and "Ключ Steam Web API", 15 medium (500), so a head never reads weaker than its rows' names.
 - Source row:
   - the name;
-  - the second line (what it is, "чтение: 12 из 40" with a spinner, "прочитано 24.11");
+  - the second line ("из открытых списков друзей"; "чтение: 12 из 40" in `text-2` after a spinner whose arc is `blue`; "прочитано 24.11");
   - the count, right-aligned in 80, 15 regular with tabular figures;
   - one long button (Очистить, Прочитать; off while reading).
 - Clearing the pool asks in place, in a row of its own: "Удалить из пула:" then Всех, Без Prime: 312, Отмена.
 - Key:
-  - a row "Ключ сохранён", with its sentence and Изменить;
+  - a row "Ключ сохранён", with its sentence and Изменить, which reads Скрыть while the field is open; with no key, "Ключ не задан" with the field open and Удалить off; with the main credential a key, the row alone, with no field;
   - a row with the key field (32 high, outlined), Сохранить (Join look) and Удалить.
 
 ## Account tab

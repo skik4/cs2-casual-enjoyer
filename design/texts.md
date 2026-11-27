@@ -91,23 +91,26 @@ Gone: `join.freeSlot`, `join.noSlot`, `join.waitButton`, `join.connecting`, `joi
 
 ## Tabs and lists
 
-| Key                             | English                                                          | Russian                                                  | Notes                                             |
-| ------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------- |
-| `views.friends`                 | Friends                                                          | Друзья                                                   | kept                                              |
-| `views.servers`                 | Servers                                                          | Серверы                                                  | replaces `views.maps`                             |
-| `views.account`                 | Account                                                          | Аккаунт                                                  | new tab                                           |
-| `index.friendFilterPlaceholder` | Filter by nickname                                               | Фильтр по нику                                           | kept                                              |
-| `views.friendsEmpty`            | No friends in casual                                             | Друзей в casual нет                                      | changed                                           |
-| `views.friendsEmptySub`         | The lobby works without friends too: it searches the lobby maps. | Лобби работает и без друзей: поиск идёт по картам лобби. | new                                               |
-| `mapFinder.updatedAt`           | updated {time}                                                   | обновлено в {time}                                       | kept                                              |
-| `mapFinder.searchingAmong`      | players searched: {count}                                        | игроков в поиске: {count}                                | changed; with a thousands separator (04 smell 24) |
-| `mapFinder.noScoreSub`          | new match                                                        | новый матч                                               | second line of "No score yet"                     |
-| `mapFinder.sourcesTitle`        | Player sources                                                   | Источники игроков                                        | new head                                          |
-| `mapFinder.keyTitle`            | Steam Web API key                                                | Ключ Steam Web API                                       | new head                                          |
-| `mapFinder.clearPoolAsk`        | Remove from the pool:                                            | Удалить из пула:                                         | kept                                              |
-| `mapFinder.clearPoolAll`        | Everyone                                                         | Всех                                                     | now a button                                      |
-| `mapFinder.clearPoolNoPrime`    | Without Prime: {count}                                           | Без Prime: {count}                                       | now a button                                      |
-| `mapFinder.cancel`              | Cancel                                                           | Отмена                                                   | now a button                                      |
+| Key                             | English                                                          | Russian                                                  | Notes                                                       |
+| ------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------- |
+| `views.friends`                 | Friends                                                          | Друзья                                                   | kept                                                        |
+| `views.servers`                 | Servers                                                          | Серверы                                                  | replaces `views.maps`                                       |
+| `views.account`                 | Account                                                          | Аккаунт                                                  | new tab                                                     |
+| `index.friendFilterPlaceholder` | Filter by nickname                                               | Фильтр по нику                                           | kept                                                        |
+| `views.friendsEmpty`            | No friends in casual                                             | Друзей в casual нет                                      | changed                                                     |
+| `views.friendsEmptySub`         | The lobby works without friends too: it searches the lobby maps. | Лобби работает и без друзей: поиск идёт по картам лобби. | new                                                         |
+| `mapFinder.updatedAt`           | updated {time}                                                   | обновлено в {time}                                       | kept                                                        |
+| `mapFinder.searchingAmong`      | players searched: {count}                                        | игроков в поиске: {count}                                | changed; with a thousands separator (04 smell 24)           |
+| `mapFinder.noScoreSub`          | new match                                                        | новый матч                                               | second line of "No score yet"                               |
+| `mapFinder.sourcesTitle`        | Player sources                                                   | Источники игроков                                        | new head                                                    |
+| `mapFinder.keyTitle`            | Steam Web API key                                                | Ключ Steam Web API                                       | new head                                                    |
+| `mapFinder.clearPoolAsk`        | Remove from the pool:                                            | Удалить из пула:                                         | kept                                                        |
+| `mapFinder.clearPoolAll`        | Everyone                                                         | Всех                                                     | now a button                                                |
+| `mapFinder.clearPoolNoPrime`    | Without Prime: {count}                                           | Без Prime: {count}                                       | now a button                                                |
+| `mapFinder.sourceListsSub`      | from public friends lists                                        | из открытых списков друзей                               | second line of both friends-list sources (stage 5)          |
+| `mapFinder.confirmClear`        | Confirm                                                          | Подтвердить                                              | the armed clear, in place of 0.9's two-click text (stage 5) |
+| `mapFinder.hideKey`             | Hide                                                             | Скрыть                                                   | kept; the key toggle while the field is open                |
+| `mapFinder.cancel`              | Cancel                                                           | Отмена                                                   | now a button                                                |
 
 The other Servers tab texts (map and server rows, Prime, sources, key) keep their keys. Their Russian is in the renders.
 

@@ -51,3 +51,18 @@ Reviewed on 2026-11-27.
   - `notice.tokenSoon` comes with stage 6, on EX-2's 60-minute threshold;
   - New token, Enter key, Retry and Account as the credential and load notices' actions;
   - the window's 18 px cross as the notices' close.
+
+## Stage 5: the Servers tab (c88a328)
+
+Reviewed on 2026-11-27.
+
+- Matches: the status line on top and "Только Prime" in the tabs row; drawn chevrons; server rows with their friends, "новый матч" and the reasons; the sections, the pool asking in place, the key rows.
+- Accepted as built:
+  - the pins stay until stage 8: the square before Join, the pinned row above the maps, a 1.6-stroke pushpin;
+  - the friends-list sources keep two buttons, Прочитать and Очистить, with every count in one column;
+  - "Подтвердить" / "Confirm" for the armed clear; "Prime {count}" with no colon; the stopgap empty text pointing to «Серверы».
+- Decided in the review:
+  - section heads at 500;
+  - the reading line in `text-2`, the spinner's arc `blue`, added to 07 V5's blue uses;
+  - the key toggle reads Скрыть while the field is open;
+  - "из открытых списков друзей" as both friends-list sources' second line.
