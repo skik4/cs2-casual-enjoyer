@@ -1,7 +1,7 @@
 // The page: it draws the core's snapshots and sends back what the user does. Nothing here
 // decides what the app does; the core does (docs/architecture.md, "UI").
 
-import type { Shell, Snapshot } from "./contract";
+import type { Shell, Snapshot, ViewName } from "./contract";
 import { byId, show } from "./dom";
 import {
   language,
@@ -10,7 +10,7 @@ import {
   systemLanguage,
   t,
 } from "./i18n";
-import { AccountPanel } from "./views/account";
+import { AccountTab } from "./views/account";
 import { GsiStatus } from "./views/bars";
 import { Lists } from "./views/lists";
 import { MapsTab } from "./views/maps";
@@ -19,12 +19,15 @@ import { StateBlock } from "./views/state";
 import { Tutorial } from "./views/tutorial";
 import { UpdateNotice } from "./views/update";
 
-type ViewName = "friends" | "maps";
-
+/** Every tab's view (07 L4): Friends, Servers, Account. */
 const VIEW_IDS: Record<ViewName, string> = {
   friends: "friends-view",
   maps: "maps-view",
+  account: "account-view",
 };
+
+/** How often the token's minutes are counted again (02 EX-3); display only. */
+export const CLOCK_MS = 60_000;
 
 /** Puts the current language into every element marked with `data-i18n` (07 I2). */
 export function translateStatic(root: ParentNode = document): void {
@@ -55,8 +58,9 @@ export class App {
   private view: ViewName = "friends";
   private languageSet = false;
   private tutorialOffered = false;
+  private startTabChosen = false;
   readonly notifications: Notifications;
-  readonly account: AccountPanel;
+  readonly account: AccountTab;
   readonly lists: Lists;
   readonly maps: MapsTab;
   readonly tutorial: Tutorial;
@@ -69,10 +73,10 @@ export class App {
       byId("notifications"),
       shell,
       (field) => {
-        this.account.edit(field);
+        this.editAccount(field);
       }
     );
-    this.account = new AccountPanel(shell, (card) => {
+    this.account = new AccountTab(shell, (card) => {
       this.notifications.showHelp(card);
     });
     this.lists = new Lists(shell);
@@ -86,10 +90,15 @@ export class App {
       () => {
         this.notifications.showHelp("token");
       },
-      () => {
-        this.showView("friends");
+      (view) => {
+        this.showView(view);
       }
     );
+    // 07 T8: the tutorial's end leaves the Account tab for Friends, unless the account
+    // still needs its setup.
+    this.tutorial.onRunning((running) => {
+      if (!running) this.showView(this.needsSetup() ? "account" : "friends");
+    });
     byId("tutorial-btn").addEventListener("click", () => {
       this.tutorial.start();
     });
@@ -136,10 +145,32 @@ export class App {
     const first = await this.shell.snapshot();
     if (first && !this.snapshot) this.render(first);
     byId("app-version").textContent = `v${await this.shell.version()}`;
-    // 02 EX-3: the bar's time left is read again every minute; it changes the bar only.
     setInterval(() => {
-      this.account.draw();
-    }, 60_000);
+      this.tick();
+    }, CLOCK_MS);
+  }
+
+  /**
+   * 02 EX-3: every minute the token's minutes are counted again, on the Account tab and
+   * in `notice.tokenSoon`. Its state is the core's, which wakes as the state changes.
+   */
+  tick(): void {
+    this.account.draw();
+    this.notifications.tick();
+  }
+
+  /** Whether the account cannot work yet, so the Account tab shows its setup (02 AP-1). */
+  private needsSetup(): boolean {
+    return this.snapshot?.account.panel === "setup";
+  }
+
+  /**
+   * A notice's New token, Enter key or Account (02 NT-2): the Account tab, its setup open
+   * for editing, the keyboard in the token field or the SteamID64 field.
+   */
+  editAccount(field?: "steamId"): void {
+    this.showView("account");
+    this.account.edit(field ?? "auth");
   }
 
   render(snapshot: Snapshot): void {
@@ -148,6 +179,13 @@ export class App {
       this.languageSet = true;
       setLanguage(snapshot.language ?? systemLanguage(navigator.language));
       translateStatic();
+    }
+    // 07 L4: the tab is not stored. A start whose account cannot work yet opens the Account
+    // tab with its setup: the first start, and a start with yesterday's token (02 AP-1,
+    // ST-3); every other start opens Friends.
+    if (!this.startTabChosen) {
+      this.startTabChosen = true;
+      if (snapshot.account.panel === "setup") this.showView("account");
     }
     // 07 T2: the tutorial starts by itself until it was finished or skipped once.
     if (!this.tutorialOffered) {

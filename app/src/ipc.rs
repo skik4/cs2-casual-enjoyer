@@ -32,7 +32,7 @@ pub enum PageInput {
     SteamIdPaste { text: String },
     /// Load friends (02 §8).
     Load,
-    /// The panel opened from the bar, or closed (02 AP-1).
+    /// The Account tab's setup opened for editing, or closed (02 AP-1).
     EditAccount { open: bool },
     /// Join (03 §2).
     Join { target: Target },
@@ -99,14 +99,16 @@ pub enum Target {
     Pinned,
 }
 
-/// A tab.
+/// A tab (07 L4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ViewName {
     /// Friends.
     Friends,
-    /// Maps.
+    /// Maps: the Servers tab.
     Maps,
+    /// The Account tab (02 §16).
+    Account,
 }
 
 /// A source of lists.
@@ -145,6 +147,7 @@ pub fn to_input(page: PageInput) -> Option<Input> {
         PageInput::SetView { view } => Input::SetView(match view {
             ViewName::Friends => View::Friends,
             ViewName::Maps => View::Maps,
+            ViewName::Account => View::Account,
         }),
         PageInput::SetLanguage { language } => Input::SetLanguage(Language::parse(&language)?),
         PageInput::Tutorial { running } => Input::Tutorial(running),
@@ -284,6 +287,21 @@ mod tests {
             read(json!({ "type": "setView", "view": "maps" })),
             Some(Input::SetView(View::Maps))
         ));
+    }
+
+    // spec: 07 L4, 02 AP-1
+    #[test]
+    fn the_page_names_its_three_tabs() {
+        for (name, view) in [
+            ("friends", View::Friends),
+            ("maps", View::Maps),
+            ("account", View::Account),
+        ] {
+            assert!(
+                matches!(read(json!({ "type": "setView", "view": name })), Some(Input::SetView(read)) if read == view),
+                "{name}"
+            );
+        }
     }
 
     // spec: 07 C4

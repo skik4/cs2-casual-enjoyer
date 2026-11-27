@@ -169,8 +169,12 @@ describe("the window's style", () => {
     }
     for (const part of [
       ".friend",
-      ".account-bar",
-      ".account-panel",
+      ".account-profile",
+      ".profile",
+      ".account-rows",
+      ".account-setup",
+      ".account-step",
+      ".account-setup-foot",
       ".state-block",
       ".notice",
       ".notice-text",
@@ -653,5 +657,98 @@ describe("the Servers tab", () => {
       `stroke-width="1.6"`,
     ])
       expect(svg, attribute).toContain(attribute);
+  });
+});
+
+describe("the Account tab", () => {
+  /** The declarations of the one rule whose selector is `selector`. */
+  function rule(selector: string): Map<string, string> {
+    const found = rules().filter((each) => each.selectors.includes(selector));
+    expect(
+      found.map((each) => each.sheet),
+      selector
+    ).toHaveLength(1);
+    return found[0]?.declarations ?? new Map<string, string>();
+  }
+
+  // spec: 02 AP-6, 02 AP-7, 07 V7
+  it("draws the profile: a 56 picture, the name 20 medium, a 7 dot green, yellow or red before the line in grey", () => {
+    const avatar = rule(".account-avatar");
+    expect([avatar.get("width"), avatar.get("height")]).toEqual([
+      "56px",
+      "56px",
+    ]);
+    expect(avatar.get("border-radius")).toBe("var(--radius-control)");
+    const name = rule(".account-name");
+    expect(name.get("font-size")).toBe("20px");
+    expect(name.get("font-weight")).toBe("var(--font-weight-medium)");
+    const status = rule(".account-status");
+    expect(status.get("color")).toBe("var(--text-2)");
+    expect(status.get("gap")).toBe("8px");
+    const dot = rule(".account-dot");
+    expect([dot.get("width"), dot.get("height")]).toEqual(["7px", "7px"]);
+    expect(dot.get("border-radius")).toBe("50%");
+    for (const [tone, colour] of [
+      ["green", "var(--green)"],
+      ["yellow", "var(--yellow)"],
+      ["red", "var(--red)"],
+    ] as const)
+      expect(rule(`.account-dot.dot-${tone}`).get("background"), tone).toBe(
+        colour
+      );
+    // The dot alone carries the state: the line's words stay grey.
+    expect(
+      rules().filter(
+        (each) =>
+          each.selectors.some((selector) =>
+            selector.includes(".account-status")
+          ) &&
+          [...each.declarations.values()].some((value) =>
+            /var(--(red|red-text|yellow|green))/.test(value)
+          )
+      )
+    ).toEqual([]);
+  });
+
+  // spec: 02 AP-3, 02 SI-3, 07 V12, 07 V13
+  it("numbers the setup's steps in 26 circles: edge, blue for the current, green with the drawn check once done; titles 14.5 medium, hints 12.5 grey", () => {
+    const number = rule(".step-num");
+    expect([number.get("width"), number.get("height")]).toEqual([
+      "26px",
+      "26px",
+    ]);
+    expect(number.get("border-radius")).toBe("50%");
+    expect(number.get("box-shadow")).toBe("inset 0 0 0 1px var(--edge)");
+    expect(rule(".step-num.current").get("box-shadow")).toBe(
+      "inset 0 0 0 1px var(--blue)"
+    );
+    const done = rule(".step-num.done");
+    expect(done.get("box-shadow")).toBe("inset 0 0 0 1px var(--green)");
+    expect(done.get("color")).toBe("var(--green)");
+    expect(rule(".step-num.done::before").get("mask")).toContain(
+      `url("/assets/icons-svg/check.svg")`
+    );
+    expect(rule(".account-steps").get("gap")).toBe("18px");
+    const title = rule(".step-title");
+    expect(title.get("font-size")).toBe("14.5px");
+    expect(title.get("font-weight")).toBe("var(--font-weight-medium)");
+    const hint = rule(".step-hint");
+    expect(hint.get("font-size")).toBe("12.5px");
+    expect(hint.get("color")).toBe("var(--text-2)");
+    // The help link 13.5 medium in blue, level with the titles: 26 and 14 in.
+    const link = rule(".step-link");
+    expect(link.get("font-size")).toBe("13.5px");
+    expect(link.get("font-weight")).toBe("var(--font-weight-medium)");
+    expect(link.get("color")).toBe("var(--blue)");
+    expect(rule(".account-setup-foot").get("padding-left")).toBe("40px");
+    // Open in Steam is in Join's look; the profile's buttons grey.
+    const parsed = new DOMParser().parseFromString(page, "text/html");
+    expect(parsed.getElementById("token-page-btn")?.className).toBe(
+      "action-btn"
+    );
+    for (const id of ["refresh-friends-btn", "new-token-btn", "enter-key-btn"])
+      expect(parsed.getElementById(id)?.className, id).toBe(
+        "action-btn cancel-btn"
+      );
   });
 });

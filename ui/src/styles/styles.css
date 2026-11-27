@@ -21,7 +21,7 @@
 /* Form components */
 @import url("./forms.css");
 
-/* Account bar and account panel */
+/* The Account tab: its profile and its setup */
 @import url("./account.css");
 
 /* The state block and its steps */

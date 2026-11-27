@@ -66,6 +66,12 @@ export const en = {
       sentence: "The list may be hidden by privacy settings.",
       action: "Privacy",
     },
+    // The token's last hour (02 NT-2, stage 6): {minutes} counts down from its expiry
+    tokenSoon: {
+      line: "Token expires in {minutes} min",
+      sentence: "A new token comes from the token page in Steam.",
+      action: "New token",
+    },
   },
 
   // The help notices (02 NT-7), as the design session worded them in its review of stage 4
@@ -122,34 +128,47 @@ export const en = {
     friends: "Friends",
     // The Servers tab, 0.9's Maps tab (design/texts.md, "Tabs and lists")
     servers: "Servers",
+    // The Account tab, in place of the account bar and panel (02 §16)
+    account: "Account",
     friendsEmpty:
       "None of your friends is in casual right now. Try the Servers tab.",
   },
 
+  // The Account tab (02 §16; design/texts.md, "Account" and "Setup")
   account: {
+    // The token field's placeholder: the saved credential (02 §2), else what it takes
     savedToken:
       "Token saved, valid until {date}. Paste a new one to replace it.",
     savedTokenExpired: "The saved token has expired. Paste a new one.",
     savedKey: "API key saved. Paste another one to replace it.",
+    fieldPlaceholder: "The token page's contents",
+    // The profile's token line (02 EX-2, RJ-3)
     tokenValidUntil: "Token valid until {date}",
     tokenExpiresIn: "Token expires in {minutes} min",
     tokenExpired: "Token expired, get a new one",
     tokenRejected: "Steam turned the token down, get a new one",
     keyRejected: "Steam turned the key down, check it",
     apiKey: "Steam Web API key",
-    edit: "Account",
-    refreshTitle: "Update the friends list",
-    panelTitle: "Connect to Steam",
-    panelIntro:
-      "Needed about once a day: a Steam token lives for about 24 hours. Your friends load by themselves.",
-    step1: "Open the token page in Steam",
+    // The profile and its rows
+    refresh: "Refresh friends",
+    tokenRow: "Steam token",
+    tokenRowSub:
+      "Lasts about a day. A new one comes from the token page in Steam.",
+    newToken: "New token",
+    steamIdRow: "SteamID",
+    steamIdFromTokenShort: "Taken from the token",
+    keyRow: "Steam Web API key instead of a token",
+    keyRowSub: "Does not expire; SteamID64 is then entered by hand.",
+    enterKey: "Enter key",
+    // The setup's three steps
+    step1: "The token page in Steam",
     openInSteam: "Open in Steam",
-    step1Hint: "The page may look black, that is fine.",
-    step2: "Copy everything and paste it here",
-    step2Hint: "Ctrl+A, Ctrl+C on the Steam page, then Ctrl+V in the field.",
-    steamIdFromToken: "SteamID taken from the token: {steamid}",
-    steamIdPending: "Your SteamID is read from the token",
-    steamIdForKey: "With an API key, enter your SteamID64 too",
+    step1Hint: "The page may open black; that is not an error.",
+    step2: "Everything on the page goes into this field",
+    step2Hint: "Ctrl+A and Ctrl+C on the page, then Ctrl+V here.",
+    step3: "SteamID",
+    step3Hint:
+      "Taken from the token. With an API key, SteamID64 is entered by hand.",
     help: "Token or API key: how to get one",
     close: "Close",
   },
@@ -164,6 +183,15 @@ export const en = {
     sameServer: "same server",
     currentServer: "current server",
     currentMap: "current map",
+  },
+
+  // The state block's lobby texts (design/texts.md, "State block: the lobby"). Until stage 8
+  // of design/plan.md brings the lobby, only the state of an account that cannot work yet,
+  // as at the first start (02 AP-1, stage 6).
+  lobby: {
+    cap: "Lobby",
+    noToken: "Steam token needed",
+    noTokenSub: "The lobby and joins work once the friends list has loaded.",
   },
 
   // The state block while a join runs (03 §11; design/texts.md, "State block: a join").

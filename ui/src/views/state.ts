@@ -3,7 +3,8 @@
 // target's name, one sentence by status, the three steps and Cancel, none once joined.
 //
 // Until the lobby exists (design/plan.md, stage 8), the block has nothing to say between
-// joins: it shows while a join runs or shows that it joined, and is hidden otherwise. With
+// joins of a working account: it shows while a join runs or shows that it joined, and is
+// hidden otherwise. With
 // several joins it shows the one started last, and every running row keeps its own Cancel
 // (owner's answer of 2026-11-27). A join stays in the snapshot as long as its JOINED
 // display lasts (03 §4.3), so the block goes once the core drops it.
@@ -11,6 +12,11 @@
 // The CS2 launch takes the block while one of its phases shows (05 §10.4): the capital line
 // "CS2", a title, a sentence and its buttons, with no steps. Once the launch ends, the
 // block shows the join again, or goes.
+//
+// While the account cannot work yet (02 AP-1), as at the first start, a block with no join
+// or launch says "Steam token needed" over its steps, none reached (design/components.md,
+// "State block"). The design's "Start search", off, belongs to the lobby (design/plan.md,
+// stage 8): until then the state has no button.
 
 import type {
   JoinStatus,
@@ -273,9 +279,31 @@ export class StateBlock {
     const snapshot = this.snapshot;
     const launch = snapshot?.launch ?? null;
     const join = snapshot && !launch ? shownJoin(snapshot) : null;
-    show(this.block, launch !== null || join !== null);
+    const noToken = !launch && !join && snapshot?.account.panel === "setup";
+    show(this.block, launch !== null || join !== null || noToken);
     if (launch) this.drawLaunch(launch);
     else if (snapshot && join) this.drawJoin(join, snapshot);
+    else if (noToken) this.drawNoToken();
+  }
+
+  /** The account cannot work yet: "Steam token needed", no step reached, no button. */
+  private drawNoToken(): void {
+    delete this.block.dataset.phase;
+    this.block.dataset.status = "noToken";
+    this.texts(t("lobby.cap"), t("lobby.noToken"), t("lobby.noTokenSub"));
+    this.icon(null);
+    const steps = this.block.querySelector<HTMLElement>(".steps");
+    if (steps) show(steps, true);
+    this.block
+      .querySelectorAll<HTMLElement>(".steps > .step")
+      .forEach((step, index) => {
+        if (step.className !== "step") step.className = "step";
+        step.removeAttribute("aria-current");
+        setText(step, t(STEP_KEYS[index] ?? ""));
+      });
+    this.label("cancel", null);
+    this.label("close", null);
+    this.label("launch", null);
   }
 
   private drawJoin(join: JoinView, snapshot: Snapshot): void {

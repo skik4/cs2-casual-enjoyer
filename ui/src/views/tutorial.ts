@@ -3,7 +3,7 @@
 // runs and remembers once it is finished or skipped (07 T2, T7; owner's decision of
 // 2026-11-07).
 
-import type { FriendRow, JoinStatus, Shell } from "../contract";
+import type { FriendRow, JoinStatus, Shell, ViewName } from "../contract";
 import { h, rich } from "../dom";
 import { t } from "../i18n";
 import type { Lists } from "./lists";
@@ -52,6 +52,23 @@ const TARGETS: (string | null)[] = [
   null,
 ];
 
+/**
+ * The tab each step shows (07 T1): the Account tab for the first five, whose targets are in
+ * its setup, the Friends tab from the nickname filter on.
+ */
+export const STEP_VIEWS: ViewName[] = [
+  "account",
+  "account",
+  "account",
+  "account",
+  "account",
+  "friends",
+  "friends",
+  "friends",
+  "friends",
+  "friends",
+];
+
 /** Where the card goes (07 T3): below, above, right, left, else centred. */
 export function placeCard(
   target: DOMRect | null,
@@ -95,7 +112,7 @@ export class Tutorial {
     private readonly shell: Shell,
     private readonly lists: Lists,
     private readonly showHelp: () => void,
-    private readonly showFriends: () => void
+    private readonly showView: (view: ViewName) => void
   ) {
     lists.onRowClick = () => this.rowClick();
     document.addEventListener("keydown", (event) => {
@@ -125,10 +142,12 @@ export class Tutorial {
     return this.step >= 0;
   }
 
-  /** Starts at the first step; a start while running does nothing (07 T1). */
+  /**
+   * Starts at the first step, on the Account tab, where its first steps point; a start
+   * while running does nothing (07 T1).
+   */
   start(): void {
     if (this.running) return;
-    this.showFriends();
     this.shell.send({ type: "tutorial", running: true });
     for (const listener of this.startedListeners) listener(true);
     this.go(0);
@@ -170,6 +189,7 @@ export class Tutorial {
       document
         .querySelector<HTMLElement>("#notifications .notice-close")
         ?.click();
+    this.showView(STEP_VIEWS[step] ?? "friends");
     if (step === 2) this.showHelp();
     // 07 T5: the made-up friend heads the list from step 7 on.
     this.lists.lead = step >= 6 ? [{ ...MOCK_FRIEND }] : [];

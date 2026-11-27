@@ -73,7 +73,7 @@ describe("the page", () => {
   });
 
   // spec: 02 AP-1, 02 §2
-  it("forces the panel while the account cannot work, its token field empty", () => {
+  it("shows the setup on the Account tab while the account cannot work, its token field empty", () => {
     const base = snapshot();
     shell.push(
       snapshot({
@@ -81,11 +81,12 @@ describe("the page", () => {
       })
     );
     expect(
-      document.getElementById("account-panel")?.classList.contains("hidden")
+      document.getElementById("account-setup")?.classList.contains("hidden")
     ).toBe(false);
     expect(
-      document.getElementById("account-bar")?.classList.contains("hidden")
+      document.getElementById("account-profile")?.classList.contains("hidden")
     ).toBe(true);
+    expect(app.currentView()).toBe("account");
     const auth = document.getElementById("auth") as HTMLInputElement;
     expect(auth.value).toBe("");
     expect(auth.placeholder).toBe(
@@ -116,7 +117,7 @@ describe("the page", () => {
     ]);
   });
 
-  // spec: 07 L4, 07 L6, 04 §6.1
+  // spec: 07 L4, 07 L6, 04 §6.1, 07 L7
   it("tells the core which tab is open, and shows each tab's tool with it alone", () => {
     app.showView("maps");
     expect(shell.sent.at(-1)).toEqual({ type: "setView", view: "maps" });
@@ -140,10 +141,26 @@ describe("the page", () => {
         .getElementById("friend-filter-input")
         ?.classList.contains("hidden")
     ).toBe(false);
+    // The Account tab has no tool beside the tabs (design/components.md, "Tabs").
+    click(".view-tab[data-view=account]");
+    expect(shell.sent.at(-1)).toEqual({ type: "setView", view: "account" });
+    expect(
+      [...document.querySelectorAll<HTMLElement>(".view-tab")].map((tab) =>
+        tab.getAttribute("aria-selected")
+      )
+    ).toEqual(["false", "false", "true"]);
+    expect(
+      [...document.querySelectorAll<HTMLElement>("[data-tool-for]")].filter(
+        (tool) => !tool.classList.contains("hidden")
+      )
+    ).toEqual([]);
+    expect(
+      document.getElementById("account-view")?.classList.contains("hidden")
+    ).toBe(false);
   });
 
-  // spec: 07 L4, 02 §15
-  it("has two tabs, Friends and Servers, and no fake friends anywhere", () => {
+  // spec: 07 L4, 02 §15, 02 §16
+  it("has three tabs, Friends, Servers and Account, and no fake friends anywhere", () => {
     const tabs = [...document.querySelectorAll<HTMLElement>(".view-tab")].map(
       (tab) => [tab.dataset.view, tab.querySelector("span")?.textContent]
     );
@@ -151,8 +168,13 @@ describe("the page", () => {
     expect(tabs).toEqual([
       ["friends", "Friends"],
       ["maps", "Servers"],
+      ["account", "Account"],
     ]);
-    expect(document.querySelectorAll(".app-view")).toHaveLength(2);
+    expect(document.querySelectorAll(".app-view")).toHaveLength(3);
+    // 0.9's account bar and panel above the tabs are gone (02 §16).
+    expect(document.getElementById("account-bar")).toBeNull();
+    expect(document.getElementById("account-panel")).toBeNull();
+    expect(document.getElementById("account-edit-btn")).toBeNull();
     shell.push(snapshot({ friends: [friend()] }));
     expect(
       document.querySelectorAll("#friends .friend button[data-action]")
@@ -174,8 +196,8 @@ describe("the page", () => {
     );
   });
 
-  // spec: 02 AP-4
-  it("fits the account's picture to the bar's frame", () => {
+  // spec: 02 AP-6
+  it("fits the account's picture to the profile's frame", () => {
     const base = snapshot();
     shell.push(
       snapshot({

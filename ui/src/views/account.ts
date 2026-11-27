@@ -1,13 +1,12 @@
-// The account panel and bar (02 §2 to §5, §16). The token field never shows the saved
-// credential: the core keeps it, and the placeholder names it (02 §2; owner's decision of
-// 2026-11-07).
+// The Account tab (02 §2 to §5, §16; design/components.md, "Account tab" and "Setup"): the
+// profile and its rows while the account works, the setup's three steps otherwise, with
+// Close while it is edited. The token field never shows the saved credential: the core
+// keeps it, and the placeholder names it (02 §2; owner's decision of 2026-11-07). The token's
+// state is the core's answer (02 EX-2): the page words it and counts its minutes down.
 
 import type { AccountView, Shell } from "../contract";
-import { byId, show } from "../dom";
+import { byId, setText, show } from "../dom";
 import { t } from "../i18n";
-
-/** From this long before its expiry the bar calls a token expiring (02 EX-2). */
-const EXPIRY_WARNING_MS = 60 * 60 * 1000;
 
 /** "DD.MM, HH:MM" in local time, the same in both languages (02 EX-2). */
 export function expiryDate(at: number): string {
@@ -16,50 +15,93 @@ export function expiryDate(at: number): string {
   return `${two(date.getDate())}.${two(date.getMonth() + 1)}, ${two(date.getHours())}:${two(date.getMinutes())}`;
 }
 
-/** The bar's status line (02 EX-2, RJ-3): its state and its words, at `now`. */
+/**
+ * The whole minutes a token in its last hour has left, at least one (02 EX-2): the words
+ * of the token line and of `notice.tokenSoon`, counted again at each minute's redraw
+ * (02 EX-3). The core decides the last hour; this only counts it.
+ */
+export function minutesLeft(expiresAt: number | null, now: number): number {
+  const left = (expiresAt ?? now) - now;
+  return Math.max(1, Math.round(left / 60_000) || 0);
+}
+
+/** The token line's dot: green while valid, yellow in its last hour, red after (02 AP-7). */
+export type DotTone = "green" | "yellow" | "red";
+
+/** The token line (02 EX-2, RJ-3, AP-7): the core's state in words, and its dot. */
 export function statusLine(
   account: AccountView,
   now: number
-): { state: string; text: string } {
-  if (account.state === "turnedDown") {
-    return {
-      state: "expired",
-      text: t(
-        account.kind === "key" ? "account.keyRejected" : "account.tokenRejected"
-      ),
-    };
+): { tone: DotTone; text: string } {
+  switch (account.state) {
+    case "turnedDown":
+      return {
+        tone: "red",
+        text: t(
+          account.kind === "key"
+            ? "account.keyRejected"
+            : "account.tokenRejected"
+        ),
+      };
+    case "expired":
+      return { tone: "red", text: t("account.tokenExpired") };
+    case "warn":
+      return {
+        tone: "yellow",
+        text: t("account.tokenExpiresIn", {
+          minutes: minutesLeft(account.expiresAt, now),
+        }),
+      };
+    case "ok":
+      return {
+        tone: "green",
+        text:
+          account.kind === "key"
+            ? t("account.apiKey")
+            : account.expiresAt === null
+              ? ""
+              : t("account.tokenValidUntil", {
+                  date: expiryDate(account.expiresAt),
+                }),
+      };
   }
-  if (account.kind === "key" || account.expiresAt === null) {
-    return {
-      state: "ok",
-      text: account.kind === "key" ? t("account.apiKey") : "",
-    };
-  }
-  const left = account.expiresAt - now;
-  if (left <= 0) return { state: "expired", text: t("account.tokenExpired") };
-  if (left < EXPIRY_WARNING_MS) {
-    return {
-      state: "warn",
-      text: t("account.tokenExpiresIn", {
-        minutes: Math.max(1, Math.round(left / 60_000)),
-      }),
-    };
-  }
-  return {
-    state: "ok",
-    text: t("account.tokenValidUntil", { date: expiryDate(account.expiresAt) }),
-  };
 }
 
-/** The token field's placeholder: the saved credential, never its value (02 §2, 1.0). */
-export function savedPlaceholder(account: AccountView, now: number): string {
+/**
+ * The token field's placeholder (02 §2, 1.0): the saved credential, never its value; with
+ * none saved, what the field takes (design/texts.md, "Setup"). It shows while the field is
+ * empty, when the saved credential is the one in use, so the core's state tells whether
+ * the saved token has expired.
+ */
+export function fieldPlaceholder(account: AccountView): string {
   if (account.savedKind === "key") return t("account.savedKey");
   if (account.savedKind === "token" && account.savedExpiresAt !== null) {
-    return account.savedExpiresAt <= now
+    return account.state === "expired"
       ? t("account.savedTokenExpired")
       : t("account.savedToken", { date: expiryDate(account.savedExpiresAt) });
   }
-  return "";
+  return t("account.fieldPlaceholder");
+}
+
+/** A step of the setup: done, the current one, or still ahead. */
+export type StepState = "done" | "current" | "ahead";
+
+/**
+ * The setup's three steps (design/components.md, "Setup"; 02 SI-3): the token page, done
+ * once it was opened or a credential works; the field, done once it holds a token or key
+ * that has not expired, or the saved one is such; the SteamID, done once it is valid. The
+ * first step not done is the current one, blue; the done ones are green with a check.
+ */
+export function setupSteps(account: AccountView, opened: boolean): StepState[] {
+  const credential =
+    account.kind !== null &&
+    account.tokenLook !== "invalid" &&
+    (account.state === "ok" || account.state === "warn");
+  const done = [credential || opened, credential, account.steamId !== null];
+  const current = done.indexOf(false);
+  return done.map((isDone, index) =>
+    isDone ? "done" : index === current ? "current" : "ahead"
+  );
 }
 
 const LOOK_CLASSES = ["valid-input", "invalid-input", "expired-token-input"];
@@ -74,12 +116,16 @@ function setLook(
   if (look === "expired") input.classList.add("expired-token-input");
 }
 
-export class AccountPanel {
+export class AccountTab {
   private account: AccountView | null = null;
   private steamIdFilled = false;
   private fillSerial = 0;
-  private readonly bar = byId("account-bar");
-  private readonly panel = byId("account-panel");
+  /** "Open in Steam" was pressed: the token page's step is done (design, "Setup"). */
+  private opened = false;
+  /** The field that takes the keyboard once the setup shows (02 TF-2). */
+  private focusWanted: HTMLInputElement | null = null;
+  private readonly profile = byId("account-profile");
+  private readonly setup = byId("account-setup");
   private readonly auth = byId<HTMLInputElement>("auth");
   private readonly steamId = byId<HTMLInputElement>("steam-id");
   private readonly load = byId<HTMLButtonElement>("update-friends-btn");
@@ -111,26 +157,26 @@ export class AccountPanel {
     this.steamId.addEventListener("input", () => {
       this.shell.send({ type: "steamIdInput", text: this.steamId.value });
     });
-    this.load.addEventListener("click", () => {
-      this.shell.send({ type: "load" });
-    });
-    this.refresh.addEventListener("click", () => {
-      this.shell.send({ type: "load" });
-    });
+    // 02 §8: Load friends in the setup and Refresh friends in the profile run one load.
+    for (const button of [this.load, this.refresh]) {
+      button.addEventListener("click", () => {
+        this.shell.send({ type: "load" });
+      });
+    }
     // 02 TF-2: the keyboard waits in the token field for the paste.
     byId("token-page-btn").addEventListener("click", () => {
+      this.opened = true;
       this.auth.focus();
+      this.draw();
     });
-    byId("account-edit-btn").addEventListener("click", () => {
-      this.edit();
-    });
+    // The rows' New token and Enter key: one field takes a token or a key (02 §2).
+    for (const id of ["new-token-btn", "enter-key-btn"]) {
+      byId(id).addEventListener("click", () => {
+        this.edit();
+      });
+    }
     byId("account-close-btn").addEventListener("click", () => {
       this.shell.send({ type: "editAccount", open: false });
-    });
-    byId("account-status").addEventListener("click", () => {
-      if (this.account && statusLine(this.account, this.now()).state !== "ok") {
-        this.shell.send({ type: "editAccount", open: true });
-      }
     });
     byId("steam-id-help").addEventListener("click", (event) => {
       event.preventDefault();
@@ -143,13 +189,23 @@ export class AccountPanel {
   }
 
   /**
-   * Opens the panel for editing (02 AP-1, TF-2): the Account button, and a notice's New
-   * token, Enter key and Account (02 NT-2). The keyboard goes to the token field, or to the
-   * SteamID64 field when a notice asks for the SteamID64.
+   * Opens the setup for editing (02 AP-1, TF-2): the rows' New token and Enter key, and a
+   * notice's New token, Enter key and Account (02 NT-2), once the page has opened the tab.
+   * The keyboard goes to the token field, or to the SteamID64 field when a notice asks for
+   * the SteamID64. The core opens the setup with its next snapshot; the field takes the
+   * keyboard as soon as it shows.
    */
   edit(field: "auth" | "steamId" = "auth"): void {
     this.shell.send({ type: "editAccount", open: true });
-    (field === "steamId" ? this.steamId : this.auth).focus();
+    this.focusWanted = field === "steamId" ? this.steamId : this.auth;
+    this.takeFocus();
+  }
+
+  private takeFocus(): void {
+    const field = this.focusWanted;
+    if (!field) return;
+    field.focus();
+    if (document.activeElement === field) this.focusWanted = null;
   }
 
   update(account: AccountView): void {
@@ -163,50 +219,67 @@ export class AccountPanel {
       this.steamId.value = account.steamIdFill.value;
     }
     this.draw();
+    if (account.panel !== "working") this.takeFocus();
   }
 
   /** Redraws from the last facts: on a language switch, and every minute (02 EX-3). */
   draw(): void {
     const account = this.account;
     if (!account) return;
-    const now = this.now();
-    show(this.panel, account.panel !== "working");
-    show(this.bar, account.panel === "working");
+    const setup = account.panel !== "working";
+    show(this.profile, !setup);
+    show(this.setup, setup);
     show(byId("account-close-btn"), account.panel === "editing");
+    this.drawSetup(account);
+    this.drawProfile(account);
+  }
 
-    this.auth.placeholder = savedPlaceholder(account, now);
+  private drawSetup(account: AccountView): void {
+    this.auth.placeholder = fieldPlaceholder(account);
     setLook(this.auth, account.tokenLook);
     setLook(this.steamId, account.steamIdLook);
     this.steamId.disabled = account.resolving;
     if (account.resolving) this.steamId.value = t("validation.vanityResolving");
-
-    const fromToken = account.kind === "token" && account.steamId !== null;
-    byId("steamid-step-title").textContent = fromToken
-      ? t("account.steamIdFromToken", { steamid: account.steamId ?? "" })
-      : account.kind === "key"
-        ? t("account.steamIdForKey")
-        : t("account.steamIdPending");
+    // 02 SI-3: the SteamID64 field is for a key alone; a token carries its account.
     show(byId("steamid-input-row"), account.kind === "key");
-    const number = byId("steamid-step-num");
-    const done = account.steamId !== null;
-    number.classList.toggle("done", done);
-    number.textContent = done ? "" : "3";
-
+    const states = setupSteps(account, this.opened);
+    this.setup
+      .querySelectorAll<HTMLElement>(".account-step")
+      .forEach((step, index) => {
+        const state = states[index] ?? "ahead";
+        step.dataset.state = state;
+        const number = step.querySelector(".step-num");
+        if (!number) return;
+        number.className = `step-num ${state}`;
+        setText(number, state === "done" ? "" : String(index + 1));
+      });
+    // 02 VA-3, LD-5: Load is off until the inputs are valid, and while a load runs.
     this.load.disabled = !account.loadEnabled;
-    this.load.textContent = account.loading
-      ? t("index.updateFriendsButtonUpdating")
-      : t("index.updateFriendsButton");
-    this.refresh.classList.toggle("busy", account.loading);
-    this.refresh.disabled = account.loading;
+    setText(
+      this.load,
+      account.loading
+        ? t("index.updateFriendsButtonUpdating")
+        : t("index.updateFriendsButton")
+    );
+  }
 
+  private drawProfile(account: AccountView): void {
+    this.refresh.disabled = !account.loadEnabled;
+    setText(
+      this.refresh,
+      account.loading
+        ? t("index.updateFriendsButtonUpdating")
+        : t("account.refresh")
+    );
+    // 02 AP-5: the persona name once known, the SteamID64 until then.
     const name = account.name ?? account.steamId ?? "";
-    byId("account-name").textContent = name;
+    setText(byId("account-name"), name);
     const avatar = byId("account-avatar");
     if (account.avatar) {
       const image =
         avatar.querySelector("img") ?? document.createElement("img");
       image.alt = "";
-      // Fills the 30 px frame; without the class the picture keeps Steam's size and the
+      // Fills the 56 px frame; without the class the picture keeps Steam's size and the
       // frame shows a crop of it.
       image.className = "account-avatar-img";
       if (image.getAttribute("src") !== account.avatar)
@@ -218,10 +291,20 @@ export class AccountPanel {
     } else {
       avatar.textContent = (name[0] ?? "?").toUpperCase();
     }
-    const line = statusLine(account, now);
+    const line = statusLine(account, this.now());
     const status = byId("account-status");
-    status.dataset.state = line.state;
-    status.textContent = line.text;
-    status.classList.toggle("clickable", line.state !== "ok");
+    status.dataset.state = account.state;
+    // 02 AP-7: no dot without words.
+    show(status, line.text !== "");
+    const dot = status.querySelector(".account-dot");
+    if (dot) dot.className = `account-dot dot-${line.tone}`;
+    setText(status.querySelector(".account-status-text"), line.text);
+    // The SteamID row: a token carries it; with a key it was entered, and shows as it is.
+    setText(
+      byId("account-steamid"),
+      account.kind === "key"
+        ? (account.steamId ?? "")
+        : t("account.steamIdFromTokenShort")
+    );
   }
 }

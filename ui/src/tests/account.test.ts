@@ -1,0 +1,504 @@
+// The Account tab (02 §16; design/components.md, "Account tab" and "Setup"): the profile in
+// each state of the token, its rows, the setup's three steps, editing with Close, the first
+// start, and the account opened for editing from a notice; the token's last hour as a
+// notice (02 NT-2); both languages.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import page from "../../index.html?raw";
+import { App } from "../app";
+import type { AccountView, Notification, Snapshot } from "../contract";
+import { setLanguage } from "../i18n";
+import { FakeShell, snapshot } from "./fixtures";
+
+const NOW = new Date(2026, 10, 27, 12, 0, 0).getTime();
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const USER = "76561190000000001";
+
+function mount(): { shell: FakeShell; app: App } {
+  const parsed = new DOMParser().parseFromString(page, "text/html");
+  for (const script of parsed.querySelectorAll("script")) script.remove();
+  document.body.innerHTML = parsed.body.innerHTML;
+  setLanguage("en");
+  const shell = new FakeShell();
+  const app = new App(shell);
+  void shell.onSnapshot((next) => {
+    app.render(next);
+  });
+  return { shell, app };
+}
+
+function element(selector: string): HTMLElement {
+  const found = document.querySelector<HTMLElement>(selector);
+  if (!found) throw new Error(`${selector} is not on the page`);
+  return found;
+}
+
+function shown(selector: string): boolean {
+  return !element(selector).closest(".hidden");
+}
+
+function text(selector: string): string | null {
+  return element(selector).textContent;
+}
+
+/** A working account with an invented name, its token valid for `left` ms. */
+function account(over: Partial<AccountView> = {}): AccountView {
+  return {
+    ...snapshot().account,
+    steamId: USER,
+    savedSteamId: USER,
+    name: "Player",
+    expiresAt: NOW + 10 * HOUR,
+    savedExpiresAt: NOW + 10 * HOUR,
+    ...over,
+  };
+}
+
+function with_(over: Partial<AccountView>, rest: Partial<Snapshot> = {}) {
+  return snapshot({ account: account(over), ...rest });
+}
+
+/** The setup's steps as drawn: each number's state and what it shows. */
+function steps(): string[] {
+  return [...document.querySelectorAll<HTMLElement>(".account-step")].map(
+    (step) => {
+      const number = step.querySelector(".step-num");
+      return `${step.dataset.state ?? ""} ${number?.className ?? ""} "${number?.textContent ?? ""}"`;
+    }
+  );
+}
+
+/** The profile's rows, as the user reads them: title, sentence, button. */
+function rows(): string[] {
+  return [...document.querySelectorAll<HTMLElement>(".account-row")].map(
+    (row) => {
+      const button = row.querySelector("button");
+      return [
+        row.querySelector(".personaname")?.textContent,
+        row.querySelector(".game-line")?.textContent,
+        button ? `[${button.textContent.trim()}]` : "",
+      ]
+        .join(" / ")
+        .replace(/ \/ $/, "");
+    }
+  );
+}
+
+let serial = 100;
+function notice(keys: string[], params: Record<string, string> = {}) {
+  serial += 1;
+  const notification: Notification = { serial, kind: "error", keys, params };
+  return { notification };
+}
+
+function drawnNotice() {
+  const notice = document.querySelector<HTMLElement>("#notifications .notice");
+  if (!notice) return null;
+  const action = notice.querySelector<HTMLElement>(".notice-action");
+  return {
+    kind: notice.dataset.kind,
+    tone: ["error", "warning", "info"].find((tone) =>
+      notice.classList.contains(`notice-${tone}`)
+    ),
+    icon: notice.querySelector<HTMLElement>(".notice-icon")?.dataset.icon,
+    line: notice.querySelector(".notice-line")?.textContent,
+    sentence: notice.querySelector(".notice-sentence")?.textContent,
+    action: action
+      ? `${action.textContent} (${action.classList.contains("cancel-btn") ? "grey" : "join"})`
+      : null,
+  };
+}
+
+describe("the Account tab", () => {
+  let shell: FakeShell;
+  let app: App;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    ({ shell, app } = mount());
+  });
+
+  afterEach(() => {
+    app.tutorial.stop();
+    vi.useRealTimers();
+  });
+
+  // spec: 02 AP-1, 02 AP-5, 02 AP-6, 02 AP-7, 02 EX-2, 02 RJ-3
+  it("shows the profile while the account works: picture, name, the token line with its dot, Refresh friends", () => {
+    shell.push(with_({}));
+    app.showView("account");
+    expect(shown("#account-profile")).toBe(true);
+    expect(shown("#account-setup")).toBe(false);
+    expect(text("#account-name")).toBe("Player");
+    expect(text("#account-avatar")).toBe("P");
+    expect(text("#refresh-friends-btn")?.trim()).toBe("Refresh friends");
+    const line = () => ({
+      dot: element("#account-status .account-dot").className,
+      text: text("#account-status .account-status-text"),
+    });
+    expect(line()).toEqual({
+      dot: "account-dot dot-green",
+      text: "Token valid until 27.11, 22:00",
+    });
+    shell.push(with_({ state: "warn", expiresAt: NOW + 25 * MINUTE }));
+    expect(line()).toEqual({
+      dot: "account-dot dot-yellow",
+      text: "Token expires in 25 min",
+    });
+    shell.push(with_({ state: "expired", expiresAt: NOW }));
+    expect(line()).toEqual({
+      dot: "account-dot dot-red",
+      text: "Token expired, get a new one",
+    });
+    shell.push(with_({ state: "turnedDown" }));
+    expect(line()).toEqual({
+      dot: "account-dot dot-red",
+      text: "Steam turned the token down, get a new one",
+    });
+    shell.push(with_({ kind: "key", expiresAt: null, state: "ok" }));
+    expect(line()).toEqual({
+      dot: "account-dot dot-green",
+      text: "Steam Web API key",
+    });
+    // 02 AP-5: the SteamID64 until Steam names the account.
+    shell.push(with_({ name: null }));
+    expect(text("#account-name")).toBe(USER);
+  });
+
+  // spec: 02 EX-3, 02 EX-2
+  it("counts the last hour's minutes down every minute, the state the core's", () => {
+    shell.push(with_({ state: "warn", expiresAt: NOW + 30 * MINUTE }));
+    expect(text("#account-status .account-status-text")).toBe(
+      "Token expires in 30 min"
+    );
+    vi.setSystemTime(NOW + 10 * MINUTE);
+    app.tick();
+    expect(text("#account-status .account-status-text")).toBe(
+      "Token expires in 20 min"
+    );
+    expect(element("#account-status .account-dot").className).toBe(
+      "account-dot dot-yellow"
+    );
+  });
+
+  // spec: 02 §16, 02 SI-1, 02 NT-2, 02 TF-2
+  it("lists the token, the SteamID and the key, each with its sentence and one long button or none", () => {
+    shell.push(with_({}));
+    expect(rows()).toEqual([
+      "Steam token / Lasts about a day. A new one comes from the token page in Steam. / [New token]",
+      "SteamID / Taken from the token",
+      "Steam Web API key instead of a token / Does not expire; SteamID64 is then entered by hand. / [Enter key]",
+    ]);
+    for (const button of document.querySelectorAll(".account-row button"))
+      expect(button.className).toBe("action-btn cancel-btn");
+    // With a key, the SteamID was entered by hand: the row shows it.
+    shell.push(with_({ kind: "key", expiresAt: null }));
+    expect(rows()[1]).toBe(`SteamID / ${USER}`);
+    // Refresh friends loads, as Load friends does (02 §8).
+    element("#refresh-friends-btn").click();
+    expect(shell.sent.at(-1)).toEqual({ type: "load" });
+    shell.push(with_({ loading: true, loadEnabled: false }));
+    expect(element("#refresh-friends-btn").hasAttribute("disabled")).toBe(true);
+    expect(text("#refresh-friends-btn")).toBe("Loading...");
+  });
+
+  // spec: 02 AP-1, 02 TF-2, 02 NT-2
+  it("opens its setup for editing from a row, the keyboard in the token field, and Close brings the profile back", () => {
+    shell.push(with_({}));
+    app.showView("account");
+    expect(shown("#account-close-btn")).toBe(false);
+    element("#new-token-btn").click();
+    expect(shell.sent.at(-1)).toEqual({ type: "editAccount", open: true });
+    shell.push(with_({ panel: "editing" }));
+    expect(shown("#account-setup")).toBe(true);
+    expect(shown("#account-profile")).toBe(false);
+    expect(document.activeElement?.id).toBe("auth");
+    expect(shown("#account-close-btn")).toBe(true);
+    expect(text("#account-close-btn")?.trim()).toBe("Close");
+    element("#account-close-btn").click();
+    expect(shell.sent.at(-1)).toEqual({ type: "editAccount", open: false });
+    shell.push(with_({}));
+    expect(shown("#account-profile")).toBe(true);
+    (document.activeElement as HTMLElement | null)?.blur();
+    element("#enter-key-btn").click();
+    expect(shell.sent.at(-1)).toEqual({ type: "editAccount", open: true });
+    expect(document.activeElement?.id, "one field for a token or a key").toBe(
+      "auth"
+    );
+    // The setup the app forces has no Close (02 AP-1).
+    shell.push(with_({ panel: "setup" }));
+    expect(shown("#account-close-btn")).toBe(false);
+  });
+
+  // spec: 02 NT-2, 02 AP-1, 02 TF-2, 07 L4
+  it("opens from a notice's New token, Enter key or Account on the Account tab, the keyboard in the token or SteamID64 field", () => {
+    for (const [key, field] of [
+      ["notice.tokenExpired", "auth"],
+      ["errors.keyRejected", "auth"],
+      ["joinBlocked.steamId", "steam-id"],
+    ] as const) {
+      app.showView("friends");
+      (document.activeElement as HTMLElement | null)?.blur();
+      shell.push(with_({ kind: "key", expiresAt: null }, notice([key])));
+      element("#notifications .notice-action").click();
+      expect(app.currentView(), key).toBe("account");
+      expect(shell.sent.at(-1), key).toEqual({
+        type: "editAccount",
+        open: true,
+      });
+      shell.push(with_({ kind: "key", expiresAt: null, panel: "editing" }));
+      expect(document.activeElement?.id, key).toBe(field);
+    }
+  });
+
+  // spec: 02 AP-3, 02 SI-3, 02 VA-3, 02 TF-2, 02 NT-7
+  it("draws the setup's three steps: the current one blue, the done ones green with a check, Load friends off until valid", () => {
+    const empty = {
+      panel: "setup" as const,
+      steamId: null,
+      savedSteamId: null,
+      name: null,
+      kind: null,
+      expiresAt: null,
+      savedKind: null,
+      savedExpiresAt: null,
+      tokenLook: "empty" as const,
+      steamIdLook: "empty" as const,
+      loadEnabled: false,
+    };
+    shell.push(with_(empty));
+    expect(steps()).toEqual([
+      'current step-num current "1"',
+      'ahead step-num ahead "2"',
+      'ahead step-num ahead "3"',
+    ]);
+    const auth = element("#auth") as HTMLInputElement;
+    expect(auth.placeholder).toBe("The token page's contents");
+    expect(element("#update-friends-btn").hasAttribute("disabled")).toBe(true);
+    expect(text("#update-friends-btn")?.trim()).toBe("Load friends");
+    expect(shown("#steamid-input-row"), "no SteamID64 field for a token").toBe(
+      false
+    );
+    // Open in Steam: the page's step is done, and the keyboard waits in the field.
+    element("#token-page-btn").click();
+    expect(document.activeElement).toBe(auth);
+    expect(steps()[0]).toBe('done step-num done ""');
+    expect(steps()[1]).toBe('current step-num current "2"');
+    // A valid token pasted: its account is read from it, and Load is on.
+    shell.push(
+      with_({
+        ...empty,
+        kind: "token",
+        expiresAt: NOW + 20 * HOUR,
+        steamId: USER,
+        tokenLook: "valid",
+        loadEnabled: true,
+      })
+    );
+    expect(steps()).toEqual([
+      'done step-num done ""',
+      'done step-num done ""',
+      'done step-num done ""',
+    ]);
+    expect(element("#update-friends-btn").hasAttribute("disabled")).toBe(false);
+    expect(element("#update-friends-btn").className).toBe("action-btn");
+    element("#update-friends-btn").click();
+    expect(shell.sent.at(-1)).toEqual({ type: "load" });
+    // A key: the SteamID64 field shows, and its step waits for it.
+    shell.push(
+      with_({
+        ...empty,
+        kind: "key",
+        tokenLook: "valid",
+        steamIdLook: "invalid",
+      })
+    );
+    expect(shown("#steamid-input-row")).toBe(true);
+    expect(steps()[2]).toBe('current step-num current "3"');
+    expect(
+      element("#steam-id").classList.contains("invalid-input"),
+      "VA-4"
+    ).toBe(true);
+    // An invalid text in the field: red, and nothing is done.
+    shell.push(with_({ ...empty, tokenLook: "invalid" }));
+    expect(auth.classList.contains("invalid-input")).toBe(true);
+    // The help link opens the token help as a notice (02 NT-7).
+    element("#api-key-help").click();
+    expect(
+      document
+        .querySelector("#notifications .notice")
+        ?.getAttribute("data-kind")
+    ).toBe("help");
+  });
+
+  // spec: 07 L4, 02 AP-1, 02 ST-3
+  it("opens at a start whose account cannot work yet, the first start and yesterday's token; Friends at every other start", () => {
+    shell.push(
+      with_(
+        {
+          panel: "setup",
+          kind: null,
+          steamId: null,
+          savedKind: null,
+          savedExpiresAt: null,
+          loadEnabled: false,
+        },
+        { friendsLoaded: false, tutorialDone: true }
+      )
+    );
+    expect(app.currentView()).toBe("account");
+    expect(shown("#account-setup")).toBe(true);
+    expect(shown("#state-block")).toBe(true);
+    expect(text("#state-block .state-title")).toBe("Steam token needed");
+    // Later snapshots leave the tab where the user puts it.
+    app.showView("friends");
+    shell.push(with_({}));
+    expect(app.currentView()).toBe("friends");
+
+    ({ shell, app } = mount());
+    shell.push(with_({ panel: "setup", state: "expired", expiresAt: NOW }));
+    expect(app.currentView(), "yesterday's token").toBe("account");
+    expect((element("#auth") as HTMLInputElement).placeholder).toBe(
+      "The saved token has expired. Paste a new one."
+    );
+
+    ({ shell, app } = mount());
+    shell.push(with_({}));
+    expect(app.currentView(), "the tab is not stored").toBe("friends");
+    expect(
+      shell.sent.some((input) => input.type === "setView"),
+      "nothing to tell the core: it starts on Friends"
+    ).toBe(false);
+  });
+
+  // spec: 07 I2, 02 §16
+  it("speaks Russian, impersonally", () => {
+    shell.push(with_({}, { language: "ru" }));
+    expect(rows()).toEqual([
+      "Токен Steam / Действует около суток. Новый токен — со страницы токена в Steam. / [Новый токен]",
+      "SteamID / Берётся из токена",
+      "Ключ Steam Web API вместо токена / Не истекает; SteamID64 тогда вводится вручную. / [Ввести ключ]",
+    ]);
+    expect(text("#refresh-friends-btn")).toBe("Обновить друзей");
+    expect(text("#account-status .account-status-text")).toBe(
+      "Токен действует до 27.11, 22:00"
+    );
+    expect(text(".view-tab[data-view=account] span")).toBe("Аккаунт");
+    shell.push(with_({ state: "turnedDown" }, { language: "ru" }));
+    expect(text("#account-status .account-status-text")).toBe(
+      "Steam отклонил токен, нужен новый"
+    );
+    shell.push(
+      with_(
+        { panel: "setup", savedKind: null, kind: null, steamId: null },
+        { language: "ru" }
+      )
+    );
+    expect(
+      [...document.querySelectorAll(".account-step")].map((step) => [
+        step.querySelector(".step-title")?.textContent,
+        step.querySelector(".step-hint")?.textContent,
+      ])
+    ).toEqual([
+      [
+        "Страница токена в Steam",
+        "Страница может открыться чёрной, это не ошибка.",
+      ],
+      [
+        "Всё содержимое страницы — в это поле",
+        "Ctrl+A и Ctrl+C на странице, затем Ctrl+V здесь.",
+      ],
+      [
+        "SteamID",
+        "Берётся из токена. С ключом API SteamID64 вводится вручную.",
+      ],
+    ]);
+    expect(text("#token-page-btn")).toBe("Открыть в Steam");
+    expect(text("#api-key-help")).toBe("Токен или ключ API: как получить");
+    expect(text("#update-friends-btn")).toBe("Загрузить друзей");
+    expect((element("#auth") as HTMLInputElement).placeholder).toBe(
+      "Содержимое страницы токена"
+    );
+    // No "ты" or "вы" in what the tab says (design/README.md, "Plain, impersonal copy").
+    const said = element("#account-view").textContent;
+    expect(said).not.toMatch(
+      /(^|[^а-яё])(ты|твой|твоя|вы|ваш|ваша)([^а-яё]|$)/i
+    );
+  });
+});
+
+describe("the token's last hour", () => {
+  let shell: FakeShell;
+  let app: App;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    ({ shell, app } = mount());
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // spec: 02 NT-2, 02 EX-2, 02 EX-3, 07 N1
+  it("is a yellow notice whose minutes count down, New token in Join's look, and the expiry's notice takes its place", () => {
+    const expiresAt = NOW + 45 * MINUTE;
+    const soon = notice(["notice.tokenSoon"], {
+      expiresAt: String(expiresAt),
+    });
+    shell.push(with_({ state: "warn", expiresAt }, soon));
+    expect(drawnNotice()).toEqual({
+      kind: "tokenSoon",
+      tone: "warning",
+      icon: "warning",
+      line: "Token expires in 45 min",
+      sentence: "A new token comes from the token page in Steam.",
+      action: "New token (join)",
+    });
+    vi.setSystemTime(NOW + 30 * MINUTE);
+    app.tick();
+    expect(drawnNotice()?.line).toBe("Token expires in 15 min");
+    // The same notice in the next snapshot is not drawn anew.
+    shell.push(with_({ state: "warn", expiresAt }, soon));
+    expect(drawnNotice()?.line).toBe("Token expires in 15 min");
+    setLanguage("ru");
+    expect(drawnNotice()).toMatchObject({
+      line: "Токен истекает через 15 мин",
+      sentence: "Новый токен — со страницы токена в Steam.",
+      action: "Новый токен (join)",
+    });
+    setLanguage("en");
+    // At the expiry the core sends its notice in its place.
+    vi.setSystemTime(expiresAt);
+    shell.push(
+      with_(
+        { state: "expired", expiresAt, panel: "setup" },
+        notice(["notice.tokenExpired"])
+      )
+    );
+    expect(drawnNotice()).toMatchObject({
+      kind: "tokenExpired",
+      tone: "error",
+      line: "Steam token expired",
+    });
+  });
+
+  // spec: 02 NT-2, 02 NT-1, 02 TF-2
+  it("opens the Account tab for a new token, and its close tells the core", () => {
+    const expiresAt = NOW + 20 * MINUTE;
+    const soon = notice(["notice.tokenSoon"], {
+      expiresAt: String(expiresAt),
+    });
+    shell.push(with_({ state: "warn", expiresAt }, soon));
+    element("#notifications .notice-action").click();
+    expect(app.currentView()).toBe("account");
+    expect(shell.sent.at(-1)).toEqual({ type: "editAccount", open: true });
+    element("#notifications .notice-close").click();
+    expect(shell.sent.at(-1)).toEqual({ type: "dismissNotification" });
+    expect(drawnNotice()).toBeNull();
+  });
+});

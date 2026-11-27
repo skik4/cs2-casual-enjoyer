@@ -1,23 +1,34 @@
-/* Account bar and account panel: parts of the column on the window's
-   ground, with no box of their own */
+/* The Account tab (02 §16; design/components.md, "Account tab" and
+   "Setup"): the profile and its rows, or the setup's three steps, on the
+   window's ground with no box of their own */
 
-/* ===== Account bar ===== */
-.account-bar {
+/* ===== Profile ===== */
+/* The profile, 22 above the rows: the picture, the name over the token
+   line, and Refresh friends at the right */
+.account-profile {
   display: flex;
-  align-items: center;
-  gap: var(--space-sm);
+  flex-direction: column;
+  gap: 22px;
 }
 
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* 56 square, nearly square corners; the name's first letter until Steam
+   names a picture (02 AP-6) */
 .account-avatar {
-  width: 30px;
-  height: 30px;
+  width: 56px;
+  height: 56px;
   border-radius: var(--radius-control);
   display: grid;
   place-items: center;
   flex-shrink: 0;
   background: var(--button);
   color: var(--white);
-  font-size: 13px;
+  font-size: 22px;
   font-weight: var(--font-weight-bold);
   overflow: hidden;
 }
@@ -29,16 +40,16 @@
   object-fit: cover;
 }
 
-.account-who {
+.profile-text {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  line-height: 1.3;
+  gap: 4px;
 }
 
 .account-name {
-  font-size: 14px;
+  font-size: 20px;
   font-weight: var(--font-weight-medium);
   color: var(--text);
   white-space: nowrap;
@@ -46,75 +57,52 @@
   text-overflow: ellipsis;
 }
 
+/* The token line: a 7 dot, 8 before the words in the secondary grey. The
+   dot alone carries the state (02 AP-7) */
 .account-status {
-  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
   color: var(--text-2);
 }
 
-/* A drawn dot, as the footer's GSI dot: a "●" glyph is in neither Motiva
-   Sans nor Arial */
-.account-status::before {
-  content: "";
-  display: inline-block;
+/* Drawn, as the footer's GSI dot is: a "●" glyph is in neither Motiva Sans
+   nor Arial */
+.account-dot {
+  flex: none;
   width: 7px;
   height: 7px;
-  margin-right: 6px;
   border-radius: 50%;
-  vertical-align: middle;
+}
+
+/* Green while the token is valid, yellow in its last hour, red once it has
+   expired or Steam turned it down */
+.account-dot.dot-green {
   background: var(--green);
 }
 
-.account-status:empty::before {
-  content: none;
-}
-
-.account-status[data-state="warn"],
-.account-status[data-state="expired"] {
-  cursor: pointer;
-}
-
-.account-status[data-state="warn"] {
-  color: var(--yellow);
-}
-
-.account-status[data-state="warn"]::before {
+.account-dot.dot-yellow {
   background: var(--yellow);
 }
 
-.account-status[data-state="expired"] {
-  color: var(--red-text);
-}
-
-.account-status[data-state="expired"]::before {
+.account-dot.dot-red {
   background: var(--red);
 }
 
-/* ===== Account panel ===== */
-.account-panel {
+/* The token, the SteamID and the key: rows as the lists draw them, each
+   with its sentence and one long button or none */
+.account-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== Setup ===== */
+/* Three numbered steps 18 apart, then the help link and Load friends */
+.account-setup {
   display: flex;
   flex-direction: column;
   gap: 18px;
-}
-
-.account-panel-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-md);
-}
-
-.account-panel-title {
-  margin: 0 0 4px;
-  font-size: 18px;
-  font-weight: var(--font-weight-bold);
-  color: var(--text);
-}
-
-.account-panel-intro {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: var(--text-2);
 }
 
 .account-steps {
@@ -126,14 +114,16 @@
   gap: 18px;
 }
 
+/* The number, the title over the hint, and a step's button at the right */
 .account-step {
   display: flex;
   align-items: flex-start;
   gap: 14px;
 }
 
-/* The step's number in a circle outlined in the edge grey; a step done is
-   outlined green, with the app's check icon in place of its number */
+/* The step's number in a 26 circle outlined in the edge grey; the current
+   step outlined blue; a step done outlined green, with the drawn check in
+   place of its number */
 .step-num {
   width: 26px;
   height: 26px;
@@ -148,19 +138,23 @@
   color: var(--text-2);
 }
 
+.step-num.current {
+  box-shadow: inset 0 0 0 1px var(--blue);
+  color: var(--text);
+}
+
 .step-num.done {
   box-shadow: inset 0 0 0 1px var(--green);
   color: var(--green);
 }
 
-/* The step done: the app's check icon, as no font of the app has a check sign */
+/* The design's drawn check, as no font of the app has a check sign */
 .step-num.done::before {
   content: "";
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   background: currentColor;
-  mask: url("/assets/icons-svg/check_24dp_000000_FILL0_wght400_GRAD0_opsz24.svg")
-    center / contain no-repeat;
+  mask: url("/assets/icons-svg/check.svg") center / contain no-repeat;
 }
 
 .step-body {
@@ -168,30 +162,43 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
+  padding-top: 3px;
 }
 
 .step-title {
-  padding-top: 3px;
   font-size: 14.5px;
   font-weight: var(--font-weight-medium);
   color: var(--text);
 }
 
 .step-hint {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--text-2);
 }
 
+/* The token field across the column, 8 under its hint */
+.step-body > input {
+  margin-top: 8px;
+  text-align: left;
+}
+
+/* With a key: the SteamID64 field and its help link */
 .step-row {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.step-row input {
+  max-width: 280px;
+  text-align: left;
 }
 
 .step-link {
-  font-size: 13px;
+  font-size: 13.5px;
+  font-weight: var(--font-weight-medium);
   color: var(--blue);
   text-decoration: none;
   cursor: pointer;
@@ -201,19 +208,15 @@
   text-decoration: underline;
 }
 
-.account-panel input {
-  text-align: left;
-}
-
-.account-panel #steam-id {
-  max-width: 280px;
-}
-
-/* Under the steps, set off by space alone */
-.account-panel-foot {
+/* Under the steps, level with their titles: the help link at the left,
+   Close while editing and Load friends at the right */
+.account-setup-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
+  gap: 8px;
   padding-left: 40px;
+}
+
+.account-setup-foot .step-link {
+  margin-right: auto;
 }

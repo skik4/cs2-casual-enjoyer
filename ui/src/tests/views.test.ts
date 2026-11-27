@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { savedPlaceholder, statusLine } from "../views/account";
+import {
+  fieldPlaceholder,
+  minutesLeft,
+  setupSteps,
+  statusLine,
+} from "../views/account";
 import { filterRows, tabCount } from "../views/lists";
 import { emptyText, serverTitle, statusText } from "../views/maps";
 import { buttonLook, matchOver, rowLook, sameServer } from "../views/rows";
@@ -45,45 +50,90 @@ describe("a row's one button", () => {
     expect(buttonLook(rowLook(null, null, sameServer())).disabled).toBe(false);
   });
 });
-describe("the account bar", () => {
+describe("the Account tab's words", () => {
   const account = snapshot().account;
   const now = 1_762_500_000_000;
 
-  // spec: 02 EX-2, 02 RJ-3
-  it("calls the token valid, expiring in its last hour, expired, or turned down", () => {
+  // spec: 02 EX-2, 02 RJ-3, 02 AP-7
+  it("words the core's state of the token, and colours its dot green, yellow or red", () => {
     expect(
-      statusLine({ ...account, expiresAt: now + 2 * HOUR }, now).state
-    ).toBe("ok");
+      statusLine({ ...account, state: "ok", expiresAt: now + 2 * HOUR }, now)
+        .tone
+    ).toBe("green");
     expect(
-      statusLine({ ...account, expiresAt: now + 10 * 60_000 }, now)
-    ).toEqual({
-      state: "warn",
-      text: "Token expires in 10 min",
-    });
-    expect(statusLine({ ...account, expiresAt: now + 10_000 }, now).text).toBe(
-      "Token expires in 1 min"
-    );
-    expect(statusLine({ ...account, expiresAt: now }, now).state).toBe(
-      "expired"
-    );
+      statusLine(
+        { ...account, state: "warn", expiresAt: now + 10 * 60_000 },
+        now
+      )
+    ).toEqual({ tone: "yellow", text: "Token expires in 10 min" });
+    expect(
+      statusLine({ ...account, state: "warn", expiresAt: now + 10_000 }, now)
+        .text
+    ).toBe("Token expires in 1 min");
+    expect(
+      statusLine({ ...account, state: "expired", expiresAt: now }, now)
+    ).toEqual({ tone: "red", text: "Token expired, get a new one" });
     expect(statusLine({ ...account, state: "turnedDown" }, now)).toEqual({
-      state: "expired",
+      tone: "red",
       text: "Steam turned the token down, get a new one",
     });
     expect(
-      statusLine({ ...account, kind: "key", expiresAt: null }, now).text
-    ).toBe("Steam Web API key");
+      statusLine({ ...account, kind: "key", expiresAt: null }, now)
+    ).toEqual({ tone: "green", text: "Steam Web API key" });
+    // The page never decides the state: an hour's expiry the core calls ok stays ok.
+    expect(
+      statusLine({ ...account, state: "ok", expiresAt: now + 60_000 }, now).tone
+    ).toBe("green");
+  });
+
+  // spec: 02 EX-2, 02 EX-3
+  it("counts whole minutes, at least one", () => {
+    expect(minutesLeft(now + 59 * 60_000 + 40_000, now)).toBe(60);
+    expect(minutesLeft(now + 90_000, now)).toBe(2);
+    expect(minutesLeft(now + 1, now)).toBe(1);
+    expect(minutesLeft(now - 1, now)).toBe(1);
+    expect(minutesLeft(null, now)).toBe(1);
   });
 
   // spec: 02 §2
-  it("names the saved credential in the field, never its value", () => {
-    expect(savedPlaceholder({ ...account, savedKind: "key" }, now)).toBe(
+  it("names the saved credential in the field, never its value, and with none what the field takes", () => {
+    expect(fieldPlaceholder({ ...account, savedKind: "key" })).toBe(
       "API key saved. Paste another one to replace it."
     );
-    expect(savedPlaceholder({ ...account, savedExpiresAt: now - 1 }, now)).toBe(
+    expect(fieldPlaceholder({ ...account, state: "expired" })).toBe(
       "The saved token has expired. Paste a new one."
     );
-    expect(savedPlaceholder({ ...account, savedKind: null }, now)).toBe("");
+    expect(fieldPlaceholder({ ...account, savedKind: null })).toBe(
+      "The token page's contents"
+    );
+  });
+
+  // spec: 02 SI-3, 02 VA-3
+  it("marks the setup's steps done, current or ahead", () => {
+    const none = {
+      ...account,
+      kind: null,
+      steamId: null,
+      savedKind: null,
+      expiresAt: null,
+    };
+    expect(setupSteps(none, false)).toEqual(["current", "ahead", "ahead"]);
+    expect(setupSteps(none, true)).toEqual(["done", "current", "ahead"]);
+    expect(setupSteps({ ...account, tokenLook: "valid" }, false)).toEqual([
+      "done",
+      "done",
+      "done",
+    ]);
+    expect(
+      setupSteps({ ...account, kind: "key", steamId: null }, false)
+    ).toEqual(["done", "done", "current"]);
+    expect(
+      setupSteps({ ...account, state: "expired" }, false),
+      "yesterday's token: its account is known"
+    ).toEqual(["current", "ahead", "done"]);
+    expect(
+      setupSteps({ ...account, tokenLook: "invalid", steamId: null }, false)
+    ).toEqual(["current", "ahead", "ahead"]);
   });
 });
 

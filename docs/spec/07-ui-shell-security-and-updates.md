@@ -107,11 +107,13 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
    2. The account bar or the account panel.
       - The bar shows the avatar, the name, the token status, a square refresh button and "Account". It is shown while the credentials work.
       - The panel, "Connect to Steam", has three steps and is shown otherwise, or while the user is editing.
-   3. The join bar. It shows the running join attempt from any tab, with Cancel, and is hidden when no attempt runs. **1.0, variant 1:** the state block, under the notices and above the account bar until stage 6 of design/plan.md moves the account into a tab ([03](03-joining.md) 11).
+      - **1.0, variant 1 (stage 6 of design/plan.md):** both leave the column for the Account tab (item 4; [02](02-account-and-friends.md) 16).
+   3. The join bar. It shows the running join attempt from any tab, with Cancel, and is hidden when no attempt runs. **1.0, variant 1:** the state block, under the notices and above the tabs ([03](03-joining.md) 11). While the account cannot work yet it says "Steam token needed" ([02](02-account-and-friends.md) AP-1).
    4. The tabs, in this order: **Friends, Maps, Fake Friends**. Each tab has a count badge.
       - The active tab's tool sits at the right of the tabs: the nickname filter for Friends, the search status for Maps. Fake Friends has no tool.
       - **1.0:** two tabs, Friends and Maps. There is no Fake Friends tab ([02](02-account-and-friends.md), 15).
-      - **1.0, variant 1:** Friends and Servers, the Maps tab renamed in its place; the Servers tab's tool is the "Prime only" check box, and its search status moves into the tab, over its rows (L4, L6). The Account tab follows with stage 6 of design/plan.md.
+      - **1.0, variant 1:** Friends and Servers, the Maps tab renamed in its place; the Servers tab's tool is the "Prime only" check box, and its search status moves into the tab, over its rows (L4, L6).
+      - **1.0, variant 1, stage 6:** the Account tab ("Аккаунт") follows, with no count and no tool; it holds the profile or the setup ([02](02-account-and-friends.md) 16).
    5. The view of the active tab. The CS2 launch overlay covers the page whenever it asks a question. **1.0, variant 1:** no overlay covers the page: the launch's phases are drawn in the state block ([05](05-cs2-gsi-and-local-steam.md) 10.4).
 3. The footer, fixed at the bottom and 36 px tall:
    - the GSI indicator at the left;
@@ -128,10 +130,14 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - **1.0, variant 1:** 720 px, centred, 14 px below the title bar; 900 px from a 1200 px window and 1080 px from 1600 px, 0.9's widths scaled to 720. Its parts are 26 px apart, separated by space only.
 - L4. The tab order is Friends, Maps, Fake Friends. **1.0:** Friends, Maps; the fake friends are gone (owner, 2026-11-08). **1.0, variant 1:** Friends, Servers ("Друзья", "Серверы"): the Maps tab is named Servers, in the same place (design/components.md, "Tabs"). The page and the core still call its view `maps` ([04](04-maps.md) 6.1). _Test_: `ui/src/tests/page.test.ts` "has two tabs, Friends and Servers, and no fake friends anywhere"; `ui/src/tests/servers.test.ts` "is named Servers, counts its maps, and has Prime only beside the tabs and the status line over its rows".
   - Friends is open at every start; the choice of tab is not stored.
+    - **1.0, variant 1, stage 6 (design/spec-changes.md, "07 UI shell" §2):** Friends, Servers, Account ("Друзья", "Серверы", "Аккаунт"). The core's views are `friends`, `maps` and `account`; the Account tab asks Steam for nothing of its own.
+    - The tab is still not stored. A start whose account cannot work yet opens the Account tab with its setup ([02](02-account-and-friends.md) AP-1): the first start, with no token, and a start with yesterday's expired token, the daily flow of [02](02-account-and-friends.md) ST-3, where 0.9 forced its panel open. Every other start opens Friends. The tab is never switched under the user during the run: an account that stops working says so by a notice ([02](02-account-and-friends.md) NT-2).
+    - The design names "the first start" alone. A start with an expired token opens the Account tab too, so the daily paste needs no click on the tab; this is the page's reading of the design, for the design session to confirm.
+    - _Test_: `ui/src/tests/page.test.ts` "has three tabs, Friends, Servers and Account, and no fake friends anywhere"; `ui/src/tests/account.test.ts` "opens at a start whose account cannot work yet, the first start and yesterday's token; Friends at every other start"; `app/src/ipc.rs` "the page names its three tabs"; `core/src/app/tests.rs` "the account tab asks steam for nothing of its own".
   - Exactly one view is visible.
   - Switching notifies listeners with the new view and the previous one. The Maps view polls only while it is shown.
 - L5. A tab's count badge shows how many entries the tab holds, and nothing at zero. **1.0, variant 1:** the count follows the name in the third grey, the active tab's in the second; the Servers tab counts the maps listed, as the Maps tab did.
-- L6. Each tab tool is visible only with its own tab. The Maps status is cut short with an ellipsis rather than pushing the tabs aside. **1.0, variant 1:** the tools are the nickname filter for Friends and the "Prime only" check box for Servers ([04](04-maps.md) 8.4). The status leaves the tab bar for the Servers tab's first line, where a narrow window still cuts it with an ellipsis ([04](04-maps.md) 10.2). _Test_: `ui/src/tests/page.test.ts` "tells the core which tab is open, and shows each tab's tool with it alone".
+- L6. Each tab tool is visible only with its own tab. The Maps status is cut short with an ellipsis rather than pushing the tabs aside. **1.0, variant 1:** the tools are the nickname filter for Friends and the "Prime only" check box for Servers ([04](04-maps.md) 8.4). The status leaves the tab bar for the Servers tab's first line, where a narrow window still cuts it with an ellipsis ([04](04-maps.md) 10.2). The Account tab has no tool (stage 6). _Test_: `ui/src/tests/page.test.ts` "tells the core which tab is open, and shows each tab's tool with it alone", the Account tab's included.
 - L7. The tab strip is announced as a tab list, and each tab as a tab with its selected state. The join bar and the update notice are live status regions. **1.0, variant 1:** the state block takes the join bar's place as a polite live status region (_Test_: `ui/src/tests/state.test.ts` "is a live status region, hidden with no join, that keeps its elements and goes after the joined display").
 - L8. Every word in the footer is 13 px (**1.0, variant 1:** 12.5 px, in the secondary grey, with no dimmed group). The GSI indicator is a coloured dot and a label:
 
@@ -470,6 +476,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 **Rules**
 
 - T1. A start from the Tutorial button shows the Friends tab first. Starting opens the account panel, because the first steps point into it. A start while the tutorial runs does nothing.
+  - **1.0, variant 1, stage 6:** starting opens the Account tab with its setup open for editing, since steps 1 to 5 point into it: the help link, the token help's link above the tabs, the token field and Load friends. Step 6, the nickname filter, and every step after it show the Friends tab. The steps' content is stage 9's (design/plan.md). _Test_: `ui/src/tests/tutorial.test.ts` "opens the Account tab for the steps that point into its setup, Friends from the filter on, and leaves Friends at its end".
 - T2. The first start of the app starts the tutorial by itself. "First start" means settings.json gives nothing.
   - Nothing records that the tutorial was seen. Any later write to settings.json (credentials, language, a fake friend, Prime only) ends the automatic starts.
   - **Decision (owner, 2026-11-07), 1.0:** the settings remember that the tutorial was finished or skipped, as `tutorial_done: true`. It starts by itself while that mark is missing, whatever else the file holds.
@@ -499,6 +506,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - T8. Stop (Skip, Esc, or Finish or Enter on the last step):
   - removes the card, the highlights and the made-up data;
   - closes the account panel, unless the credentials still need entering;
+    - **1.0, variant 1, stage 6:** shows the Friends tab, or the Account tab while the account still needs its setup. _Test_: `ui/src/tests/tutorial.test.ts` "leaves the Account tab open at its end while the account still needs its setup".
   - resumes the refresh (T7).
   - Listeners hear `true` on start and `false` on stop, once each. A listener that throws does not stop the others.
 - T9. A language switch rebuilds the steps and shows the current step again in the new language.
@@ -558,6 +566,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   3. **The join bar** (Part 2), a polite live status region. **1.0, variant 1:** the state block ([03](03-joining.md) 11), for joins and the CS2 launch ([05](05-cs2-gsi-and-local-steam.md) 10.4).
   4. **The footer**: the GSI indicator and the update notice (Parts 2 and 10).
   5. **In place**: field borders, the fake friend's error line, the account status line (clickable while it warns), tab counts and the empty-view texts.
+     - **1.0, variant 1, stage 6:** the account's status line is the Account tab's token line, no longer clickable; its last hour and its expiry are notices too ([02](02-account-and-friends.md) NT-2).
   6. **Native tooltips** (V18).
 
 **1.0, variant 1 (owner, 2026-11-26 and 11-27; design/spec-changes.md, "07 UI shell" §6):** the channels are the notice, the state block (joins and the CS2 launch; the lobby once it exists), the footer, in place (fields, the account's status line, counts, empty texts) and tooltips. The launch overlay and the join bar leave the list.
@@ -612,6 +621,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 
     - The text is still escaped.
     - The design's sixth notice, `notice.tokenSoon` ("Token expires in {minutes} min" in yellow with New token), is not built. It comes with stage 6 of design/plan.md: shown when the token has under 60 minutes left (02 EX-2's warn threshold), checked at 02 EX-3's 60 s re-evaluation, once per token; a close hides it for that token, and `notice.tokenExpired` replaces it at expiry ([02](02-account-and-friends.md) NT-2). No notice is yellow yet.
+    - **1.0, variant 1, stage 6:** built, and the one yellow notice: the core raises it as the token's last hour begins, with the expiry, and the page counts its minutes down at 02 EX-3's minute. Its action is New token, in Join's look; at the expiry `notice.tokenExpired` takes its place ([02](02-account-and-friends.md) NT-2). _Test_: `ui/src/tests/account.test.ts` "is a yellow notice whose minutes count down, New token in Join's look, and the expiry's notice takes its place".
     - _Test_: `ui/src/tests/notices.test.ts` "tells every other error by its key: two parts as a line over a sentence, one part as a line, red with the warning sign", "says the other errors in Russian, their actions with them", "opens the user's privacy settings only for a SteamID64, through the shell", "retries the friends list, and opens the account for a new token, the key or the SteamID64".
 - N4. A help card has a title, then one section per way of doing it (its name, the Steam link, paragraphs, short points), then a closing note.
   - Every link uses the app's one link look.

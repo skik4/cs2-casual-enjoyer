@@ -7,6 +7,7 @@
 import type { Notification, Shell } from "../contract";
 import { h, rich } from "../dom";
 import { has, t } from "../i18n";
+import { minutesLeft } from "./account";
 
 export type HelpCard = "steamId" | "token";
 
@@ -48,16 +49,17 @@ export interface Notice {
 }
 
 /**
- * The errors the design words anew (design/texts.md, "Notices"), by the key the core sends,
- * with their icon: the friends list unanswered, a join kept from starting by an expired
- * token, joins stopped by a turned-down token, Steam's rate limit. The privacy warning is a
- * kind of its own.
+ * The notices the design words anew (design/texts.md, "Notices"), by the key the core sends,
+ * with their icon and tone: the friends list unanswered, an expired token, joins stopped by
+ * a turned-down token, Steam's rate limit, all errors; and the token's last hour, a warning
+ * (02 NT-2, stage 6). The privacy warning is a kind of its own.
  */
-const DESIGNED = new Map<string, Icon>([
-  ["notice.noConnection", "offline"],
-  ["notice.tokenExpired", "warning"],
-  ["notice.tokenRejected", "warning"],
-  ["notice.rateLimited", "warning"],
+const DESIGNED = new Map<string, { icon: Icon; tone: Tone }>([
+  ["notice.noConnection", { icon: "offline", tone: "error" }],
+  ["notice.tokenExpired", { icon: "warning", tone: "error" }],
+  ["notice.tokenRejected", { icon: "warning", tone: "error" }],
+  ["notice.rateLimited", { icon: "warning", tone: "error" }],
+  ["notice.tokenSoon", { icon: "warning", tone: "warning" }],
 ]);
 
 /**
@@ -70,6 +72,7 @@ const ACTIONS = new Map<string, ActionKind>([
   ["errors.steamUnavailable", "retry"],
   ["errors.steamError", "retry"],
   ["notice.tokenExpired", "newToken"],
+  ["notice.tokenSoon", "newToken"],
   ["notice.tokenRejected", "newToken"],
   ["errors.tokenRejected", "newToken"],
   ["joinBlocked.turnedDown", "newToken"],
@@ -109,11 +112,30 @@ function action(
 }
 
 /**
+ * The values a designed notice's words name: the minutes `notice.tokenSoon` counts down
+ * from the expiry the core sends, at `now` (02 NT-2, EX-3).
+ */
+function designedParams(
+  key: string,
+  notification: Notification,
+  now: number
+): Record<string, string> {
+  if (key !== "notice.tokenSoon") return {};
+  const at = Number(notification.params.expiresAt);
+  return {
+    minutes: String(minutesLeft(Number.isFinite(at) ? at : null, now)),
+  };
+}
+
+/**
  * The core's notification as a notice (02 NT-2, NT-6): a designed one by its key, else its
  * own text, red, with the warning sign; either with its key's action, if it has one.
  * Several keys are one line, joined, with no action (02 LD-3).
  */
-export function coreNotice(notification: Notification): Notice {
+export function coreNotice(
+  notification: Notification,
+  now: number = Date.now()
+): Notice {
   if (notification.kind === "privacy") {
     // 02 NT-6: the button opens the settings of a SteamID64 only.
     const id = notification.params.steamId ?? "";
@@ -139,9 +161,9 @@ export function coreNotice(notification: Notification): Notice {
   if (designed) {
     return {
       name: first.replace(/^notice\./, ""),
-      tone: "error",
-      icon: designed,
-      ...words(first, {}),
+      tone: designed.tone,
+      icon: designed.icon,
+      ...words(first, designedParams(first, notification, now)),
       action: found,
     };
   }
@@ -268,15 +290,16 @@ export class Notifications {
   private lastSerial = 0;
 
   /**
-   * `editAccount` opens the account for editing, as its own Account button does. New token
-   * and Enter key put the keyboard in the token field: the panel has one field for a token
-   * or a key (02 §2). Account, asked for when the SteamID64 is missing, puts it in the
-   * SteamID64 field.
+   * `editAccount` opens the Account tab with its setup for editing, as the tab's own New
+   * token does. New token and Enter key put the keyboard in the token field: the setup has
+   * one field for a token or a key (02 §2). Account, asked for when the SteamID64 is
+   * missing, puts it in the SteamID64 field.
    */
   constructor(
     private readonly container: HTMLElement,
     private readonly shell: Shell,
-    private readonly editAccount: (field?: "steamId") => void = () => undefined
+    private readonly editAccount: (field?: "steamId") => void = () => undefined,
+    private readonly now: () => number = Date.now
   ) {}
 
   /** The core's notification, when a new one came or the shown one went (02 NT-4). */
@@ -300,6 +323,17 @@ export class Notifications {
   /** The language changed: the same notice in the new language (02 NT-3, 07 N5). */
   redraw(): void {
     this.draw();
+  }
+
+  /** A minute passed (02 EX-3): `notice.tokenSoon` counts its minutes again. */
+  tick(): void {
+    const shown = this.shown;
+    if (
+      shown?.kind === "core" &&
+      shown.notification.keys.length === 1 &&
+      shown.notification.keys[0] === "notice.tokenSoon"
+    )
+      this.draw();
   }
 
   private close(): void {
@@ -352,7 +386,7 @@ export class Notifications {
     const notice =
       shown.kind === "help"
         ? helpNotice(shown.card)
-        : coreNotice(shown.notification);
+        : coreNotice(shown.notification, this.now());
     const close = h(
       "button",
       {

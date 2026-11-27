@@ -70,8 +70,9 @@
           <div id="notifications"></div>
 
           <!-- The state block (03 §11): what the app does now. A live status region (07 L7);
-               until the lobby exists it shows a join or the CS2 launch (05 §10.4), and is
-               hidden otherwise. Its parts stay; each state shows the ones it uses. -->
+               until the lobby exists it shows a join, the CS2 launch (05 §10.4), or "Steam
+               token needed" while the account needs its setup (02 AP-1), and is hidden
+               otherwise. Its parts stay; each state shows the ones it uses. -->
           <div
             id="state-block"
             class="state-block hidden"
@@ -122,137 +123,6 @@
             </div>
           </div>
 
-          <div id="account-bar" class="account-bar hidden">
-            <span
-              id="account-avatar"
-              class="account-avatar"
-              aria-hidden="true"
-            ></span>
-            <div class="account-who">
-              <span id="account-name" class="account-name"></span>
-              <span
-                id="account-status"
-                class="account-status"
-                data-state="ok"
-              ></span>
-            </div>
-            <button
-              id="refresh-friends-btn"
-              class="icon-btn"
-              data-i18n="account.refreshTitle"
-              data-i18n-attr="title"
-            >
-              <img
-                src="/assets/icons-svg/refresh_24dp_000000_FILL0_wght400_GRAD0_opsz24.svg"
-                alt=""
-                class="icon-16"
-              />
-            </button>
-            <button
-              id="account-edit-btn"
-              class="ghost-btn"
-              data-i18n="account.edit"
-            >
-              Account
-            </button>
-          </div>
-
-          <div id="account-panel" class="account-panel hidden">
-            <div class="account-panel-head">
-              <div>
-                <h2 class="account-panel-title" data-i18n="account.panelTitle">
-                  Connect to Steam
-                </h2>
-                <p
-                  class="account-panel-intro"
-                  data-i18n="account.panelIntro"
-                ></p>
-              </div>
-              <button
-                id="account-close-btn"
-                class="ghost-btn hidden"
-                data-i18n="account.close"
-              >
-                Close
-              </button>
-            </div>
-            <ol class="account-steps">
-              <li class="account-step">
-                <span class="step-num">1</span>
-                <div class="step-body">
-                  <span class="step-title" data-i18n="account.step1"></span>
-                  <div class="step-row">
-                    <a
-                      id="token-page-btn"
-                      class="action-btn"
-                      href="steam://openurl/https://store.steampowered.com/pointssummary/ajaxgetasyncconfig"
-                      data-i18n="account.openInSteam"
-                      >Open in Steam</a
-                    >
-                    <span
-                      class="step-hint"
-                      data-i18n="account.step1Hint"
-                    ></span>
-                  </div>
-                </div>
-              </li>
-              <li class="account-step">
-                <span class="step-num">2</span>
-                <div class="step-body">
-                  <span class="step-title" data-i18n="account.step2"></span>
-                  <span class="step-hint" data-i18n="account.step2Hint"></span>
-                  <input
-                    id="auth"
-                    type="password"
-                    autocomplete="off"
-                    spellcheck="false"
-                  />
-                </div>
-              </li>
-              <li class="account-step">
-                <span id="steamid-step-num" class="step-num">3</span>
-                <div class="step-body">
-                  <span id="steamid-step-title" class="step-title"></span>
-                  <div id="steamid-input-row" class="step-row hidden">
-                    <input
-                      id="steam-id"
-                      autocomplete="off"
-                      spellcheck="false"
-                      placeholder="SteamID64"
-                    />
-                    <a
-                      id="steam-id-help"
-                      href="#"
-                      class="step-link"
-                      data-i18n="index.steamId64Title"
-                      data-i18n-attr="title"
-                      data-i18n-second="index.steamId64Label"
-                      >SteamID64</a
-                    >
-                  </div>
-                </div>
-              </li>
-            </ol>
-            <div class="account-panel-foot">
-              <a
-                id="api-key-help"
-                href="#"
-                class="step-link"
-                data-i18n="account.help"
-                >Token or API key: how to get one</a
-              >
-              <button
-                id="update-friends-btn"
-                class="action-btn"
-                data-i18n="index.updateFriendsButtonTitle"
-                data-i18n-attr="title"
-                data-i18n-second="index.updateFriendsButton"
-              >
-                Load friends
-              </button>
-            </div>
-          </div>
-
           <div class="view-tabs" id="view-tabs" role="tablist">
             <button
               class="view-tab active"
@@ -273,6 +143,15 @@
             >
               <span data-i18n="views.servers">Servers</span>
               <span id="tab-count-maps" class="tab-count"></span>
+            </button>
+            <!-- The Account tab (02 §16): no count, and no tool beside the tabs -->
+            <button
+              class="view-tab"
+              data-view="account"
+              role="tab"
+              aria-selected="false"
+            >
+              <span data-i18n="views.account">Account</span>
             </button>
             <div class="view-tools">
               <input
@@ -364,6 +243,176 @@
                 </button>
               </div>
             </section>
+          </div>
+          <!-- The Account tab (02 §16): the profile and its rows while the account works;
+               the setup otherwise, with Close while it is edited (AP-1) -->
+          <div id="account-view" class="app-view account-view hidden">
+            <div id="account-profile" class="account-profile hidden">
+              <div class="profile">
+                <span
+                  id="account-avatar"
+                  class="account-avatar"
+                  aria-hidden="true"
+                ></span>
+                <div class="profile-text">
+                  <span id="account-name" class="account-name"></span>
+                  <span id="account-status" class="account-status">
+                    <span class="account-dot" aria-hidden="true"></span>
+                    <span class="account-status-text"></span>
+                  </span>
+                </div>
+                <button
+                  id="refresh-friends-btn"
+                  class="action-btn cancel-btn"
+                  type="button"
+                  data-i18n="account.refresh"
+                >
+                  Refresh friends
+                </button>
+              </div>
+              <div class="account-rows">
+                <div class="friend account-row">
+                  <div class="friend-info">
+                    <span
+                      class="personaname"
+                      data-i18n="account.tokenRow"
+                    ></span>
+                    <span
+                      class="game-line"
+                      data-i18n="account.tokenRowSub"
+                    ></span>
+                  </div>
+                  <button
+                    id="new-token-btn"
+                    class="action-btn cancel-btn"
+                    type="button"
+                    data-i18n="account.newToken"
+                  >
+                    New token
+                  </button>
+                </div>
+                <div class="friend account-row">
+                  <div class="friend-info">
+                    <span
+                      class="personaname"
+                      data-i18n="account.steamIdRow"
+                    ></span>
+                    <span id="account-steamid" class="game-line"></span>
+                  </div>
+                </div>
+                <div class="friend account-row">
+                  <div class="friend-info">
+                    <span class="personaname" data-i18n="account.keyRow"></span>
+                    <span
+                      class="game-line"
+                      data-i18n="account.keyRowSub"
+                    ></span>
+                  </div>
+                  <button
+                    id="enter-key-btn"
+                    class="action-btn cancel-btn"
+                    type="button"
+                    data-i18n="account.enterKey"
+                  >
+                    Enter key
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Setup (design/components.md, "Setup"): three numbered steps, then the help
+                 link and Load friends -->
+            <div id="account-setup" class="account-setup hidden">
+              <ol class="account-steps">
+                <li class="account-step" data-step="1">
+                  <span class="step-num">1</span>
+                  <div class="step-body">
+                    <span class="step-title" data-i18n="account.step1"></span>
+                    <span
+                      class="step-hint"
+                      data-i18n="account.step1Hint"
+                    ></span>
+                  </div>
+                  <a
+                    id="token-page-btn"
+                    class="action-btn"
+                    href="steam://openurl/https://store.steampowered.com/pointssummary/ajaxgetasyncconfig"
+                    data-i18n="account.openInSteam"
+                    >Open in Steam</a
+                  >
+                </li>
+                <li class="account-step" data-step="2">
+                  <span class="step-num">2</span>
+                  <div class="step-body">
+                    <span class="step-title" data-i18n="account.step2"></span>
+                    <span
+                      class="step-hint"
+                      data-i18n="account.step2Hint"
+                    ></span>
+                    <input
+                      id="auth"
+                      type="password"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                  </div>
+                </li>
+                <li class="account-step" data-step="3">
+                  <span class="step-num">3</span>
+                  <div class="step-body">
+                    <span class="step-title" data-i18n="account.step3"></span>
+                    <span
+                      class="step-hint"
+                      data-i18n="account.step3Hint"
+                    ></span>
+                    <div id="steamid-input-row" class="step-row hidden">
+                      <input
+                        id="steam-id"
+                        autocomplete="off"
+                        spellcheck="false"
+                        placeholder="SteamID64"
+                      />
+                      <a
+                        id="steam-id-help"
+                        href="#"
+                        class="step-link"
+                        data-i18n="index.steamId64Title"
+                        data-i18n-attr="title"
+                        data-i18n-second="index.steamId64Label"
+                        >SteamID64</a
+                      >
+                    </div>
+                  </div>
+                </li>
+              </ol>
+              <div class="account-setup-foot">
+                <a
+                  id="api-key-help"
+                  href="#"
+                  class="step-link"
+                  data-i18n="account.help"
+                  >Token or API key: how to get one</a
+                >
+                <button
+                  id="account-close-btn"
+                  class="action-btn cancel-btn hidden"
+                  type="button"
+                  data-i18n="account.close"
+                >
+                  Close
+                </button>
+                <button
+                  id="update-friends-btn"
+                  class="action-btn"
+                  type="button"
+                  data-i18n="index.updateFriendsButtonTitle"
+                  data-i18n-attr="title"
+                  data-i18n-second="index.updateFriendsButton"
+                >
+                  Load friends
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

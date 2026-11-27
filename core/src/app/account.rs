@@ -5,13 +5,50 @@
 //! decision of 2026-11-07): the page sends what the user types or pastes, and hears back
 //! the credential's kind, account, expiry and state.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use crate::credential::{self, Credential, CredentialKind, Secret};
 use crate::join::Credentials;
 use crate::settings::Settings;
 use crate::steam_id::SteamId64;
 use crate::time::UnixMs;
+
+/// From this long before its expiry a token is in its last hour (02 EX-2).
+pub const EXPIRY_WARNING_MS: i64 = 60 * 60 * 1000;
+
+/// How much time a token has left, as the user is told it (02 EX-2): more than an hour,
+/// its last hour, or none. In the order the clock passes them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Expiry {
+    /// More than an hour left.
+    Fresh,
+    /// Under an hour left.
+    LastHour,
+    /// Expired: from the millisecond of its `exp` on (02, smell 19).
+    Expired,
+}
+
+impl Expiry {
+    /// The stage of a token that expires at `expires_at`, at `now`.
+    #[must_use]
+    pub const fn of(expires_at: UnixMs, now: UnixMs) -> Self {
+        let left = expires_at.0 - now.0;
+        if left <= 0 {
+            Self::Expired
+        } else if left < EXPIRY_WARNING_MS {
+            Self::LastHour
+        } else {
+            Self::Fresh
+        }
+    }
+
+    /// The moments the stage changes: the first millisecond with under an hour left, and
+    /// the expiry. The app wakes at each, so the stage is never a minute late (02 EX-3).
+    #[must_use]
+    pub const fn changes(expires_at: UnixMs) -> [UnixMs; 2] {
+        [UnixMs(expires_at.0 - EXPIRY_WARNING_MS + 1), expires_at]
+    }
+}
 
 /// What the token field holds (02 CR-1, CR-2).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -64,14 +101,14 @@ pub enum Missing {
     TurnedDown,
 }
 
-/// Which of the two the panel or the bar shows (02 §16).
+/// What the Account tab shows (02 §16).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Panel {
-    /// The panel with no Close: the app cannot work yet (02 AP-1).
+    /// The setup with no Close: the app cannot work yet (02 AP-1).
     Setup,
-    /// The bar.
+    /// The profile and its rows.
     Working,
-    /// The panel with Close, opened from the bar.
+    /// The setup with Close, opened from the profile or a notice.
     Editing,
 }
 
@@ -112,6 +149,8 @@ pub struct Account {
     token: TokenField,
     steam_id: SteamIdField,
     turned_down: HashSet<Secret>,
+    /// How far each token's time has been told this run (02 NT-2): once per token and stage.
+    told: HashMap<Secret, Expiry>,
     list_in_use: bool,
     loading: bool,
     editing: bool,
@@ -361,7 +400,7 @@ impl Account {
         self.loading
     }
 
-    /// Opens or closes the panel from the bar (02 AP-1).
+    /// Opens the setup for editing, or closes it (02 AP-1).
     pub const fn set_editing(&mut self, editing: bool) {
         self.editing = editing;
     }
@@ -390,8 +429,8 @@ impl Account {
             .is_some_and(|credential| credential.is_expired(now))
     }
 
-    /// The panel or the bar (02 AP-1): the panel is forced without a valid credential or
-    /// id, with an expired token, or before a friends list is loaded.
+    /// What the Account tab shows (02 AP-1): the setup is forced without a valid credential
+    /// or id, with an expired token, or before a friends list is loaded.
     #[must_use]
     pub fn panel(&self, now: UnixMs) -> Panel {
         let forced = self.credential().is_none()
@@ -451,6 +490,36 @@ impl Account {
         match self.credential()? {
             Credential::Key(_) => None,
             Credential::Token { info, .. } => Some(info.expires_at),
+        }
+    }
+
+    /// How much time the token in use has left (02 EX-2): none for a key. The one answer
+    /// to it: the Account tab's dot and the expiry's notices both read it.
+    #[must_use]
+    pub fn expiry(&self, now: UnixMs) -> Option<Expiry> {
+        self.expires_at().map(|at| Expiry::of(at, now))
+    }
+
+    /// What the token in use has to tell of its time now, once per token and stage
+    /// (02 NT-2): its last hour as it begins, its expiry as it comes. A token first met in
+    /// its last hour, at the start or pasted, is told so at once. One first met expired is
+    /// told nothing: the setup and its yellow field say it (02 EX-4, VA-5).
+    pub fn expiry_news(&mut self, now: UnixMs) -> Option<Expiry> {
+        let Some(Credential::Token { token, info }) = self.credential() else {
+            return None;
+        };
+        let (token, stage) = (token.clone(), Expiry::of(info.expires_at, now));
+        match self.told.get(&token).copied() {
+            None => {
+                self.told.insert(token, stage);
+                (stage == Expiry::LastHour).then_some(stage)
+            }
+            Some(before) if stage > before => {
+                self.told.insert(token, stage);
+                Some(stage)
+            }
+            // The clock never runs back; a stage told is never told again.
+            Some(_) => None,
         }
     }
 

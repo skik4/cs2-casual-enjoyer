@@ -10,6 +10,7 @@ export interface Keyed {
   value: string;
 }
 
+/** The Account tab (02 §16): the setup with no Close, the profile, or the setup with Close. */
 export interface AccountView {
   panel: "setup" | "working" | "editing";
   steamId: string | null;
@@ -19,6 +20,7 @@ export interface AccountView {
   avatar: string | null;
   kind: "token" | "key" | null;
   expiresAt: number | null;
+  /** The token line's state, the core's answer alone (02 EX-2, RJ-3). */
   state: "ok" | "warn" | "expired" | "turnedDown";
   savedKind: "token" | "key" | null;
   savedExpiresAt: number | null;
@@ -161,6 +163,9 @@ export interface Snapshot {
   update: UpdateView;
 }
 
+/** A tab of the window (07 L4): the Servers tab keeps the core's name for its view. */
+export type ViewName = "friends" | "maps" | "account";
+
 export type JoinTarget =
   | { kind: "friend"; id: string }
   | { kind: "map"; map: string }
@@ -178,7 +183,7 @@ export type PageInput =
   | { type: "launch" }
   | { type: "closeLaunch" }
   | { type: "offerLaunch" }
-  | { type: "setView"; view: "friends" | "maps" }
+  | { type: "setView"; view: ViewName }
   | { type: "setLanguage"; language: "en" | "ru" }
   | { type: "tutorial"; running: boolean }
   | { type: "dismissNotification" }

@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use super::App;
-use super::account::{FieldLook, Panel};
+use super::account::{Expiry, FieldLook, Panel};
 use super::friends::{FriendRow, JoinStatus};
 use super::joining::LaunchPhase;
 use crate::credential::CredentialKind;
@@ -16,9 +16,6 @@ use crate::join::JoinId;
 use crate::steam::avatar::AvatarSize;
 use crate::steam_id::SteamId64;
 use crate::time::UnixMs;
-
-/// From this long before its expiry the bar calls a token expiring (02 EX-2).
-pub const EXPIRY_WARNING_MS: i64 = 60 * 60 * 1000;
 
 /// The whole app as the page draws it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -69,7 +66,7 @@ pub struct UpdateView {
     pub answer: Option<Keyed>,
 }
 
-/// The account panel or bar (02 §16).
+/// The Account tab: its profile, or its setup (02 §16).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[allow(
@@ -77,7 +74,8 @@ pub struct UpdateView {
     reason = "each flag is one fact the panel draws on its own"
 )]
 pub struct AccountView {
-    /// `setup`, `working` or `editing` (02 AP-1).
+    /// `setup`, `working` or `editing` (02 AP-1): the setup with no Close, the profile, or
+    /// the setup with Close.
     pub panel: &'static str,
     /// The account id in use (02 SI-1).
     pub steam_id: Option<String>,
@@ -94,7 +92,8 @@ pub struct AccountView {
     pub kind: Option<&'static str>,
     /// When the token in use expires, in ms.
     pub expires_at: Option<i64>,
-    /// The bar's state (02 EX-2, RJ-3): `ok`, `warn`, `expired` or `turnedDown`.
+    /// The token line's state (02 EX-2, RJ-3): `ok`, `warn`, `expired` or `turnedDown`. The
+    /// app wakes as it changes, so a snapshot never carries a stale one (02 EX-3).
     pub state: &'static str,
     /// The saved credential, for the token field's placeholder (02 §2, 1.0).
     pub saved_kind: Option<&'static str>,
@@ -316,13 +315,14 @@ impl App {
     fn account_view(&self, now: UnixMs) -> AccountView {
         let account = &self.account;
         let expires_at = account.expires_at();
+        // 02 EX-2, RJ-3: the core's answer alone; the page words it and never decides it.
         let state = if account.turned_down() {
             "turnedDown"
         } else {
-            match expires_at {
-                Some(at) if at <= now => "expired",
-                Some(at) if at.0 - now.0 < EXPIRY_WARNING_MS => "warn",
-                _ => "ok",
+            match account.expiry(now) {
+                Some(Expiry::Expired) => "expired",
+                Some(Expiry::LastHour) => "warn",
+                Some(Expiry::Fresh) | None => "ok",
             }
         };
         let saved = account.saved_credential();

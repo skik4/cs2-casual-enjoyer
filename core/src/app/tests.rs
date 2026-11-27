@@ -541,6 +541,109 @@ fn an_open_maps_tab_polls_while_the_window_is_in_sight() {
     );
 }
 
+// spec: 07 L4, 04 §6.1, 02 AP-1
+#[test]
+fn the_account_tab_asks_steam_for_nothing_of_its_own() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_closed());
+    let maps = |effects: &[Effect]| {
+        asks(effects)
+            .iter()
+            .filter(|(request, _)| matches!(request, PresenceRequest::Maps(_)))
+            .count()
+    };
+    assert_eq!(maps(&test.input(Input::SetView(View::Maps))), 1);
+    test.input(Input::SetView(View::Account));
+    assert_eq!(maps(&test.run_until(120_000)), 0, "the Servers tab left");
+    assert_eq!(test.snapshot().account.panel, "working");
+    test.input(Input::EditAccount(true));
+    assert_eq!(test.snapshot().account.panel, "editing");
+    test.input(Input::EditAccount(false));
+    assert_eq!(test.snapshot().account.panel, "working");
+}
+
+// spec: 02 NT-2, 02 EX-2, 02 EX-3
+#[test]
+fn a_tokens_last_hour_is_told_once_as_it_begins_and_its_expiry_takes_its_place() {
+    let (mut test, _) = Test::new(
+        settings(Some(1), Some(&token(1, 2 * HOUR, 1)), &[2]),
+        SteamLog::unusable(),
+    );
+    assert_eq!(test.snapshot().account.state, "ok");
+    test.run_until(HOUR);
+    assert_eq!(test.snapshot().account.state, "ok", "an hour left");
+    assert_eq!(test.snapshot().notification, None);
+    test.run_until(HOUR + 1);
+    assert_eq!(
+        test.snapshot().account.state,
+        "warn",
+        "woken as the last hour begins, not a minute later"
+    );
+    let soon = test.snapshot().notification.unwrap();
+    assert_eq!(soon.keys, vec!["notice.tokenSoon"]);
+    assert_eq!(
+        soon.params.get("expiresAt"),
+        Some(&at(2 * HOUR).0.to_string()),
+        "the page counts the minutes down from it"
+    );
+    test.input(Input::DismissNotification);
+    test.run_until(2 * HOUR - 1);
+    assert_eq!(
+        test.snapshot().notification,
+        None,
+        "closed for this token: not told again"
+    );
+    test.run_until(2 * HOUR);
+    assert_eq!(notification_keys(&test), vec!["notice.tokenExpired"]);
+    assert_eq!(test.snapshot().account.state, "expired");
+    assert_eq!(test.snapshot().account.panel, "setup");
+    test.run_until(3 * HOUR);
+    assert_eq!(
+        notification_keys(&test),
+        vec!["notice.tokenExpired"],
+        "once"
+    );
+}
+
+// spec: 02 NT-2, 02 EX-4
+#[test]
+fn a_token_met_in_its_last_hour_is_told_at_once_its_expiry_replaces_that_and_a_new_token_ends_both()
+{
+    let (mut test, _) = Test::new(
+        settings(Some(1), Some(&token(1, 30 * 60_000, 1)), &[2]),
+        SteamLog::unusable(),
+    );
+    let soon = test.snapshot().notification.unwrap();
+    assert_eq!(soon.keys, vec!["notice.tokenSoon"], "at the start");
+    test.run_until(30 * 60_000);
+    let expired = test.snapshot().notification.unwrap();
+    assert_eq!(expired.keys, vec!["notice.tokenExpired"]);
+    assert_ne!(expired.serial, soon.serial, "a new notice in its place");
+    test.input(Input::TokenInput(token(1, 20 * HOUR, 2)));
+    assert_eq!(test.snapshot().notification, None, "a new token");
+    assert_eq!(test.snapshot().account.state, "ok");
+
+    let (mut test, _) = Test::new(
+        settings(Some(1), Some(&token(1, 30 * 60_000, 1)), &[2]),
+        SteamLog::unusable(),
+    );
+    test.input(Input::TokenInput(token(1, 20 * HOUR, 2)));
+    assert_eq!(
+        test.snapshot().notification,
+        None,
+        "the last hour's goes too"
+    );
+
+    let (test, _) = Test::new(
+        settings(Some(1), Some(&token(1, -HOUR, 1)), &[2]),
+        SteamLog::unusable(),
+    );
+    assert_eq!(
+        test.snapshot().notification,
+        None,
+        "met expired: the setup says it"
+    );
+}
+
 // spec: 03 §11
 #[test]
 fn every_running_join_is_in_the_bar_and_an_id_reads_back() {

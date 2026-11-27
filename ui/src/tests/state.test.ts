@@ -318,6 +318,47 @@ describe("the state block", () => {
     expect(drawn().shown).toBe(false);
   });
 
+  // spec: 02 AP-1, 03 §11, 07 L7
+  it("says Steam token needed while the account cannot work, over steps none reached, with no button until the lobby", () => {
+    const base = snapshot();
+    const setup = {
+      ...base,
+      account: { ...base.account, panel: "setup" as const },
+      friendsLoaded: false,
+    };
+    shell.push(setup);
+    expect(drawn()).toEqual({
+      shown: true,
+      cap: "Lobby",
+      title: "Steam token needed",
+      sentence: "The lobby and joins work once the friends list has loaded.",
+      steps: ["Waiting", "Connecting", "On the server"],
+      classes: ["step", "step", "step"],
+      current: -1,
+      cancel: null,
+    });
+    // The design's "Start search", off, comes with the lobby (design/plan.md, stage 8).
+    expect(
+      block().querySelectorAll("button[data-action]:not(.hidden)")
+    ).toHaveLength(0);
+    document.querySelector<HTMLElement>("#language-btn")?.click();
+    expect(drawn().title).toBe("Нужен токен Steam");
+    expect(drawn().sentence).toBe(
+      "Лобби и подключение доступны после загрузки списка друзей."
+    );
+    expect(drawn().cap).toBe("Лобби");
+    document.querySelector<HTMLElement>("#language-btn")?.click();
+    // A join or the CS2 launch takes the block first.
+    shell.push({ ...setup, joins: [friendJoin("waiting")], friends: [KOLYA] });
+    expect(drawn().cap).toBe("Joining");
+    // Editing a working account is no setup: the block has nothing to say.
+    shell.push({
+      ...base,
+      account: { ...base.account, panel: "editing" },
+    });
+    expect(drawn().shown).toBe(false);
+  });
+
   // spec: 03 §11, 03 §7, 03 §4.3
   it("names a map or server join and its place from their rows, and says when there is nothing to join", () => {
     const base = snapshot().maps;

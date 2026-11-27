@@ -246,3 +246,60 @@ fn the_startup_refresh_needs_a_saved_account_a_good_token_and_friends() {
     assert!(!saved(Some(1), Some(KEY), &[]).ready_for_startup_refresh(NOW));
     assert!(!saved(None, None, &[]).ready_for_startup_refresh(NOW));
 }
+
+// spec: 02 EX-2, 02 EX-3
+#[test]
+fn a_tokens_time_is_fresh_then_its_last_hour_then_expired_and_changes_at_two_moments() {
+    let at = UnixMs(NOW.0 + 2 * HOUR);
+    assert_eq!(Expiry::of(at, NOW), Expiry::Fresh);
+    assert_eq!(
+        Expiry::of(at, UnixMs(at.0 - HOUR)),
+        Expiry::Fresh,
+        "an hour left is not under an hour"
+    );
+    assert_eq!(Expiry::of(at, UnixMs(at.0 - HOUR + 1)), Expiry::LastHour);
+    assert_eq!(Expiry::of(at, UnixMs(at.0 - 1)), Expiry::LastHour);
+    assert_eq!(Expiry::of(at, at), Expiry::Expired, "from its exp on");
+    assert_eq!(
+        Expiry::changes(at),
+        [UnixMs(at.0 - HOUR + 1), at],
+        "the first moment of each later stage"
+    );
+    let account = saved(Some(1), Some(&token(1, 2 * HOUR, 1)), &[2]);
+    assert_eq!(account.expiry(NOW), Some(Expiry::Fresh));
+    assert_eq!(saved(Some(1), Some(KEY), &[2]).expiry(NOW), None, "a key");
+}
+
+// spec: 02 NT-2, 02 EX-4
+#[test]
+fn the_time_of_each_token_is_told_once_per_stage_and_an_expired_one_met_is_not() {
+    let mut account = saved(Some(1), Some(&token(1, 2 * HOUR, 1)), &[2]);
+    let later = |ms: i64| UnixMs(NOW.0 + ms);
+    assert_eq!(account.expiry_news(NOW), None, "fresh");
+    assert_eq!(account.expiry_news(later(HOUR)), None);
+    assert_eq!(account.expiry_news(later(HOUR + 1)), Some(Expiry::LastHour));
+    assert_eq!(account.expiry_news(later(HOUR + 60_000)), None, "once");
+    assert_eq!(account.expiry_news(later(2 * HOUR)), Some(Expiry::Expired));
+    assert_eq!(account.expiry_news(later(3 * HOUR)), None, "once");
+
+    let mut account = saved(Some(1), Some(&token(1, 30 * 60_000, 1)), &[2]);
+    assert_eq!(
+        account.expiry_news(NOW),
+        Some(Expiry::LastHour),
+        "met in its last hour: told at once"
+    );
+    account.token_input(NOW, &token(1, 20 * HOUR, 2));
+    assert_eq!(account.expiry_news(NOW), None, "a fresh token in its place");
+    account.token_input(NOW, &token(1, 30 * 60_000, 1));
+    assert_eq!(
+        account.expiry_news(NOW),
+        None,
+        "the first token again: told already"
+    );
+
+    let mut account = saved(Some(1), Some(&token(1, -1, 1)), &[2]);
+    assert_eq!(account.expiry_news(NOW), None, "met expired");
+    assert_eq!(account.expiry_news(later(HOUR)), None);
+    let mut account = saved(Some(1), Some(KEY), &[2]);
+    assert_eq!(account.expiry_news(NOW), None, "a key has no time");
+}

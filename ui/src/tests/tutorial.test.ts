@@ -87,7 +87,68 @@ describe("the tutorial", () => {
     expect(counter()).toBe("1 of 10");
     key("Escape");
     expect(counter()).toBeUndefined();
-    expect(shell.sent.at(-1)).toEqual({ type: "tutorial", running: false });
+    expect(
+      shell.sent.filter((input) => input.type === "tutorial").at(-1)
+    ).toEqual({ type: "tutorial", running: false });
+  });
+
+  // spec: 07 T1, 07 T8, 07 §5
+  it("opens the Account tab for the steps that point into its setup, Friends from the filter on, and leaves Friends at its end", () => {
+    shell.push(snapshot());
+    app.tutorial.start();
+    const views: string[] = [];
+    const targets: (string | null)[] = [];
+    for (let step = 1; step <= 10; step += 1) {
+      views.push(app.currentView());
+      targets.push(
+        document.querySelector(".tutorial-highlight")?.closest(".app-view")
+          ?.id ?? null
+      );
+      if (step < 10) key("Enter");
+    }
+    expect(views).toEqual([
+      "account",
+      "account",
+      "account",
+      "account",
+      "account",
+      "friends",
+      "friends",
+      "friends",
+      "friends",
+      "friends",
+    ]);
+    // Steps 2, 4 and 5 point at the setup's help link, token field and Load friends; 3 at
+    // the help notice's link, above the tabs; 6 at the filter beside them.
+    expect(targets.slice(1, 5)).toEqual([
+      "account-view",
+      null,
+      "account-view",
+      "account-view",
+    ]);
+    expect(document.querySelector("#api-key-help")).not.toBeNull();
+    key("Escape");
+    expect(app.currentView()).toBe("friends");
+  });
+
+  // spec: 07 T8, 02 AP-1
+  it("leaves the Account tab open at its end while the account still needs its setup", () => {
+    const base = snapshot();
+    shell.push(
+      snapshot({
+        account: { ...base.account, panel: "setup" },
+        tutorialDone: false,
+      })
+    );
+    expect(counter()).toBe("1 of 10");
+    key("Enter");
+    key("Enter");
+    key("Enter");
+    key("Enter");
+    key("Enter");
+    expect(app.currentView()).toBe("friends");
+    key("Escape");
+    expect(app.currentView()).toBe("account");
   });
 
   // spec: 07 T5, 07 T6, 02 JC-3

@@ -24,7 +24,7 @@ pub use snapshot::{
     parse_join_id,
 };
 
-use self::account::{Account, LoadRefused};
+use self::account::{Account, Expiry, LoadRefused};
 use self::friends::Roster;
 use self::joining::Launch;
 use crate::credential::{Credential, CredentialKind, Secret};
@@ -47,14 +47,16 @@ use crate::steam_log::{LogLine, SteamLog};
 use crate::time::UnixMs;
 use crate::update::{UpdateCommand, Updater};
 
-/// A tab of the window (07 §2).
+/// A tab of the window (07 §2, L4).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum View {
     /// Friends.
     #[default]
     Friends,
-    /// Maps.
+    /// Maps: the Servers tab.
     Maps,
+    /// The Account tab (02 §16): it asks Steam for nothing of its own.
+    Account,
 }
 
 /// What a presence answer was asked for.
@@ -83,9 +85,9 @@ pub enum Input {
     SteamIdInput(String),
     /// A paste into the account id field: a profile link is read (02 SI-4).
     SteamIdPaste(String),
-    /// Load friends, from the panel or the bar (02 §8).
+    /// Load friends, or Refresh friends, from the Account tab; Retry on a notice (02 §8).
     Load,
-    /// The panel opened from the bar, or closed (02 AP-1).
+    /// The Account tab's setup opened for editing, or closed (02 AP-1).
     EditAccount(bool),
     /// Join on a row (03 §2).
     Join(JoinRequest),
@@ -354,6 +356,7 @@ impl App {
     pub fn start(&mut self, now: UnixMs) -> Vec<Effect> {
         let mut out = Vec::new();
         self.validated(now, &mut out);
+        self.expiry_notices(now);
         out.push(Effect::Changed);
         out
     }
@@ -454,6 +457,7 @@ impl App {
         }
         self.update_polling(now, &mut out);
         self.update_waits(&mut out);
+        self.expiry_notices(now);
         out.push(Effect::Changed);
         out
     }
@@ -540,11 +544,12 @@ impl App {
     /// The moment the app wants to be woken.
     #[must_use]
     pub fn next_wake(&self, now: UnixMs) -> Option<UnixMs> {
-        let expiry = self.account.expires_at().and_then(|at| {
-            [UnixMs(at.0 - snapshot::EXPIRY_WARNING_MS), at]
-                .into_iter()
-                .find(|moment| *moment > now)
-        });
+        // 02 EX-2, EX-3: the token's stage changes at these moments, and the snapshot and the
+        // expiry's notices follow at once (02 NT-2).
+        let expiry = self
+            .account
+            .expires_at()
+            .and_then(|at| Expiry::changes(at).into_iter().find(|moment| *moment > now));
         [
             self.joins.next_wake(),
             self.finder.next_wake(),
@@ -578,6 +583,7 @@ impl App {
         out.extend(self.updater.wake(now).into_iter().map(Effect::Update));
         self.update_polling(now, &mut out);
         self.update_waits(&mut out);
+        self.expiry_notices(now);
         out.push(Effect::Changed);
         out
     }
@@ -1076,6 +1082,39 @@ impl App {
     }
 
     // --- Notifications (02 §17) ---
+
+    /// The token's time, told once per token (02 NT-2; the design session's review of stage
+    /// 4): `notice.tokenSoon` as its last hour begins, with its expiry for the minutes the
+    /// page counts down; `notice.tokenExpired` in its place at the expiry, closed or not.
+    /// Either goes once the token in use no longer says so: a new token, or a key. Both
+    /// come from [`Account::expiry`], as the Account tab's dot does (02 EX-2).
+    fn expiry_notices(&mut self, now: UnixMs) {
+        match self.account.expiry_news(now) {
+            Some(Expiry::LastHour) => {
+                let serial = self.number();
+                let expires_at = self.account.expires_at().map_or(0, |at| at.0);
+                self.notification = Some(Notification::error(
+                    serial,
+                    &["notice.tokenSoon"],
+                    vec![("expiresAt", expires_at.to_string())],
+                ));
+            }
+            Some(Expiry::Expired) => self.notify_error(&["notice.tokenExpired"]),
+            Some(Expiry::Fresh) | None => {}
+        }
+        let left = self.account.expiry(now);
+        let outdated =
+            self.notification
+                .as_ref()
+                .is_some_and(|shown| match shown.keys.as_slice() {
+                    ["notice.tokenSoon"] => left != Some(Expiry::LastHour),
+                    ["notice.tokenExpired"] => left != Some(Expiry::Expired),
+                    _ => false,
+                });
+        if outdated {
+            self.notification = None;
+        }
+    }
 
     fn notify_error(&mut self, keys: &[&'static str]) {
         let serial = self.number();

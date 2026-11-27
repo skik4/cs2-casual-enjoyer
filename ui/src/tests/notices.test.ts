@@ -390,6 +390,9 @@ describe("the notice", () => {
       // The missing SteamID64's Account goes to that field; the rest to the token field.
       const field = key === "joinBlocked.steamId" ? "steam-id" : "auth";
       expect(document.activeElement?.id === field, key).toBe(message === edit);
+      // The account is the Account tab now (02 §16).
+      if (message === edit) expect(app.currentView(), key).toBe("account");
+      app.showView("friends");
     }
     // The rate limit has no action: nothing is retried behind the user's back.
     shell.push(snapshot(error(["notice.rateLimited"])));

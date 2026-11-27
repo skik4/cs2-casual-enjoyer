@@ -138,7 +138,7 @@ async function launch(scenario) {
   await waitFor(
     () =>
       session.run(
-        "return document.readyState === 'complete' && !!document.querySelector('#account-panel');"
+        "return document.readyState === 'complete' && !!document.querySelector('#account-view');"
       ),
     "the page"
   );
