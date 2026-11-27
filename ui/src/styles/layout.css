@@ -10,32 +10,32 @@
   padding-top: var(--height-window-bar);
   padding-bottom: var(--height-footer);
   box-sizing: border-box;
-  /* Fixed to the window, so the window bar and the footer, which carry the
-     same background, meet the page without a seam */
-  background: var(--bg-dialog);
-  background-attachment: fixed;
+  /* The same ground as the window bar and the footer, so they meet the
+     page without a seam (07 L2) */
+  background: var(--ground);
 }
 
+/* The content column: 720 wide and centred (07 L3; wider windows in
+   responsive.css) */
 .app-viewport {
   width: 100%;
-  max-width: 800px;
+  max-width: var(--column-width);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: stretch;
 }
 
+/* The column's parts, top to bottom, separated by space alone: no box, no
+   band, no line between them */
 .container {
   width: 100%;
-  background: transparent;
-  box-shadow: none;
-  border: none;
-  border-radius: var(--border-radius-xl);
-  padding: 1em 2.5em 1.5em 2.5em;
+  padding: var(--column-top) 0 var(--zone-gap);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  gap: var(--zone-gap);
 }
 
 .center-row {
@@ -50,31 +50,33 @@
   width: 100vw;
   min-width: 0;
   height: var(--height-footer);
-  background: var(--bg-dialog);
-  background-attachment: fixed;
+  background: var(--ground);
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding: 0 var(--space-xl) 0 0;
+  gap: var(--space-xs);
+  padding: 0 24px;
   box-sizing: border-box;
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
   z-index: var(--z-footer);
+  font-size: 12.5px;
+  color: var(--text-2);
   user-select: none;
 }
 
-/* The footer's words, the GSI label's and the update's alike, are 13px */
+/* The footer's words, the GSI label's and the update's alike, are 12.5px
+   in the secondary grey */
 .footer-app-title {
-  font-size: 13px;
+  font-size: inherit;
   font-weight: 400;
-  color: var(--text-secondary);
+  color: var(--text-2);
   display: flex;
   align-items: center;
   height: 100%;
   gap: var(--space-sm);
-  opacity: 0.7;
 }
 
 /* The version, a click on which checks for updates: the footer's own
@@ -90,7 +92,7 @@
 }
 
 .footer-version:hover:not(:disabled) {
-  color: var(--text-primary);
+  color: var(--text);
   text-decoration: underline;
 }
 
@@ -108,43 +110,42 @@
 /* A newer version, all in the footer: the offer with its Install link, the
    question that asks before anything downloads, the download's bar in
    Steam's blue with the megabytes in, and the restart in green. Beside the
-   version but outside its dimmed block, so it is not missed */
+   version, so it is not missed */
 .update-notice {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
   margin-right: var(--space-md);
-  font-size: 13px;
+  font-size: inherit;
   white-space: nowrap;
-  color: var(--text-secondary);
+  color: var(--text-2);
 }
 
 .update-notice[data-phase="confirm"] .update-notice-text {
-  color: var(--text-primary);
+  color: var(--text);
 }
 
 .update-notice[data-phase="installing"] .update-notice-text {
-  color: var(--steam-in-game);
+  color: var(--green);
 }
 
 .update-notice-bar {
   width: 90px;
   height: 4px;
-  border-radius: 2px;
   overflow: hidden;
-  background: color-mix(in srgb, var(--blue-primary) 20%, transparent);
+  background: var(--hair);
 }
 
 .update-notice-fill {
   display: block;
   width: 0;
   height: 100%;
-  background: var(--blue-primary);
+  background: var(--blue);
   transition: width 0.3s ease;
 }
 
 .update-notice[data-phase="installing"] .update-notice-fill {
-  background: var(--steam-in-game);
+  background: var(--green);
 }
 
 .update-notice-size {
@@ -160,7 +161,6 @@
   align-items: center;
   justify-content: center;
   padding: 2px;
-  border-radius: var(--border-radius-sm);
   transition: all var(--anim-duration) ease;
   text-decoration: none;
 }

@@ -3,39 +3,39 @@
 .gsi-status {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xxs);
   margin-right: auto;
-  padding-left: var(--space-md);
-  gap: 6px;
-  font-size: 13px;
-  color: var(--text-secondary);
+  gap: 8px;
+  font-size: inherit;
+  color: var(--text-2);
   cursor: default;
 }
 
+/* A drawn dot: green connected, grey waiting, yellow to restart or on
+   another account, red off or failing */
 .gsi-status-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--gray-600);
+  background: var(--text-3);
   flex-shrink: 0;
 }
 
 .gsi-status[data-state="active"] .gsi-status-dot {
-  background: var(--green-primary);
+  background: var(--green);
 }
 
 .gsi-status[data-state="waiting"] .gsi-status-dot {
-  background: var(--gray-600);
+  background: var(--text-3);
 }
 
 .gsi-status[data-state="restart"] .gsi-status-dot,
 .gsi-status[data-state="other-account"] .gsi-status-dot {
-  background: var(--yellow-primary);
+  background: var(--yellow);
 }
 
 .gsi-status[data-state="unavailable"] .gsi-status-dot,
 .gsi-status[data-state="error"] .gsi-status-dot {
-  background: var(--red-primary);
+  background: var(--red);
 }
 
 /* "Waiting for CS2" offers to launch the game: clickable text, as the
@@ -47,7 +47,7 @@
 }
 
 .gsi-status[role="button"]:hover {
-  color: var(--text-primary);
+  color: var(--text);
 }
 
 .gsi-status[role="button"]:hover .gsi-status-label {

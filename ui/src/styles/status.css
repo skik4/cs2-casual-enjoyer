@@ -10,7 +10,7 @@
 
 .status-free,
 .status-done {
-  color: var(--steam-in-game);
+  color: var(--green);
 }
 
 /* "On the server" with the app's check icon after it, as no font of the
@@ -28,23 +28,24 @@
 }
 
 .status-full {
-  color: var(--text-secondary);
+  color: var(--text-2);
 }
 
 /* A join in progress, and the user already there: their server, their map,
    a friend beside them */
 .status-busy,
 .status-here {
-  color: var(--steam-online);
+  color: var(--online);
 }
 
+/* The friend left casual, and the join waits for a return: a warning */
 .status-missing {
-  color: #c9a3ff;
+  color: var(--yellow);
 }
 
 /* The match has ended; the server is about to load another map */
 .status-over {
-  color: color-mix(in srgb, var(--text-secondary) 70%, transparent);
+  color: var(--text-3);
 }
 
 .status-none {
@@ -63,9 +64,9 @@
   display: inline-block;
   width: var(--spinner-size);
   height: var(--spinner-size);
-  border: var(--spinner-border-width) solid var(--text-secondary);
+  border: var(--spinner-border-width) solid var(--text-2);
   border-radius: 50%;
-  border-top-color: var(--blue-primary);
+  border-top-color: var(--blue);
   animation: spin var(--anim-spin-duration) ease-in-out infinite;
   margin-right: var(--space-xs);
 }

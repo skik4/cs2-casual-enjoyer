@@ -1,0 +1,288 @@
+// The window's style (07 §1 to §3; design/README.md, variant 1): one ground, the design's
+// colour tokens, controls nearly square, two button sizes, a title bar of square window
+// buttons. Read from the page's own stylesheets and markup.
+
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+import page from "../../index.html?raw";
+
+/**
+ * A file of the repository, read from disk: the test environment hands stylesheets to an
+ * import as empty text. Built from this file's own address by hand, as the font test does.
+ */
+function read(path: string): string {
+  const here = decodeURIComponent(import.meta.url.replace(/^file:\/\/\/?/, ""));
+  return new TextDecoder().decode(
+    readFileSync(here.replace(/ui\/src\/tests\/[^/]+$/, path))
+  );
+}
+
+/** The stylesheets the page loads, as styles.css imports them, comments left out. */
+const sheets: Record<string, string> = Object.fromEntries(
+  [
+    "styles.css",
+    ...[
+      ...read("ui/src/styles/styles.css").matchAll(
+        /@import url\("\.\/([\w-]+\.css)"\)/g
+      ),
+    ].map((match) => match[1] ?? ""),
+  ].map((name) => [
+    name,
+    read(`ui/src/styles/${name}`).replace(/\/\*[\s\S]*?\*\//g, ""),
+  ])
+);
+
+const designTokens = read("design/tokens.json");
+
+interface Rule {
+  sheet: string;
+  selectors: string[];
+  declarations: Map<string, string>;
+}
+
+/** A selector list split at its own commas, not at those inside `:has(...)` and the like. */
+function selectorList(head: string): string[] {
+  const selectors: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const character of head) {
+    if (character === "(") depth += 1;
+    if (character === ")") depth -= 1;
+    if (character === "," && depth === 0) {
+      selectors.push(current);
+      current = "";
+    } else current += character;
+  }
+  selectors.push(current);
+  return selectors.map((selector) => selector.replace(/\s+/g, " ").trim());
+}
+
+/** Every innermost rule of every stylesheet, with its selectors and declarations. */
+function rules(): Rule[] {
+  const found: Rule[] = [];
+  for (const [sheet, text] of Object.entries(sheets)) {
+    for (const [, head = "", body = ""] of text.matchAll(
+      /([^{}]+)\{([^{}]*)\}/g
+    )) {
+      const declarations = new Map<string, string>();
+      for (const line of body.split(";")) {
+        const at = line.indexOf(":");
+        if (at > 0)
+          declarations.set(
+            line.slice(0, at).trim(),
+            line
+              .slice(at + 1)
+              .replace(/\s+/g, " ")
+              .trim()
+          );
+      }
+      found.push({ sheet, selectors: selectorList(head), declarations });
+    }
+  }
+  return found;
+}
+
+/** The custom properties of `:root`. */
+function tokens(): Map<string, string> {
+  const root = rules().find(
+    (rule) => rule.sheet === "variables.css" && rule.selectors[0] === ":root"
+  );
+  if (!root) throw new Error("variables.css has no :root");
+  return new Map(
+    [...root.declarations].filter(([name]) => name.startsWith("--"))
+  );
+}
+
+/** One spelling of a colour value: lower case, single spaces. */
+function spelled(value: string): string {
+  return value.toLowerCase().replace(/\s+/g, " ").replace(/\( /g, "(").trim();
+}
+
+/**
+ * The rules whose subject is an element of `className` itself: not its children, not a
+ * class that only starts with the same name, not a pseudo-element.
+ */
+function rulesFor(className: string): Rule[] {
+  const own = new RegExp(`\\${className}(?![\\w-])`);
+  return rules().filter((rule) =>
+    rule.selectors.some((selector) => {
+      const subject =
+        selector
+          .replace(/\([^()]*\)/g, "()")
+          .split(/[\s>+~]+/)
+          .at(-1) ?? "";
+      return own.test(subject) && !subject.includes("::");
+    })
+  );
+}
+
+describe("the window's style", () => {
+  // spec: 07 V1
+  it("names the design's colours as its tokens, and no others", () => {
+    const design = (
+      JSON.parse(designTokens) as {
+        color: { tokens: { name: string; value: string }[] };
+      }
+    ).color.tokens;
+    const page = tokens();
+    for (const { name, value } of design) {
+      if (name === "join-from" || name === "join-to") continue;
+      expect(spelled(page.get(`--${name}`) ?? ""), name).toBe(spelled(value));
+    }
+    const join = design.find((token) => token.name === "join-from");
+    expect(join?.value).toBe("#47bfff");
+    expect(spelled(page.get("--join") ?? "")).toBe(
+      "linear-gradient(to right, #47bfff 0%, #1a44c2 60%)"
+    );
+    // The button texts the design names with its tokens, Steam's hover grey and white.
+    const extra = new Map([
+      ["--button-text", "#dfe3e6"],
+      ["--button-off-text", "rgba(255, 255, 255, 0.5)"],
+      ["--button-hover", "#464d58"],
+      ["--white", "#fff"],
+    ]);
+    const colours = [...page].filter(
+      ([name, value]) =>
+        /#[0-9a-f]{3,8}\b|rgba?\(/i.test(value) && name !== "--shadow-menu"
+    );
+    const named = new Set([
+      ...design.map((token) => `--${token.name}`),
+      "--join",
+      ...extra.keys(),
+    ]);
+    expect(
+      colours.map(([name]) => name).filter((name) => !named.has(name))
+    ).toEqual([]);
+    for (const [name, value] of extra)
+      expect(spelled(page.get(name) ?? ""), name).toBe(spelled(value));
+  });
+
+  // spec: 07 L2, 07 V2
+  it("draws the title bar, the page and the footer on one ground, with no box on a row, bar or card", () => {
+    expect(spelled(tokens().get("--ground") ?? "")).toBe("#25282e");
+    for (const part of [".window-bar", ".main-content", ".custom-footer-bar"]) {
+      const backgrounds = rulesFor(part)
+        .map((rule) => rule.declarations.get("background"))
+        .filter(Boolean);
+      expect(backgrounds, part).toEqual(["var(--ground)"]);
+    }
+    for (const part of [
+      ".friend",
+      ".account-bar",
+      ".account-panel",
+      ".join-bar",
+      ".notification-content",
+      ".view-tabs",
+      ".fof-line",
+      ".map-sources",
+      ".source-row",
+    ]) {
+      for (const rule of rulesFor(part)) {
+        const drawn = [...rule.declarations.keys()].filter((name) =>
+          /^(background|border|border-(top|bottom|left|right)|box-shadow)$/.test(
+            name
+          )
+        );
+        expect(drawn, `${rule.selectors.join(", ")} in ${rule.sheet}`).toEqual(
+          []
+        );
+      }
+    }
+  });
+
+  // spec: 07 V2
+  it("rounds controls by 2 and the lifted cards by 4, and nothing else", () => {
+    const page = tokens();
+    expect(page.get("--radius-control")).toBe("2px");
+    expect(page.get("--radius-card")).toBe("4px");
+    for (const rule of rules()) {
+      const radius = rule.declarations.get("border-radius");
+      if (radius === undefined) continue;
+      const where = `${rule.selectors.join(", ")} in ${rule.sheet}`;
+      // 50% draws a circle: a dot, a spinner, a step's number.
+      expect(
+        ["var(--radius-control)", "var(--radius-card)", "50%"],
+        where
+      ).toContain(radius);
+      if (radius === "var(--radius-card)")
+        expect([".tutorial-modal", ".cs2-launch-content"], where).toContain(
+          rule.selectors.join(", ")
+        );
+    }
+  });
+
+  // spec: 07 N1
+  it("never hides the notices' area for good: only while it holds no notice", () => {
+    const hiding = rules().filter(
+      (rule) =>
+        rule.declarations.get("display") === "none" &&
+        rule.selectors.some((selector) =>
+          /#notifications(?![\w-])/.test(selector)
+        )
+    );
+    // 0.x hid the area and showed it from script; 1.0's script only toggles .hidden, so a
+    // plain `#notifications { display: none }` kept every notice off the screen.
+    expect(hiding.flatMap((rule) => rule.selectors)).toEqual([
+      "#notifications:empty",
+    ]);
+  });
+
+  // spec: 07 V3, 07 V4
+  it("has one size for every long button and one for every square one", () => {
+    const page = tokens();
+    expect(page.get("--button-width")).toBe("9rem");
+    expect(page.get("--button-height")).toBe("2rem");
+    expect(page.get("--icon-button-size")).toBe("2rem");
+    const long = [".action-btn", ".tutorial-btn", ".ghost-btn"];
+    const square = [".icon-btn", ".window-btn"];
+    for (const [classes, width, height] of [
+      [long, "var(--button-width)", "var(--button-height)"],
+      [square, "var(--icon-button-size)", "var(--icon-button-size)"],
+    ] as const) {
+      for (const className of classes) {
+        const sizes = rulesFor(className).flatMap((rule) =>
+          ["width", "height", "min-width", "max-width"]
+            .filter((name) => rule.declarations.has(name))
+            .map((name) => `${name}: ${rule.declarations.get(name) ?? ""}`)
+        );
+        expect(sizes, className).toEqual([
+          `width: ${width}`,
+          `height: ${height}`,
+        ]);
+      }
+    }
+  });
+});
+
+describe("the title bar", () => {
+  // spec: 07 W3, 07 V4, 07 V5
+  it("holds the name, then the language, the tutorial, minimise and close, each a square window button", () => {
+    const parsed = new DOMParser().parseFromString(page, "text/html");
+    const bar = parsed.querySelector(".window-bar");
+    expect(bar?.hasAttribute("data-tauri-drag-region")).toBe(true);
+    expect(bar?.firstElementChild?.classList.contains("window-bar-title")).toBe(
+      true
+    );
+    const buttons = [
+      ...parsed.querySelectorAll<HTMLButtonElement>(".window-bar button"),
+    ];
+    expect(buttons.map((button) => button.id)).toEqual([
+      "language-btn",
+      "tutorial-btn",
+      "window-minimize",
+      "window-close",
+    ]);
+    for (const button of buttons)
+      expect(button.classList.contains("window-btn"), button.id).toBe(true);
+    // The tutorial is a drawn question mark: its name is read out, not drawn.
+    const tutorial = parsed.getElementById("tutorial-btn");
+    expect(tutorial?.querySelector("img")).not.toBeNull();
+    expect(
+      [...(tutorial?.querySelectorAll("[data-i18n]") ?? [])].map((element) =>
+        element.classList.contains("visually-hidden")
+      )
+    ).toEqual([true]);
+    expect(tutorial?.getAttribute("data-i18n-attr")).toBe("title");
+  });
+});

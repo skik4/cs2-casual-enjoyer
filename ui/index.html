@@ -8,16 +8,6 @@
 
   <body>
     <div class="window-bar" data-tauri-drag-region>
-      <div class="window-bar-left">
-        <button
-          class="tutorial-btn-help"
-          id="language-btn"
-          data-i18n="common.languageSwitchTitle"
-          data-i18n-attr="title"
-        >
-          EN
-        </button>
-      </div>
       <span
         class="window-bar-title"
         data-tauri-drag-region
@@ -26,7 +16,15 @@
       >
       <div class="window-bar-btns">
         <button
-          class="tutorial-btn-help"
+          class="window-btn"
+          id="language-btn"
+          data-i18n="common.languageSwitchTitle"
+          data-i18n-attr="title"
+        >
+          EN
+        </button>
+        <button
+          class="window-btn"
           id="tutorial-btn"
           data-i18n="common.showTutorialTitle"
           data-i18n-attr="title"
@@ -36,7 +34,9 @@
             alt=""
             class="icon-16"
           />
-          <span data-i18n="common.tutorial">Tutorial</span>
+          <span class="visually-hidden" data-i18n="common.tutorial"
+            >Tutorial</span
+          >
         </button>
         <button
           class="window-btn minimize"
@@ -67,7 +67,7 @@
     <div class="main-content">
       <div class="app-viewport">
         <div class="container">
-          <div id="notifications" class="mb-sm"></div>
+          <div id="notifications"></div>
 
           <div id="account-bar" class="account-bar hidden">
             <span

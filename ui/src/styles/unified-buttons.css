@@ -1,11 +1,12 @@
-/* Buttons, in the manner of Steam's dialogs: its blue gradient for the main
- * action, grey for the rest, nearly square corners and no lift. Every long
- * button has one size and every square button another, so a row's button
- * stays in its place whatever its label says.
+/* Buttons, in the manner of Steam's dialogs: its blue gradient for Join,
+ * grey for the rest, nearly square corners and no lift. Every long button
+ * has one size and every square button another, so a row's button stays in
+ * its place whatever its label says.
  */
 
 /* ===== SVG ICON STYLES ===== */
-.tutorial-btn-help img,
+/* The icons are tinted by filter chains: the grey of secondary text on the
+   title bar, white on the buttons */
 .tutorial-btn img,
 .action-btn img,
 .window-btn img {
@@ -21,13 +22,12 @@
   filter: brightness(0) saturate(100%) invert(100%);
 }
 
-.window-btn:hover img,
-.tutorial-btn-help:hover img {
+.window-btn:hover img {
   filter: brightness(0) saturate(100%) invert(100%);
 }
 
 /* ===== BASE BUTTON ===== */
-.tutorial-btn-help,
+/* Steam's grey button */
 .tutorial-btn,
 .window-btn,
 .action-btn,
@@ -41,8 +41,8 @@
   box-sizing: border-box;
   padding: 0 var(--space-xs);
   border: none;
-  border-radius: var(--border-radius-md);
-  background: var(--button-secondary);
+  border-radius: var(--radius-control);
+  background: var(--button);
   color: var(--button-text);
   font-family: inherit;
   font-size: var(--button-font-size);
@@ -59,19 +59,20 @@
     color var(--anim-duration);
 }
 
+/* Steam's grey button under the mouse, as sp.css writes it */
 .tutorial-btn:hover:not(:disabled),
 .action-btn:hover:not(:disabled),
 .ghost-btn:hover:not(:disabled),
 .icon-btn:hover:not(:disabled) {
-  background-color: var(--button-secondary-hover);
+  background-color: var(--button-hover);
   color: var(--white);
 }
 
-/* ===== PRIMARY ===== */
+/* ===== JOIN ===== */
 /* Steam's blue, sliding to its lighter end on hover */
 .action-btn,
 .tutorial-btn-primary {
-  background: var(--button-primary-gradient);
+  background: var(--join);
   background-position: 25%;
   background-size: 330% 100%;
   color: var(--white);
@@ -84,7 +85,7 @@
 
 .action-btn:active:not(:disabled),
 .tutorial-btn-primary:active:not(:disabled) {
-  background: var(--blue-primary);
+  background: var(--blue);
 }
 
 /* ===== SECONDARY ===== */
@@ -92,25 +93,26 @@
 .action-btn.wait-btn,
 .action-btn.cancel-btn,
 .tutorial-btn-secondary {
-  background: var(--button-secondary);
+  background: var(--button);
   color: var(--button-text);
 }
 
 .action-btn.wait-btn:hover:not(:disabled),
 .action-btn.cancel-btn:hover:not(:disabled),
 .tutorial-btn-secondary:hover:not(:disabled) {
-  background-color: var(--button-secondary-hover);
+  background: var(--button-hover);
   color: var(--white);
 }
 
-/* ===== DISABLED ===== */
-/* After the variants, so it wins over each of them */
+/* ===== OFF ===== */
+/* A button that cannot be pressed, as Steam's unavailable Play button; no
+   hover. After the variants, so it wins over each of them */
 .tutorial-btn:disabled,
 .action-btn:disabled,
 .ghost-btn:disabled,
 .icon-btn:disabled {
-  background: var(--button-disabled);
-  color: var(--button-disabled-text);
+  background: var(--button-off);
+  color: var(--button-off-text);
   cursor: not-allowed;
 }
 
@@ -118,37 +120,36 @@
 /* One size for every long button, one for every square one */
 .action-btn,
 .tutorial-btn,
-.ghost-btn,
-#tutorial-btn {
+.ghost-btn {
   width: var(--button-width);
   height: var(--button-height);
 }
 
 .icon-btn,
-.window-btn,
-#language-btn {
+.window-btn {
   width: var(--icon-button-size);
   height: var(--icon-button-size);
   padding: 0;
 }
 
 /* ===== WINDOW BAR ===== */
-/* Plain glyphs on the title bar, as on Steam's own windows */
-.tutorial-btn-help,
+/* Plain signs on the title bar, in the secondary grey: the language, the
+   tutorial, minimise and close */
 .window-btn {
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: var(--font-weight-bold);
   -webkit-app-region: no-drag;
 }
 
-.tutorial-btn-help:hover,
 .window-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--hair);
   color: var(--white);
 }
 
 .window-btn.close:hover {
-  background: var(--red-primary);
+  background: var(--red);
 }
 
 /* ===== ICON BUTTONS ===== */
@@ -173,7 +174,7 @@
   padding: 0;
   background: none;
   border: none;
-  color: var(--blue-primary);
+  color: var(--blue);
   font-family: inherit;
   font-size: 13px;
   text-decoration: none;
@@ -190,6 +191,6 @@
    show it in the browser's colours. :focus-visible only, because a mouse
    click focuses a button too and must not leave a frame on it */
 :is(button, a[href], [role="button"]):focus-visible {
-  outline: var(--border-width) solid var(--blue-primary);
+  outline: var(--border-width) solid var(--blue);
   outline-offset: 1px;
 }

@@ -5,26 +5,20 @@
   position: relative;
 }
 
-/* Flat, dense rows, as in Steam's friends list */
+/* Rows on the window's ground: 52 high, 4 apart, no box and no line
+   between them, as in Steam's friends list */
 .friend {
   display: flex;
   align-items: center;
-  gap: 11px;
-  min-height: 50px;
-  padding: 7px 12px;
-  background: var(--bg-item);
-  border-radius: var(--border-radius-lg);
+  gap: 14px;
+  height: var(--row-height);
+  padding: 0;
   box-sizing: border-box;
-  transition: background var(--anim-duration);
 }
 
 /* Add spacing between friends, but not after the last one */
 .friend:not(:last-child) {
-  margin-bottom: 4px;
-}
-
-.friend:hover {
-  background: var(--bg-panel);
+  margin-bottom: var(--row-gap);
 }
 
 /* The frame says what the row offers: green for a free slot, as Steam
@@ -34,27 +28,27 @@
   width: 34px;
   height: 34px;
   flex-shrink: 0;
-  border-radius: var(--border-radius-sm);
+  border-radius: var(--radius-control);
   object-fit: cover;
-  background: var(--gray-900);
-  box-shadow: 0 0 0 2px var(--button-secondary);
+  background: var(--button-off);
+  box-shadow: 0 0 0 2px var(--button);
 }
 
 .friend:has(.status-free, .status-done) .friend-avatar {
-  box-shadow: 0 0 0 2px var(--steam-in-game);
+  box-shadow: 0 0 0 2px var(--green);
 }
 
 .friend:has(.status-busy, .status-here) .friend-avatar {
-  box-shadow: 0 0 0 2px var(--steam-online);
+  box-shadow: 0 0 0 2px var(--online);
 }
 
 .friend:has(.status-missing) .friend-avatar {
-  box-shadow: 0 0 0 2px var(--purple-primary);
+  box-shadow: 0 0 0 2px var(--yellow);
 }
 
 .friend:has(.status-free) .game-line,
 .friend:has(.status-free) .game-map {
-  color: var(--steam-in-game);
+  color: var(--green);
 }
 
 .friend-info {
@@ -69,7 +63,7 @@
 .personaname {
   font-size: 14.5px;
   font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -82,7 +76,7 @@
   gap: 8px;
   min-width: 0;
   font-size: 12.5px;
-  color: var(--text-secondary);
+  color: var(--text-2);
 }
 
 .game-where {
@@ -96,7 +90,7 @@
 }
 
 .game-map {
-  color: var(--text-primary);
+  color: var(--text);
   font-weight: var(--font-weight-medium);
 }
 

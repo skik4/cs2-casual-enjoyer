@@ -119,11 +119,12 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 **Rules**
 
 - L1. The title bar and the footer stay fixed, and the page between them scrolls. The page is padded at the top and bottom by the bars' heights, so nothing hides behind them.
-- L2. The bars and the page share one background, fixed to the window, so they meet without a seam.
+- L2. The bars and the page share one background, fixed to the window, so they meet without a seam. **1.0, variant 1 (owner, 2026-11-26):** one ground, `#25282e`, for the title bar, the page and the footer, with no gradient; no band, card or line separates them (design/README.md).
 - L3. Column width:
   - at most 800 px, centred;
   - 1000 px once the window is at least 1200 px wide;
   - 1200 px, with wider padding, at 1600 px.
+  - **1.0, variant 1:** 720 px, centred, 14 px below the title bar; 900 px from a 1200 px window and 1080 px from 1600 px, 0.9's widths scaled to 720. Its parts are 26 px apart, separated by space only.
 - L4. The tab order is Friends, Maps, Fake Friends. **1.0:** Friends, Maps; the fake friends are gone (owner, 2026-11-08).
   - Friends is open at every start; the choice of tab is not stored.
   - Exactly one view is visible.
@@ -131,7 +132,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - L5. A tab's count badge shows how many entries the tab holds, and nothing at zero.
 - L6. Each tab tool is visible only with its own tab. The Maps status is cut short with an ellipsis rather than pushing the tabs aside.
 - L7. The tab strip is announced as a tab list, and each tab as a tab with its selected state. The join bar and the update notice are live status regions.
-- L8. Every word in the footer is 13 px. The GSI indicator is a coloured dot and a label:
+- L8. Every word in the footer is 13 px (**1.0, variant 1:** 12.5 px, in the secondary grey, with no dimmed group). The GSI indicator is a coloured dot and a label:
 
   | State         | Dot    | Label (en)             | Label (ru)             |
   | ------------- | ------ | ---------------------- | ---------------------- |
@@ -220,9 +221,14 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 
   The "in sp.css" column comes from a search of the file on this PC (5,255,274 bytes, dated 2026-10-14), made on 2026-11-07 for this spec. The code comment says the palette was "read from the Steam client's steamui/css/sp.css". That holds for most tokens, but not for the rows marked "no".
 
+  **1.0, variant 1 (owner, 2026-11-26):** the table above is 0.9.7's. 1.0's colour tokens are exactly those of `design/tokens.json`: `--ground` `#25282e`, `--hair` 10% white, `--edge` 20% white, `--text` `#dcdedf`, `--text-2` `#8b929a`, `--text-3` `#67707b`, `--button` `#3d4450`, `--button-off` `#2e3136`, `--join` (the gradient above), `--blue` `#1a9fff`, `--in-lobby`, `--chip-on`, `--online` `#6dcff6`, `--red` `#de3618`, `--yellow` `#ffc82c`, `--green` `#59bf40`, `--red-text` `#ef806c`, `--gold` `#d2b76a`. Beside them only the button texts `#dfe3e6` and 50% white, Steam's grey-button hover `#464d58`, white, and Steam's menu shadow. Every colour the styles write occurs in sp.css, and no colour is mixed in the page (`color-mix()` is refused).
+  - 0.9.7's states without a token took the nearest: the "missing" join's purple and the warnings' `#f1c40f` became `--yellow`, the error red `#ff4444` became `--red-text`, the fields' darker focus colours became `--red` and `--green`.
+  - _Test_: `scripts/colors.test.mjs` "every colour of the page's styles is one of Steam's own" (against Steam's sp.css on this PC, skipped without it), "the page mixes no colours of its own"; `ui/src/tests/style.test.ts` "names the design's colours as its tokens, and no others".
+
 - V2. Rows and cards are flat `--bg-item` boxes on the dialog background, one step darker than the dialog "so a long list stays apart".
   - Corner radius is 2 px for buttons and fields, 3 px for rows and bars, and 4 px for panels and cards.
   - Nothing has a shadow except the overlay and tutorial cards.
+  - **1.0, variant 1:** rows, bars, panels and cards have no box at all: no background, border or shadow, on the one ground (L2). List rows are 52 px high and 4 px apart. Corners are 2 px for controls (buttons, fields, avatars, check boxes) and 4 px for the two lifted cards, the tutorial's and the launch offer's, which alone carry Steam's menu shadow and no scrim; dots and spinners are circles. Map chips will take 14 px with the lobby.
 - V3. Buttons have no lift and are 13.5 px medium weight.
   - The primary button is Steam's gradient: 330% wide at position 25%, sliding to 0% on hover, solid `#1a9fff` while pressed.
   - Secondary buttons are grey and a shade lighter on hover. Waiting, Cancel and the rest are grey, so blue means "join now".
@@ -234,8 +240,9 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - Long: action, ghost and tutorial buttons, and the title bar's Tutorial. Square: icon buttons, the window buttons, the language button, and the fake friend's remove button. When the remove button asks "Remove?", it takes the long size.
   - Not buttons in this sense: text links, tabs, the Prime-only check box, the footer version and the GSI badge.
 - V5. The title bar's buttons are transparent with grey icons. On hover they turn white with an 8% white shade, and Close turns Steam red.
+  - **1.0, variant 1:** the bar is 40 px high: the name at the left, 13 px regular in the secondary grey; at the right four square window buttons in the secondary grey: the language, the tutorial (the drawn question mark, its name read out but not drawn), minimise, close. The hover shade is `--hair`.
 - V6. Links have one look, for `<a>` and for link buttons alike: Steam blue, 13 px, no underline until hovered.
-  - A disabled link is at 50% opacity.
+  - A disabled link is at 50% opacity (**1.0, variant 1:** in `--text-3`, since no colour is mixed).
   - Links that throw data away ("Clear") are grey, tinted red on hover, and bold red once armed.
 - V7. Status words use the colours of Steam's friends list:
   - green for a free slot and "on the server";
@@ -245,6 +252,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - The avatar frame repeats the row's colour.
 - V8. Text fields are a 25% black shade with no border, and take a Steam-blue border on focus.
   - Valid, invalid and expired-token fields get green, red and yellow borders.
+  - **1.0, variant 1:** fields are outlined, 1 px in `--hair` on the ground, blue on focus; valid, invalid and expired keep green, red and yellow outlines with no tint.
   - Password fields are letter-spaced.
 - V9. Typography: the page has one font stack, `"Motiva Sans", Arial, Helvetica, sans-serif`. It is one of Steam's own stacks (sp.css uses it 76 times; its most common stack is the same without Arial).
   - Only `body` names the stack, and everything else inherits it.
@@ -281,6 +289,8 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   | footer, all of it    | 13   |
 
   The title bar's title is bold, secondary grey, about 17 px, and letter-spaced by 1 px.
+
+  **1.0, variant 1:** the title bar's name is 13 px regular; the footer is 12.5 px; tabs stay 15 px regular, 24 px apart, with only the active tab underlined (2 px blue) and its count after the name.
 
 - V16. Motion:
   - colour changes take 0.18 s;
@@ -546,6 +556,8 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 **Rules**
 
 - N1. A card is a flat `--bg-item` box with 4 px corners, padded 12 px at the top and 18 px elsewhere.
+  - **1.0:** until 2026-11-27 no card ever showed. The stylesheet still hid the cards' area as 0.x did (`#notifications { display: none }`), while 1.0's page only toggles `.hidden`, so every error, help card and privacy warning stayed off the screen. Found while restyling; the area now hides only while empty (_Test_: `ui/src/tests/style.test.ts` "never hides the notices' area for good").
+  - **1.0, variant 1:** the card has no box, on the ground (stage 4 of design/plan.md redraws it as a notice).
   - Its title is 14.5 px semibold, its text and links 13 px, its lists and notes 12.5 px. A closing note is set off by a rule.
   - An error card has a 3 px red line at its left, and its title is light red.
   - The look comes only from the stylesheet: templates carry no inline style.

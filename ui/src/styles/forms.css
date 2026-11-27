@@ -1,26 +1,31 @@
 /* Form Components */
 
-/* As tall as a button, so a field and its button line up */
+/* A field on the ground: a 1px outline in the hair colour, blue while it
+   has the focus. As tall as a button, so a field and its button line up */
 input {
-  background: var(--input-bg);
-  color: var(--text-primary);
-  border: var(--border-width) solid var(--input-border);
-  border-radius: var(--border-radius-md);
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--hair);
+  border-radius: var(--radius-control);
   height: var(--button-height);
   padding: 0 10px;
   margin: 0;
   font-size: var(--button-font-size);
   font-family: inherit;
   outline: none;
-  transition: border var(--anim-duration);
+  transition: border-color var(--anim-duration);
   width: 100%;
   box-sizing: border-box;
   box-shadow: none;
   text-align: center;
 }
 
+input::placeholder {
+  color: var(--text-3);
+}
+
 input:focus {
-  border: var(--border-width) solid var(--input-border-focus);
+  border-color: var(--blue);
 }
 
 input[type="password"] {
@@ -31,51 +36,26 @@ input[type="password"]::placeholder {
   letter-spacing: normal;
 }
 
-/* Input States */
+/* Input States: a valid field outlined green, an invalid one red, an
+   expired token yellow, focused or not */
 .valid-input {
-  border: var(--border-width) solid var(--green-primary) !important;
-  background-color: color-mix(
-    in srgb,
-    var(--green-primary) 5%,
-    var(--input-bg)
-  ) !important;
-}
-
-.valid-input:focus {
-  border: var(--border-width) solid var(--green-dark) !important;
-  background-color: color-mix(
-    in srgb,
-    var(--green-primary) 8%,
-    var(--input-bg)
-  ) !important;
+  border: 1px solid var(--green) !important;
 }
 
 .valid-input:placeholder-shown {
-  border: var(--border-width) solid var(--input-border) !important;
-  background-color: var(--input-bg) !important;
+  border: 1px solid var(--hair) !important;
+}
+
+.valid-input:placeholder-shown:focus {
+  border-color: var(--blue) !important;
 }
 
 .invalid-input {
-  border: var(--border-width) solid var(--red-primary) !important;
-  background-color: color-mix(
-    in srgb,
-    var(--red-primary) 5%,
-    var(--input-bg)
-  ) !important;
-}
-
-.invalid-input:focus {
-  border: var(--border-width) solid var(--red-dark) !important;
-  background-color: color-mix(
-    in srgb,
-    var(--red-primary) 8%,
-    var(--input-bg)
-  ) !important;
+  border: 1px solid var(--red) !important;
 }
 
 .expired-token-input {
-  border: 1px solid var(--yellow-primary) !important;
-  background-color: var(--yellow-primary-30) !important;
+  border: 1px solid var(--yellow) !important;
 }
 
 /* Input Rows and Parameter Fields */
@@ -83,7 +63,6 @@ input[type="password"]::placeholder {
   display: flex;
   gap: var(--space-md);
   margin-bottom: var(--space-md);
-  border-radius: var(--border-radius-md);
   border: none;
 }
 
@@ -99,14 +78,14 @@ input[type="password"]::placeholder {
 }
 
 .input-row a.param-link {
-  color: var(--text-secondary);
+  color: var(--text-2);
   text-decoration: underline dotted;
   cursor: pointer;
   transition: color var(--anim-duration);
 }
 
 .input-row a.param-link:hover {
-  color: var(--blue-primary);
+  color: var(--blue);
 }
 
 .input-row input[type="number"]::-webkit-inner-spin-button,

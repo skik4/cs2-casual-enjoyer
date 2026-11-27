@@ -14,7 +14,6 @@
 hr,
 .input-row,
 .center-row {
-  border-radius: var(--border-radius-md);
   border: none;
 }
 

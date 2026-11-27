@@ -1,5 +1,6 @@
 /* Tutorial Component Styles */
 
+/* No scrim: the page stays as it is around the card */
 .tutorial-overlay {
   position: fixed;
   top: 0;
@@ -14,12 +15,13 @@
   -webkit-backface-visibility: hidden;
 }
 
+/* The card: the window's own ground, lifted by Steam's menu shadow, the one
+   surface with rounder corners */
 .tutorial-modal {
   position: fixed;
-  background: var(--bg-dialog);
-  border: var(--border-width) solid var(--panel-outline);
-  border-radius: var(--border-radius-lg);
-  box-shadow: var(--panel-shadow);
+  background: var(--ground);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-menu);
   z-index: var(--z-tutorial-modal);
   /* Wide enough for its three buttons at their one size */
   width: calc(
@@ -40,15 +42,14 @@
 }
 
 .tutorial-header {
-  padding: var(--space-lg) var(--space-lg) var(--space-md);
-  border-bottom: var(--border-width) solid var(--border-color);
+  padding: var(--space-lg) var(--space-lg) 0;
 }
 
 .tutorial-title {
   margin: 0;
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
-  color: var(--text-primary);
+  color: var(--text);
   margin-bottom: var(--space-sm);
   letter-spacing: 0.3px;
 }
@@ -60,25 +61,23 @@
 }
 
 .tutorial-step-counter {
-  font-size: var(--font-size-xs);
-  color: var(--text-secondary);
+  font-size: 12px;
+  color: var(--text-2);
   white-space: nowrap;
   font-weight: 500;
-  opacity: 0.85;
 }
 
+/* The steps' track: a hair line filling with Steam's blue */
 .tutorial-progress-bar {
   flex: 1;
-  height: 6px;
-  background: var(--bg-dark);
-  border-radius: var(--border-radius-sm);
+  height: 2px;
+  background: var(--hair);
   overflow: hidden;
-  border: 1px solid var(--border-color);
 }
 
 .tutorial-progress-fill {
   height: 100%;
-  background: var(--blue-primary);
+  background: var(--blue);
   transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -88,8 +87,7 @@
 }
 
 .tutorial-controls {
-  padding: var(--space-md) var(--space-lg) var(--space-lg);
-  border-top: var(--border-width) solid var(--border-color);
+  padding: 0 var(--space-lg) var(--space-lg);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -101,18 +99,17 @@
   gap: var(--space-sm);
 }
 
+/* The step's target: a 2px outline in the on-blue, glowing up to Steam's
+   blue and back on a 3 s cycle */
 .tutorial-highlight {
   position: relative;
   z-index: var(--z-tutorial-base);
-  border-radius: var(--border-radius-md);
+  border-radius: var(--radius-control);
   animation: tutorialHighlightGlow 3s infinite ease-in-out;
   transition: all var(--anim-duration);
-  will-change: transform, box-shadow;
-  transform-origin: center center;
+  will-change: box-shadow;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  perspective: 1000px;
-  -webkit-perspective: 1000px;
 }
 
 /* Links and labels glow as one box; anything else keeps its own display, so
@@ -125,26 +122,18 @@ span.tutorial-highlight {
 @keyframes tutorialHighlightGlow {
   0%,
   100% {
-    box-shadow:
-      0 0 0 2px color-mix(in srgb, var(--blue-primary) 40%, transparent),
-      0 2px 16px color-mix(in srgb, var(--blue-primary) 25%, transparent),
-      var(--shadow-light);
-    transform: scale(1);
+    box-shadow: 0 0 0 2px var(--chip-on);
   }
 
   50% {
-    box-shadow:
-      0 0 0 2px color-mix(in srgb, var(--blue-primary) 60%, transparent),
-      0 4px 24px color-mix(in srgb, var(--blue-primary) 35%, transparent),
-      var(--shadow-medium);
-    transform: scale(1.05);
+    box-shadow: 0 0 0 2px var(--blue);
   }
 }
 
 /* A step's note under its text: no inline styles, so the page needs no
    unsafe-inline (07, Part 12) */
 .tutorial-note {
-  color: var(--text-secondary);
+  color: var(--text-2);
   font-size: 0.95em;
   text-align: center;
   margin-top: 15px;
@@ -157,9 +146,9 @@ span.tutorial-highlight {
 
 /* The copy's answer on the last step, for 2 s (07 T6) */
 .link-btn.copied {
-  color: var(--green-primary);
+  color: var(--green);
 }
 
 .link-btn.copy-failed {
-  color: var(--red-primary);
+  color: var(--red-text);
 }

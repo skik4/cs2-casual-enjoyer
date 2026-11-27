@@ -1,19 +1,18 @@
 /* Media Queries for Responsive Design */
 
+/* Wider windows keep wider columns (07 L3), scaled from the 720 column as
+   0.9's 800 / 1000 / 1200 were */
+
 /* Wide screens: the window maximized on a large monitor */
 @media (min-width: 1200px) {
   .app-viewport {
-    max-width: 1000px; /* a little wider for comfort on large screens */
+    max-width: 900px;
   }
 }
 
 /* Very wide screens: 4K and ultrawide monitors */
 @media (min-width: 1600px) {
   .app-viewport {
-    max-width: 1200px;
-  }
-
-  .container {
-    padding: 3em 3em 2em 3em; /* more room for comfort */
+    max-width: 1080px;
   }
 }

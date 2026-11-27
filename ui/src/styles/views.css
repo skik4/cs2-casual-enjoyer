@@ -1,25 +1,28 @@
 /* View tabs and the map finder view */
 
+/* The tabs: names 24 apart, no line under the strip; only the active tab
+   is underlined. The tab's tool sits level with them at the right, and
+   the list starts 14 below, as the design spaces them */
 .view-tabs {
   display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  margin-bottom: var(--space-sm);
-  border-bottom: var(--border-width) solid var(--border-color);
+  align-items: center;
+  gap: 24px;
+  min-height: 30px;
+  margin-bottom: -12px;
 }
 
 .view-tab {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 12px;
+  gap: 8px;
+  padding: 0 0 6px;
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
-  color: var(--text-secondary);
+  color: var(--text-2);
   font-family: inherit;
   font-size: 15px;
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-normal);
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
@@ -29,22 +32,21 @@
 }
 
 .view-tab:hover {
-  color: var(--text-primary);
+  color: var(--text);
 }
 
 .view-tab.active {
-  color: var(--white);
-  border-bottom-color: var(--blue-primary);
+  color: var(--text);
+  border-bottom-color: var(--blue);
 }
 
-/* How many entries a tab holds */
+/* How many entries a tab holds: a quiet number after the name */
 .tab-count {
-  padding: 1px 6px;
-  border-radius: var(--border-radius-sm);
-  background: var(--button-secondary);
-  color: var(--text-primary);
-  font-size: 12px;
-  font-weight: var(--font-weight-semibold);
+  color: var(--text-3);
+}
+
+.view-tab.active .tab-count {
+  color: var(--text-2);
 }
 
 .tab-count:empty {
@@ -57,7 +59,6 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  padding-bottom: 6px;
 }
 
 /* A narrow window cuts the status short rather than pushing it past the
@@ -67,7 +68,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 13px;
-  color: var(--text-secondary);
+  color: var(--text-2);
   white-space: nowrap;
 }
 
@@ -75,7 +76,7 @@
 .maps-toolbar {
   display: flex;
   justify-content: flex-end;
-  padding: 0 2px 8px;
+  padding: 0 0 8px;
 }
 
 /* Prime only: a check box drawn the way Steam's dialogs draw theirs */
@@ -83,11 +84,11 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   padding: 0;
   background: none;
   border: none;
-  color: var(--text-secondary);
+  color: var(--text-2);
   font-family: inherit;
   font-size: 13px;
   white-space: nowrap;
@@ -96,30 +97,29 @@
 
 .prime-only-btn:hover,
 .prime-only-btn[aria-pressed="true"] {
-  color: var(--text-primary);
+  color: var(--text);
 }
 
 .prime-only-btn::before {
   content: "";
   flex-shrink: 0;
   box-sizing: border-box;
-  width: 14px;
-  height: 14px;
-  border: 1px solid var(--button-secondary-hover);
-  border-radius: var(--border-radius-sm);
-  background: var(--bg-item);
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-control);
 }
 
 .prime-only-btn[aria-pressed="true"]::before {
-  border-color: var(--blue-primary);
-  background: var(--blue-primary);
+  border-color: var(--blue);
+  background: var(--blue);
 }
 
 /* The tick inside the box */
 .prime-only-btn[aria-pressed="true"]::after {
   content: "";
   position: absolute;
-  left: 5px;
+  left: 6px;
   top: 50%;
   width: 4px;
   height: 8px;
@@ -132,9 +132,9 @@
 .prime-tag {
   flex-shrink: 0;
   padding: 0 5px;
-  border: 1px solid color-mix(in srgb, var(--steam-gold) 55%, transparent);
-  border-radius: var(--border-radius-sm);
-  color: var(--steam-gold);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius-control);
+  color: var(--gold);
   font-size: 11px;
   font-weight: var(--font-weight-semibold);
   line-height: 15px;
@@ -143,24 +143,22 @@
 
 /* The same tag where each player with a sign of Prime sits with a friend
    who shows none: they may have joined that friend's match without Prime.
-   A dimmer gold and a broken border, so it reads as a doubt beside the
-   others, not as a different mark. */
+   A broken border, so it reads as a doubt beside the others, not as a
+   different mark. */
 .prime-tag.doubt {
   border-style: dashed;
-  border-color: color-mix(in srgb, var(--steam-gold) 40%, transparent);
-  color: color-mix(in srgb, var(--steam-gold) 60%, transparent);
 }
 
 .view-empty {
   padding: var(--space-lg) var(--space-md);
   text-align: center;
-  color: var(--text-secondary);
+  color: var(--text-2);
 }
 
 /* Map cards: a map row that expands into its servers */
 
 .map-card:not(:last-child) {
-  margin-bottom: 4px;
+  margin-bottom: var(--row-gap);
 }
 
 .map-card .map-row {
@@ -168,20 +166,15 @@
   cursor: pointer;
 }
 
-/* A blue line on the left marks the open map and the pinned row */
-.map-card.expanded .map-row {
-  box-shadow: inset 3px 0 0 var(--blue-primary);
-}
-
 /* A drawn triangle, pointing down once the map is open: the ▸ and ▾
    glyphs are in neither Motiva Sans nor Arial */
 .map-expander {
-  width: 14px;
+  width: 16px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-secondary);
+  color: var(--text-2);
 }
 
 .map-expander::before {
@@ -197,14 +190,13 @@
 
 /* The pinned maps, above the list, joined as one */
 .pinned-row {
-  margin-bottom: 8px;
-  box-shadow: inset 3px 0 0 var(--blue-primary);
+  margin-bottom: var(--row-gap);
 }
 
 .link-btn.unpin-all-btn {
   flex-shrink: 0;
   font-size: 12.5px;
-  color: var(--text-secondary);
+  color: var(--text-2);
 }
 
 /* Pin that adds a map to the pinned ones; lit while it is pinned */
@@ -214,11 +206,7 @@
 
 .keep-btn.active,
 .keep-btn.active:hover:not(:disabled) {
-  background: color-mix(
-    in srgb,
-    var(--blue-primary) 30%,
-    var(--button-secondary)
-  );
+  background: var(--in-lobby);
 }
 
 .keep-btn.active img {
@@ -226,16 +214,15 @@
     hue-rotate(184deg) brightness(102%) contrast(101%);
 }
 
+/* A map's servers sit under it, 30 in, level with the map's name */
 .map-servers {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 4px 0 0 26px;
+  gap: var(--row-gap);
+  margin: var(--row-gap) 0 0 30px;
 }
 
 .map-servers .server-row {
-  min-height: 46px;
-  padding: 6px 12px;
   margin-bottom: 0;
 }
 
@@ -253,11 +240,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
-  background: var(--bg-item);
-  border-radius: var(--border-radius-lg);
+  padding: 9px 0;
   font-size: 13px;
-  color: var(--text-secondary);
+  color: var(--text-2);
 }
 
 .fof-summary {
@@ -266,18 +251,15 @@
 }
 
 .fof-key-details {
-  padding: var(--space-sm) 2px 0;
+  padding: var(--space-sm) 0 0;
 }
 
 /* Where the map finder's players come from: one row per source, with what
    can be done about it. Lists are read and cleared only on a click. */
 .map-sources {
   margin-bottom: 6px;
-  padding: 2px 12px;
-  background: var(--bg-item);
-  border-radius: var(--border-radius-lg);
   font-size: 13px;
-  color: var(--text-secondary);
+  color: var(--text-2);
 }
 
 .source-row {
@@ -287,17 +269,13 @@
   min-height: 34px;
 }
 
-.source-row:not(:last-child) {
-  border-bottom: 1px solid var(--bg-dark);
-}
-
 .source-name {
   flex-shrink: 0;
   width: 175px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-primary);
+  color: var(--text);
 }
 
 .source-count {
@@ -322,25 +300,27 @@
   flex-shrink: 0;
 }
 
-.link-btn:disabled {
-  color: var(--text-secondary);
-  opacity: 0.5;
-  text-decoration: none;
-  cursor: default;
-}
-
 /* Quieter than the other links: these throw data away */
 .link-btn.clear-btn {
-  color: var(--text-secondary);
+  color: var(--text-2);
 }
 
 .link-btn.clear-btn:hover:not(:disabled) {
-  color: color-mix(in srgb, var(--red-primary) 60%, var(--white));
+  color: var(--red-text);
 }
 
 .link-btn.clear-btn.armed {
-  color: color-mix(in srgb, var(--red-primary) 80%, var(--white));
+  color: var(--red-text);
   font-weight: var(--font-weight-semibold);
+}
+
+/* A link that cannot be followed, in the placeholders' grey; after the
+   clear links, so it wins over them */
+.link-btn:disabled,
+.link-btn.clear-btn:disabled {
+  color: var(--text-3);
+  text-decoration: none;
+  cursor: default;
 }
 
 .fof-key-row {
@@ -357,5 +337,5 @@
   margin-top: var(--space-xs);
   font-size: 13px;
   line-height: 1.45;
-  color: var(--text-secondary);
+  color: var(--text-2);
 }
