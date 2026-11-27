@@ -204,6 +204,27 @@ describe("the state block", () => {
     expect(drawn().sentence).toBe(
       "Ожидание свободного места на любом из 9 серверов Mirage."
     );
+    for (const [servers, sentence] of [
+      [1, "Ожидание свободного места на сервере Mirage."],
+      [21, "Ожидание свободного места на любом из 21 сервера Mirage."],
+    ] as const) {
+      shell.push(
+        snapshot({
+          language: "ru",
+          maps: { ...snapshot().maps, maps: [map({ servers })] },
+          joins: [
+            {
+              id: "map-de_mirage",
+              kind: "map",
+              target: "de_mirage",
+              name: "Mirage",
+              status: "waiting",
+            },
+          ],
+        })
+      );
+      expect(drawn().sentence).toBe(sentence);
+    }
   });
 
   // spec: 03 §11, 03 §10
@@ -345,8 +366,9 @@ describe("the state block", () => {
         joins: [mapJoin("waiting")],
       })
     );
+    // Exactly one server reads without a number.
     expect(drawn().sentence).toBe(
-      "Waiting for a free slot on 1 Mirage server."
+      "Waiting for a free slot on the Mirage server."
     );
     shell.push(
       snapshot({

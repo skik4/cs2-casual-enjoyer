@@ -128,6 +128,8 @@ export function joinSentence(join: JoinView, snapshot: Snapshot): string {
         : t("joinState.missingServer");
     case "waiting": {
       const count = byMap ? serverCount(join, snapshot) : 0;
+      // Exactly one server reads without a number (design review of 2026-11-27).
+      if (count === 1) return t("joinState.mapOne", { map: name });
       if (count > 0) return tPlural("joinState.map", count, { map: name });
       return t("joinState.waiting", { place: joinPlace(join, snapshot) });
     }

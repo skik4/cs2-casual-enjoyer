@@ -186,8 +186,9 @@ export const en = {
     joined: "On the server: {place}.",
     missing:
       "{name} is not in casual now. The attempt ends if there is no return within a minute.",
+    mapOne: "Waiting for a free slot on the {map} server.",
     map: {
-      one: "Waiting for a free slot on {count} {map} server.",
+      one: "Waiting for a free slot on any of {count} {map} servers.",
       other: "Waiting for a free slot on any of {count} {map} servers.",
     },
     // A map, server or pinned-maps join with nothing to join (03 §4.3): not in texts.md,
