@@ -299,11 +299,14 @@ export class AccountTab {
     const dot = status.querySelector(".account-dot");
     if (dot) dot.className = `account-dot dot-${line.tone}`;
     setText(status.querySelector(".account-status-text"), line.text);
-    // The SteamID row: a token carries it; with a key it was entered, and shows as it is.
+    // The SteamID row: a token carries it; with a key it was entered by hand, and the row
+    // names it (the design session's review of stage 6).
     setText(
       byId("account-steamid"),
       account.kind === "key"
-        ? (account.steamId ?? "")
+        ? account.steamId
+          ? t("account.steamIdEntered", { steamid: account.steamId })
+          : ""
         : t("account.steamIdFromTokenShort")
     );
   }

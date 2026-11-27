@@ -74,7 +74,8 @@ export class App {
       shell,
       (field) => {
         this.editAccount(field);
-      }
+      },
+      () => this.setupOnScreen()
     );
     this.account = new AccountTab(shell, (card) => {
       this.notifications.showHelp(card);
@@ -165,6 +166,18 @@ export class App {
   }
 
   /**
+   * Whether the setup is on screen: the Account tab shows it, forced or for editing. A
+   * notice's New token would open it again, so `notice.tokenExpired` drops it (02 NT-2).
+   */
+  private setupOnScreen(): boolean {
+    return (
+      this.view === "account" &&
+      this.snapshot !== null &&
+      this.snapshot.account.panel !== "working"
+    );
+  }
+
+  /**
    * A notice's New token, Enter key or Account (02 NT-2): the Account tab, its setup open
    * for editing, the keyboard in the token field or the SteamID64 field.
    */
@@ -193,6 +206,8 @@ export class App {
       if (!snapshot.tutorialDone) this.tutorial.start();
     }
     this.notifications.update(snapshot.notification);
+    // The account's panel may have turned to or from the setup under the same notice.
+    this.notifications.refresh();
     this.account.update(snapshot.account);
     this.lists.update(snapshot);
     this.maps.update(snapshot);
@@ -228,6 +243,7 @@ export class App {
     )) {
       show(tool, tool.dataset.toolFor === view);
     }
+    this.notifications.refresh();
     this.shell.send({ type: "setView", view });
   }
 

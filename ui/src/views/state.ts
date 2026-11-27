@@ -14,9 +14,12 @@
 // block shows the join again, or goes.
 //
 // While the account cannot work yet (02 AP-1), as at the first start, a block with no join
-// or launch says "Steam token needed" over its steps, none reached (design/components.md,
-// "State block"). The design's "Start search", off, belongs to the lobby (design/plan.md,
-// stage 8): until then the state has no button.
+// or launch says "Steam token needed" (design/components.md, "State block"). Until the lobby
+// (design/plan.md, stage 8) it names none: the capital line "Account", a sentence of joins
+// alone, no steps, since nothing waits for anything, and no button (the design session's
+// review of stage 6). Stage 8 brings back the capital line "Lobby", the lobby's sentence
+// (`lobby.cap`, `lobby.noTokenSub` of design/texts.md), the three steps, none reached, and
+// the design's "Start search", off.
 
 import type {
   JoinStatus,
@@ -286,21 +289,21 @@ export class StateBlock {
     else if (noToken) this.drawNoToken();
   }
 
-  /** The account cannot work yet: "Steam token needed", no step reached, no button. */
+  /**
+   * The account cannot work yet: "Steam token needed" under "Account", no steps and no
+   * button until the lobby (stage 8), which brings back "Lobby", its sentence and the steps.
+   */
   private drawNoToken(): void {
     delete this.block.dataset.phase;
     this.block.dataset.status = "noToken";
-    this.texts(t("lobby.cap"), t("lobby.noToken"), t("lobby.noTokenSub"));
+    this.texts(
+      t("lobby.noTokenCapBefore8"),
+      t("lobby.noToken"),
+      t("lobby.noTokenSubBefore8")
+    );
     this.icon(null);
     const steps = this.block.querySelector<HTMLElement>(".steps");
-    if (steps) show(steps, true);
-    this.block
-      .querySelectorAll<HTMLElement>(".steps > .step")
-      .forEach((step, index) => {
-        if (step.className !== "step") step.className = "step";
-        step.removeAttribute("aria-current");
-        setText(step, t(STEP_KEYS[index] ?? ""));
-      });
+    if (steps) show(steps, false);
     this.label("cancel", null);
     this.label("close", null);
     this.label("launch", null);

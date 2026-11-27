@@ -318,39 +318,46 @@ describe("the state block", () => {
     expect(drawn().shown).toBe(false);
   });
 
-  // spec: 02 AP-1, 03 §11, 07 L7
-  it("says Steam token needed while the account cannot work, over steps none reached, with no button until the lobby", () => {
+  // spec: 02 AP-1, 03 §11, 07 L7, 07 I2
+  it("says Steam token needed under Account while the account cannot work, with no steps and no button until the lobby", () => {
     const base = snapshot();
     const setup = {
       ...base,
       account: { ...base.account, panel: "setup" as const },
       friendsLoaded: false,
     };
+    const stepsShown = () =>
+      !block().querySelector(".steps")?.classList.contains("hidden");
     shell.push(setup);
-    expect(drawn()).toEqual({
+    // Until stage 8 the block names no lobby, and nothing waits for anything: no steps
+    // (the design session's review of stage 6).
+    expect(drawn()).toMatchObject({
       shown: true,
-      cap: "Lobby",
+      cap: "Account",
       title: "Steam token needed",
-      sentence: "The lobby and joins work once the friends list has loaded.",
-      steps: ["Waiting", "Connecting", "On the server"],
-      classes: ["step", "step", "step"],
-      current: -1,
+      sentence: "Joins work once the friends list has loaded.",
       cancel: null,
     });
+    expect(stepsShown(), "no steps").toBe(false);
+    expect(block().textContent).not.toMatch(/lobby/i);
     // The design's "Start search", off, comes with the lobby (design/plan.md, stage 8).
     expect(
       block().querySelectorAll("button[data-action]:not(.hidden)")
     ).toHaveLength(0);
     document.querySelector<HTMLElement>("#language-btn")?.click();
-    expect(drawn().title).toBe("Нужен токен Steam");
-    expect(drawn().sentence).toBe(
-      "Лобби и подключение доступны после загрузки списка друзей."
-    );
-    expect(drawn().cap).toBe("Лобби");
+    expect(drawn()).toMatchObject({
+      cap: "Аккаунт",
+      title: "Нужен токен Steam",
+      sentence: "Подключение доступно после загрузки списка друзей.",
+    });
+    expect(stepsShown(), "no steps in Russian either").toBe(false);
+    expect(block().textContent).not.toMatch(/лобби/i);
     document.querySelector<HTMLElement>("#language-btn")?.click();
-    // A join or the CS2 launch takes the block first.
+    // A join or the CS2 launch takes the block first, its steps with it.
     shell.push({ ...setup, joins: [friendJoin("waiting")], friends: [KOLYA] });
     expect(drawn().cap).toBe("Joining");
+    expect(stepsShown(), "a join's steps").toBe(true);
+    expect(drawn().steps).toEqual(["Waiting", "Connecting", "On the server"]);
     // Editing a working account is no setup: the block has nothing to say.
     shell.push({
       ...base,

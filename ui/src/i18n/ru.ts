@@ -26,7 +26,7 @@ export const ru: Messages = {
     steamId64Title: "Открыть профиль в Steam",
     updateFriendsButton: "Загрузить друзей",
     updateFriendsButtonTitle: "Загрузить список друзей из Steam",
-    updateFriendsButtonUpdating: "Загрузка...",
+    updateFriendsButtonUpdating: "Загрузка…",
     friendFilterPlaceholder: "Фильтр по нику",
     footerSteamProfileTitle: "Открыть профиль skik4 в Steam",
     footerGithubProfileTitle: "Открыть GitHub профиль skik4",
@@ -145,6 +145,7 @@ export const ru: Messages = {
     newToken: "Новый токен",
     steamIdRow: "SteamID",
     steamIdFromTokenShort: "Берётся из токена",
+    steamIdEntered: "{steamid}, введён вручную",
     keyRow: "Ключ Steam Web API вместо токена",
     keyRowSub: "Не истекает; SteamID64 тогда вводится вручную.",
     enterKey: "Ввести ключ",
@@ -170,10 +171,12 @@ export const ru: Messages = {
     currentMap: "текущая карта",
   },
 
+  // Until stage 8: then `lobby.cap` "Лобби" and `lobby.noTokenSub` "Лобби и подключение
+  // доступны после загрузки списка друзей." (design/texts.md)
   lobby: {
-    cap: "Лобби",
+    noTokenCapBefore8: "Аккаунт",
     noToken: "Нужен токен Steam",
-    noTokenSub: "Лобби и подключение доступны после загрузки списка друзей.",
+    noTokenSubBefore8: "Подключение доступно после загрузки списка друзей.",
   },
 
   joinState: {

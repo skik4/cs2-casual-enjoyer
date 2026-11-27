@@ -80,6 +80,13 @@ const ACTIONS = new Map<string, ActionKind>([
   ["joinBlocked.steamId", "account"],
 ]);
 
+/**
+ * The notices that drop their action while the setup is on screen, the Account tab showing
+ * it: New token would open what is already open, so the close stands alone (the design
+ * session's review of stage 6). Elsewhere they keep it.
+ */
+const NO_ACTION_WITH_SETUP = new Set(["notice.tokenExpired"]);
+
 const CLOSE_ICON =
   "/assets/icons-svg/close_24dp_000000_FILL0_wght400_GRAD0_opsz24.svg";
 
@@ -129,12 +136,14 @@ function designedParams(
 
 /**
  * The core's notification as a notice (02 NT-2, NT-6): a designed one by its key, else its
- * own text, red, with the warning sign; either with its key's action, if it has one.
- * Several keys are one line, joined, with no action (02 LD-3).
+ * own text, red, with the warning sign; either with its key's action, if it has one, but
+ * for `notice.tokenExpired` while `setupShown`, the setup on screen. Several keys are one
+ * line, joined, with no action (02 LD-3).
  */
 export function coreNotice(
   notification: Notification,
-  now: number = Date.now()
+  now: number = Date.now(),
+  setupShown = false
 ): Notice {
   if (notification.kind === "privacy") {
     // 02 NT-6: the button opens the settings of a SteamID64 only.
@@ -155,7 +164,10 @@ export function coreNotice(
   }
   const [first = ""] = notification.keys;
   const one = notification.keys.length === 1;
-  const kind = one ? ACTIONS.get(first) : undefined;
+  const kind =
+    one && !(setupShown && NO_ACTION_WITH_SETUP.has(first))
+      ? ACTIONS.get(first)
+      : undefined;
   const found = kind ? action(kind, first) : null;
   const designed = one ? DESIGNED.get(first) : undefined;
   if (designed) {
@@ -288,17 +300,21 @@ export function helpSections(card: HelpCard): Node[] {
 export class Notifications {
   private shown: Shown | null = null;
   private lastSerial = 0;
+  /** Whether the setup was on screen when the notice was drawn last. */
+  private drawnWithSetup = false;
 
   /**
    * `editAccount` opens the Account tab with its setup for editing, as the tab's own New
    * token does. New token and Enter key put the keyboard in the token field: the setup has
    * one field for a token or a key (02 §2). Account, asked for when the SteamID64 is
-   * missing, puts it in the SteamID64 field.
+   * missing, puts it in the SteamID64 field. `setupShown` tells whether the Account tab
+   * shows its setup now, where `notice.tokenExpired` has no action.
    */
   constructor(
     private readonly container: HTMLElement,
     private readonly shell: Shell,
     private readonly editAccount: (field?: "steamId") => void = () => undefined,
+    private readonly setupShown: () => boolean = () => false,
     private readonly now: () => number = Date.now
   ) {}
 
@@ -323,6 +339,22 @@ export class Notifications {
   /** The language changed: the same notice in the new language (02 NT-3, 07 N5). */
   redraw(): void {
     this.draw();
+  }
+
+  /**
+   * The tab or the account's panel changed: a notice that drops its action while the setup
+   * is on screen is drawn again once the setup came or went. Any other stays as drawn, so
+   * the keyboard keeps its place in it.
+   */
+  refresh(): void {
+    const shown = this.shown;
+    if (
+      shown?.kind === "core" &&
+      shown.notification.keys.length === 1 &&
+      NO_ACTION_WITH_SETUP.has(shown.notification.keys[0] ?? "") &&
+      this.setupShown() !== this.drawnWithSetup
+    )
+      this.draw();
   }
 
   /** A minute passed (02 EX-3): `notice.tokenSoon` counts its minutes again. */
@@ -383,10 +415,11 @@ export class Notifications {
       this.container.classList.add("hidden");
       return;
     }
+    this.drawnWithSetup = this.setupShown();
     const notice =
       shown.kind === "help"
         ? helpNotice(shown.card)
-        : coreNotice(shown.notification, this.now());
+        : coreNotice(shown.notification, this.now(), this.drawnWithSetup);
     const close = h(
       "button",
       {

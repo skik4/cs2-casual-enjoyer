@@ -184,7 +184,7 @@ describe("the Account tab", () => {
     );
   });
 
-  // spec: 02 §16, 02 SI-1, 02 NT-2, 02 TF-2
+  // spec: 02 §16, 02 SI-1, 02 SI-3, 02 NT-2, 02 TF-2, 02 LD-5, 02 AP-4
   it("lists the token, the SteamID and the key, each with its sentence and one long button or none", () => {
     shell.push(with_({}));
     expect(rows()).toEqual([
@@ -194,15 +194,20 @@ describe("the Account tab", () => {
     ]);
     for (const button of document.querySelectorAll(".account-row button"))
       expect(button.className).toBe("action-btn cancel-btn");
-    // With a key, the SteamID was entered by hand: the row shows it.
+    // With a key, the SteamID was entered by hand: the row names it so.
     shell.push(with_({ kind: "key", expiresAt: null }));
-    expect(rows()[1]).toBe(`SteamID / ${USER}`);
+    expect(rows()[1]).toBe(`SteamID / ${USER}, entered by hand`);
     // Refresh friends loads, as Load friends does (02 §8).
     element("#refresh-friends-btn").click();
     expect(shell.sent.at(-1)).toEqual({ type: "load" });
     shell.push(with_({ loading: true, loadEnabled: false }));
     expect(element("#refresh-friends-btn").hasAttribute("disabled")).toBe(true);
-    expect(text("#refresh-friends-btn")).toBe("Loading...");
+    // The ellipsis sign, as "Checking for updates…" writes it.
+    expect(text("#refresh-friends-btn")).toBe("Loading…");
+    shell.push(
+      with_({ panel: "setup", loading: true, loadEnabled: false, kind: null })
+    );
+    expect(text("#update-friends-btn")).toBe("Loading…");
   });
 
   // spec: 02 AP-1, 02 TF-2, 02 NT-2
@@ -387,6 +392,19 @@ describe("the Account tab", () => {
       "Токен действует до 27.11, 22:00"
     );
     expect(text(".view-tab[data-view=account] span")).toBe("Аккаунт");
+    shell.push(with_({ kind: "key", expiresAt: null }, { language: "ru" }));
+    expect(rows()[1]).toBe(`SteamID / ${USER}, введён вручную`);
+    shell.push(
+      with_({ loading: true, loadEnabled: false }, { language: "ru" })
+    );
+    expect(text("#refresh-friends-btn")).toBe("Загрузка…");
+    shell.push(
+      with_(
+        { panel: "setup", loading: true, loadEnabled: false, kind: null },
+        { language: "ru" }
+      )
+    );
+    expect(text("#update-friends-btn")).toBe("Загрузка…");
     shell.push(with_({ state: "turnedDown" }, { language: "ru" }));
     expect(text("#account-status .account-status-text")).toBe(
       "Steam отклонил токен, нужен новый"
@@ -485,6 +503,60 @@ describe("the token's last hour", () => {
       tone: "error",
       line: "Steam token expired",
     });
+  });
+
+  // spec: 02 NT-2, 07 N3, 02 AP-1, 02 NT-1, 07 N5
+  it("tells the expiry with no New token while the setup is on screen, its close alone, and with New token elsewhere", () => {
+    const expired = notice(["notice.tokenExpired"]);
+    const setup = {
+      state: "expired" as const,
+      expiresAt: NOW,
+      panel: "setup" as const,
+    };
+    const closeShown = () =>
+      document.querySelector("#notifications .notice .notice-close") !== null;
+    // The start opens Friends; the token expires there.
+    shell.push(with_({}));
+    shell.push(with_(setup, expired));
+    expect(app.currentView()).toBe("friends");
+    expect(drawnNotice()?.action).toBe("New token (join)");
+    // On the Account tab the setup is on screen: New token would open what is open.
+    app.showView("account");
+    expect(drawnNotice()).toMatchObject({
+      kind: "tokenExpired",
+      line: "Steam token expired",
+      sentence: "Joins are off until a new token.",
+      action: null,
+    });
+    expect(closeShown(), "its close stays").toBe(true);
+    // The same notice in the next snapshot, and in the other language, alike.
+    shell.push(with_(setup, expired));
+    expect(drawnNotice()?.action).toBeNull();
+    setLanguage("ru");
+    expect(drawnNotice()).toMatchObject({
+      line: "Токен Steam истёк",
+      sentence: "Подключение недоступно до нового токена.",
+      action: null,
+    });
+    expect(closeShown()).toBe(true);
+    // Away from the setup the action is back.
+    app.showView("friends");
+    expect(drawnNotice()?.action).toBe("Новый токен (join)");
+    setLanguage("en");
+    // New token opens the setup, and goes once the setup shows.
+    element("#notifications .notice-action").click();
+    expect(app.currentView()).toBe("account");
+    expect(shell.sent.at(-1)).toEqual({ type: "editAccount", open: true });
+    expect(drawnNotice()?.action).toBeNull();
+    // The Account tab's profile is no setup: the action stays there.
+    shell.push(with_({}, expired));
+    expect(drawnNotice()?.action).toBe("New token (join)");
+    shell.push(with_({ panel: "editing" }, expired));
+    expect(drawnNotice()?.action, "the setup opened for editing").toBeNull();
+    // The close still tells the core.
+    element("#notifications .notice-close").click();
+    expect(shell.sent.at(-1)).toEqual({ type: "dismissNotification" });
+    expect(drawnNotice()).toBeNull();
   });
 
   // spec: 02 NT-2, 02 NT-1, 02 TF-2

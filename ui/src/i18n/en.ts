@@ -25,7 +25,8 @@ export const en = {
     steamId64Title: "Open your profile in Steam",
     updateFriendsButton: "Load friends",
     updateFriendsButtonTitle: "Load your friends list from Steam",
-    updateFriendsButtonUpdating: "Loading...",
+    // The ellipsis sign, as `update.checking` writes it (the design session's review of stage 6)
+    updateFriendsButtonUpdating: "Loading…",
     friendFilterPlaceholder: "Filter by nickname",
     footerSteamProfileTitle: "Open skik4's Steam profile",
     footerGithubProfileTitle: "Open skik4's GitHub profile",
@@ -157,6 +158,8 @@ export const en = {
     newToken: "New token",
     steamIdRow: "SteamID",
     steamIdFromTokenShort: "Taken from the token",
+    // The SteamID row with a key: the SteamID64 entered (the design session's review of stage 6)
+    steamIdEntered: "{steamid}, entered by hand",
     keyRow: "Steam Web API key instead of a token",
     keyRowSub: "Does not expire; SteamID64 is then entered by hand.",
     enterKey: "Enter key",
@@ -187,11 +190,14 @@ export const en = {
 
   // The state block's lobby texts (design/texts.md, "State block: the lobby"). Until stage 8
   // of design/plan.md brings the lobby, only the state of an account that cannot work yet,
-  // as at the first start (02 AP-1, stage 6).
+  // as at the first start (02 AP-1, stage 6), naming no lobby: the capital line and the
+  // sentence of the design session's review of stage 6. Stage 8 replaces both with
+  // texts.md's `lobby.cap` ("Lobby") and `lobby.noTokenSub` ("The lobby and joins work once
+  // the friends list has loaded.").
   lobby: {
-    cap: "Lobby",
+    noTokenCapBefore8: "Account",
     noToken: "Steam token needed",
-    noTokenSub: "The lobby and joins work once the friends list has loaded.",
+    noTokenSubBefore8: "Joins work once the friends list has loaded.",
   },
 
   // The state block while a join runs (03 §11; design/texts.md, "State block: a join").
