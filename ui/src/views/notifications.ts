@@ -81,11 +81,14 @@ const ACTIONS = new Map<string, ActionKind>([
 ]);
 
 /**
- * The notices that drop their action while the setup is on screen, the Account tab showing
+ * Whether a notice drops its action while the setup is on screen, the Account tab showing
  * it: New token would open what is already open, so the close stands alone (the design
- * session's review of stage 6). Elsewhere they keep it.
+ * session's review of stage 6, widened by the owner on 2026-11-28 to every notice with
+ * New token). Elsewhere they keep it.
  */
-const NO_ACTION_WITH_SETUP = new Set(["notice.tokenExpired"]);
+function dropsActionWithSetup(key: string): boolean {
+  return ACTIONS.get(key) === "newToken";
+}
 
 const CLOSE_ICON =
   "/assets/icons-svg/close_24dp_000000_FILL0_wght400_GRAD0_opsz24.svg";
@@ -137,7 +140,7 @@ function designedParams(
 /**
  * The core's notification as a notice (02 NT-2, NT-6): a designed one by its key, else its
  * own text, red, with the warning sign; either with its key's action, if it has one, but
- * for `notice.tokenExpired` while `setupShown`, the setup on screen. Several keys are one
+ * for New token while `setupShown`, the setup on screen. Several keys are one
  * line, joined, with no action (02 LD-3).
  */
 export function coreNotice(
@@ -165,7 +168,7 @@ export function coreNotice(
   const [first = ""] = notification.keys;
   const one = notification.keys.length === 1;
   const kind =
-    one && !(setupShown && NO_ACTION_WITH_SETUP.has(first))
+    one && !(setupShown && dropsActionWithSetup(first))
       ? ACTIONS.get(first)
       : undefined;
   const found = kind ? action(kind, first) : null;
@@ -308,7 +311,7 @@ export class Notifications {
    * token does. New token and Enter key put the keyboard in the token field: the setup has
    * one field for a token or a key (02 §2). Account, asked for when the SteamID64 is
    * missing, puts it in the SteamID64 field. `setupShown` tells whether the Account tab
-   * shows its setup now, where `notice.tokenExpired` has no action.
+   * shows its setup now, where New token is no action.
    */
   constructor(
     private readonly container: HTMLElement,
@@ -351,7 +354,7 @@ export class Notifications {
     if (
       shown?.kind === "core" &&
       shown.notification.keys.length === 1 &&
-      NO_ACTION_WITH_SETUP.has(shown.notification.keys[0] ?? "") &&
+      dropsActionWithSetup(shown.notification.keys[0] ?? "") &&
       this.setupShown() !== this.drawnWithSetup
     )
       this.draw();

@@ -559,6 +559,31 @@ describe("the token's last hour", () => {
     expect(drawnNotice()).toBeNull();
   });
 
+  // spec: 02 NT-2, 07 N3
+  it.each([
+    "notice.tokenSoon",
+    "notice.tokenRejected",
+    "errors.tokenRejected",
+    "joinBlocked.turnedDown",
+  ])(
+    "drops New token from %s while the setup is on screen, and keeps it elsewhere",
+    (key) => {
+      const setup = { state: "turnedDown" as const, panel: "setup" as const };
+      shell.push(with_({}));
+      const shown = notice([key], { expiresAt: String(NOW + 20 * MINUTE) });
+      shell.push(with_(setup, shown));
+      expect(drawnNotice()?.action).toBe("New token (join)");
+      app.showView("account");
+      expect(drawnNotice()?.action).toBeNull();
+      expect(
+        document.querySelector("#notifications .notice .notice-close"),
+        "its close stays"
+      ).not.toBeNull();
+      app.showView("friends");
+      expect(drawnNotice()?.action).toBe("New token (join)");
+    }
+  );
+
   // spec: 02 NT-2, 02 NT-1, 02 TF-2
   it("opens the Account tab for a new token, and its close tells the core", () => {
     const expiresAt = NOW + 20 * MINUTE;

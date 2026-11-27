@@ -320,6 +320,8 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 | `assets/logo-svg/`  | `github-mark-white.svg` and `steam-white.svg`, for the footer links.                                                                                                                                                                                           |
 | `assets/icon.ico`   | Nine 32-bit images: 16, 24, 32, 48, 64, 72, 96, 128 and 256 px.                                                                                                                                                                                                |
 
+- **1.0, variant 1 (2026-11-28):** `assets/icons-svg/` holds the design's drawn icons (`check.svg`, `chevron-down.svg`, `chevron-right.svg`, `info.svg`, `offline.svg`, `search.svg`, `warning.svg`, `keep.svg`) beside Material's `close`, `help` and `minimize`. Material's `check` and `refresh` went once nothing drew them.
+
 **Edge cases**
 
 - The 2026-11-07 font audit (_Measured_) had Chromium report the fonts behind each text in a hidden window, over 15 screens in both languages. Four signs had gone to other Windows fonts:
@@ -395,7 +397,8 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - counts use the language's thousands separator: "19 510" in Russian, "19,510" in English;
   - dates are dd.mm and times are 24-hour, in both languages.
 - I9. Every text the user sees comes from both locale files (CONTRIBUTING).
-- I10. The Russian texts address the user with «ты». This is an observation of the current texts.
+- I10. The Russian texts address the user with «ты». This is an observation of the 0.9.7 texts.
+  - **1.0, variant 1 (owner, 2026-11-25 to 11-27; design/README.md, "Plain, impersonal copy"):** the Russian texts are impersonal: no «мы», «ты» or «вы», and no imperative in hints or the tutorial. The tutorial follows from stage 9 of design/plan.md; until then its old texts keep «ты».
 - I11. Both locales hold the same 279 keys, in 15 groups. The string counts are 281 in English and 285 in Russian, because the plural keys hold 2 forms in English and 4 in Russian:
 
   | Group         | Keys | What                                                         |
@@ -607,6 +610,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
     | `notice.privacy`       | a key met a private friends list   | Steam returned no friends list / The list may be hidden by privacy settings.   | information, grey  | Privacy, grey: the user's Steam privacy settings, only for a SteamID64; none without one  |
     - **1.0, variant 1 (the design session's review of stage 4, 2026-11-27):** `notice.tokenExpired`'s sentence leaves the lobby out until stage 8 of design/plan.md brings it: "Joins and the lobby are off until a new token." comes back then. `notice.rateLimited`'s sentence promises no retry, since the core makes none.
     - **1.0, variant 1 (the design session's review of stage 6, 2026-11-27):** while the setup is on screen, the Account tab showing it, `notice.tokenExpired` has no action, only its close: New token would open what is already open. Elsewhere it keeps New token. It is drawn again as the setup comes or goes under it ([02](02-account-and-friends.md) NT-2). _Test_: `ui/src/tests/account.test.ts` "tells the expiry with no New token while the setup is on screen, its close alone, and with New token elsewhere".
+    - **1.0, variant 1 (owner, 2026-11-28):** the same holds for every notice whose action is New token: `notice.tokenSoon`, `notice.tokenRejected`, `errors.tokenRejected` and `joinBlocked.turnedDown` too. _Test_: `ui/src/tests/account.test.ts` "drops New token from %s while the setup is on screen, and keeps it elsewhere".
     - Every other error keeps its key, red with the warning sign. A text of two parts is a line over a sentence ("Steam answered with error 503" / "The friends list did not load."; the error's own message under "Something went wrong"); a text of one part is the line alone; several keys make one line, with no action.
     - **1.0, variant 1 (the design session's review of stage 4):** the other errors are worded anew ([02](02-account-and-friends.md) NT-2), and six have an action:
 

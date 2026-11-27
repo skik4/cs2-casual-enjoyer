@@ -79,4 +79,4 @@ Reviewed on 2026-11-27. The last stage built by the session that built stages 1 
   - with a key, the SteamID row shows the entered SteamID64;
   - an expired token always opens the setup (AP-1), so the profile's red dot is for a token Steam turned down; the token line is not clickable, New token sits one row below it;
   - the Russian status lines and placeholders as built; "Загрузка…" with the ellipsis sign;
-  - while the setup is already on screen, `notice.tokenExpired` drops its New token action and keeps its close.
+  - while the setup is already on screen, `notice.tokenExpired` drops its New token action and keeps its close. Widened by the owner on 2026-11-28: every notice with New token drops it there.
