@@ -129,6 +129,17 @@ The other Servers tab texts (map and server rows, Prime, sources, key) keep thei
 | `account.enterKey`                                   | Enter key                                                        | Ввести ключ                                                      | new                         |
 | `account.tokenValidUntil` and the other status lines | kept                                                             | Токен действует до {date}                                        | kept                        |
 
+Decided in the review of stage 6:
+
+| Key                                 | English                                      | Russian                                            | Notes                                                    |
+| ----------------------------------- | -------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------- |
+| `account.steamIdEntered`            | {steamid}, entered by hand                   | {steamid}, введён вручную                          | the SteamID row when the credential is a key             |
+| `lobby.noTokenCapBefore8`           | Account                                      | Аккаунт                                            | the no-token block's capital line until stage 8          |
+| `lobby.noTokenSubBefore8`           | Joins work once the friends list has loaded. | Подключение доступно после загрузки списка друзей. | its sentence until stage 8; no steps under it until then |
+| `index.updateFriendsButtonUpdating` | Loading…                                     | Загрузка…                                          | the ellipsis sign, as in `update.checking`               |
+
+The account's status lines and placeholders are impersonal as built in stage 6: «Токен истёк, нужен новый», «Steam отклонил токен, нужен новый», «Steam отклонил ключ, его нужно проверить», «Токен сохранён, действует до {date}. Новый токен заменит его.», «Сохранённый токен истёк. Нужен новый.», «Ключ API сохранён. Другой ключ заменит его.».
+
 ## Setup
 
 | Key                         | English                                                              | Russian                                                     | Notes                                      |

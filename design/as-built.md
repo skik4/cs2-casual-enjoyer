@@ -66,3 +66,17 @@ Reviewed on 2026-11-27.
   - the reading line in `text-2`, the spinner's arc `blue`, added to 07 V5's blue uses;
   - the key toggle reads Скрыть while the field is open;
   - "из открытых списков друзей" as both friends-list sources' second line.
+
+## Stage 6: the Account tab (4d2a953)
+
+Reviewed on 2026-11-27. The last stage built by the session that built stages 1 to 6.
+
+- Matches: the profile, the token, SteamID and key rows, the setup with its numbered steps, `notice.tokenSoon`, the Friends tab without the account bar; positions as in 10 and 11, offset only by the lobby maps row, which comes in stage 8.
+- Decided in the review:
+  - every start that needs the setup opens the Account tab, not the first start alone (02 ST-3's daily expiry, where 0.9 forced its panel open);
+  - `notice.tokenExpired` shows at expiry even after `notice.tokenSoon` was closed: each is once per token;
+  - until stage 8 the no-token block says "Аккаунт" / "Account" and names no lobby, with no steps under it ([texts.md](texts.md));
+  - with a key, the SteamID row shows the entered SteamID64;
+  - an expired token always opens the setup (AP-1), so the profile's red dot is for a token Steam turned down; the token line is not clickable, New token sits one row below it;
+  - the Russian status lines and placeholders as built; "Загрузка…" with the ellipsis sign;
+  - while the setup is already on screen, `notice.tokenExpired` drops its New token action and keeps its close.
