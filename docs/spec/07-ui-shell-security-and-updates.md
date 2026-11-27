@@ -111,7 +111,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
    4. The tabs, in this order: **Friends, Maps, Fake Friends**. Each tab has a count badge.
       - The active tab's tool sits at the right of the tabs: the nickname filter for Friends, the search status for Maps. Fake Friends has no tool.
       - **1.0:** two tabs, Friends and Maps. There is no Fake Friends tab ([02](02-account-and-friends.md), 15).
-   5. The view of the active tab. The CS2 launch overlay covers the page whenever it asks a question.
+   5. The view of the active tab. The CS2 launch overlay covers the page whenever it asks a question. **1.0, variant 1:** no overlay covers the page: the launch's phases are drawn in the state block ([05](05-cs2-gsi-and-local-steam.md) 10.4).
 3. The footer, fixed at the bottom and 36 px tall:
    - the GSI indicator at the left;
    - at the right, the update notice, then a dimmed group with the version and the author's Steam and GitHub links.
@@ -146,6 +146,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - Only "waiting" is a button. Click, Enter (on key down, not on a repeat) or Space (on key up) opens the offer to launch CS2.
   - Neither key reaches the page. In every other state the indicator is plain text and not in the Tab order.
   - Before the first render it reads "GSI" in the waiting style. An unknown state shows the "unavailable" texts.
+  - **1.0, variant 1 (design/components.md, "Footer"):** the label is plain text in every state, and "Waiting for CS2" ("Ожидание CS2") is followed by the link "Launch CS2" ("Запустить CS2"), which opens the offer with the same keys, neither reaching the page; "Restart CS2" reads "Нужен перезапуск CS2" in Russian. The tooltip no longer adds "Click to launch CS2." ([05](05-cs2-gsi-and-local-steam.md) 6). _Test_: `ui/src/tests/launch.test.ts` "follows Waiting for CS2 with the link Launch CS2, which offers the launch by click or key; no key reaches the page", "keeps every other state plain text, with no link to press".
 
 - L9. The version reads "v" followed by the version number.
   - It is a button that checks for updates (Part 10).
@@ -228,7 +229,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - V2. Rows and cards are flat `--bg-item` boxes on the dialog background, one step darker than the dialog "so a long list stays apart".
   - Corner radius is 2 px for buttons and fields, 3 px for rows and bars, and 4 px for panels and cards.
   - Nothing has a shadow except the overlay and tutorial cards.
-  - **1.0, variant 1:** rows, bars, panels and cards have no box at all: no background, border or shadow, on the one ground (L2). List rows are 52 px high and 4 px apart. Corners are 2 px for controls (buttons, fields, avatars, check boxes) and 4 px for the two lifted cards, the tutorial's and the launch offer's, which alone carry Steam's menu shadow and no scrim; dots and spinners are circles. Map chips will take 14 px with the lobby.
+  - **1.0, variant 1:** rows, bars, panels and cards have no box at all: no background, border or shadow, on the one ground (L2). List rows are 52 px high and 4 px apart. Corners are 2 px for controls (buttons, fields, avatars, check boxes) and 4 px for the tutorial's card, which alone is lifted, with Steam's menu shadow and no scrim; dots and spinners are circles. The launch offer's card went in stage 3 of design/plan.md: its phases are in the state block ([05](05-cs2-gsi-and-local-steam.md) 10.4). Map chips will take 14 px with the lobby.
 - V3. Buttons have no lift and are 13.5 px medium weight.
   - The primary button is Steam's gradient: 330% wide at position 25%, sliding to 0% on hover, solid `#1a9fff` while pressed.
   - Secondary buttons are grey and a shade lighter on hover. Waiting, Cancel and the rest are grey, so blue means "join now".
@@ -414,7 +415,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - A switch while friends are loading puts the button's "Load friends" label back over "Loading..." (the markup's second key).
 - A switch with the tutorial open re-shows the current step in the new language, without replaying the step's transitions (Part 5).
 - A switch with an error card open tells the same error again in the new language.
-- A switch with the launch overlay up re-renders the overlay.
+- A switch with the launch overlay up re-renders the overlay. **1.0, variant 1:** a switch draws the launch's phase in the state block again (_Test_: `ui/src/tests/launch.test.ts` "says the same in Russian, as the design words it, and redraws at a language switch").
 - A system language of Ukrainian, Belarusian or Kazakh gives English.
 
 **Stored**
@@ -551,7 +552,8 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
      - When the offer comes from the GSI badge, the keyboard goes to Launch, or to Close when CS2 already runs.
      - When the overlay closes, the keyboard returns to the element that had it before.
      - Its flow has its own spec.
-  3. **The join bar** (Part 2), a polite live status region. **1.0, variant 1:** the state block ([03](03-joining.md) 11).
+     - **1.0, variant 1:** the overlay leaves the channels. The launch's phases are drawn in the state block, which dims and blurs nothing; its first enabled button takes the keyboard as a phase comes, and the keyboard returns once the launch ends, unless the user took it elsewhere meanwhile ([05](05-cs2-gsi-and-local-steam.md) 10.4).
+  3. **The join bar** (Part 2), a polite live status region. **1.0, variant 1:** the state block ([03](03-joining.md) 11), for joins and the CS2 launch ([05](05-cs2-gsi-and-local-steam.md) 10.4).
   4. **The footer**: the GSI indicator and the update notice (Parts 2 and 10).
   5. **In place**: field borders, the fake friend's error line, the account status line (clickable while it warns), tab counts and the empty-view texts.
   6. **Native tooltips** (V18).

@@ -205,10 +205,9 @@ describe("the window's style", () => {
         ["var(--radius-control)", "var(--radius-card)", "50%"],
         where
       ).toContain(radius);
+      // The tutorial's card alone is lifted: the launch overlay's card went with stage 3.
       if (radius === "var(--radius-card)")
-        expect([".tutorial-modal", ".cs2-launch-content"], where).toContain(
-          rule.selectors.join(", ")
-        );
+        expect(rule.selectors.join(", "), where).toBe(".tutorial-modal");
     }
   });
 
@@ -314,6 +313,66 @@ describe("the state block and the rows", () => {
     // user's own place is in Steam's online blue.
     expect(rule(".friend.off .personaname").get("color")).toBe("var(--text-2)");
     expect(rule(".row-reason.here").get("color")).toBe("var(--online)");
+  });
+});
+
+describe("the CS2 launch and the footer", () => {
+  /** The declarations of the one rule whose selector is `selector`. */
+  function rule(selector: string): Map<string, string> {
+    const found = rules().filter((each) => each.selectors.includes(selector));
+    expect(
+      found.map((each) => each.sheet),
+      selector
+    ).toHaveLength(1);
+    return found[0]?.declarations ?? new Map<string, string>();
+  }
+
+  // spec: 05 §10.4, 07 V16, 07 V13
+  it("draws the launch's signs before the title, 22 square: the spinner turning in Steam's blue, the warning sign in Steam's error red", () => {
+    const icon = rule(".state-icon");
+    expect([icon.get("width"), icon.get("height")]).toEqual(["22px", "22px"]);
+    expect(rule(".state-head").get("gap")).toBe("10px");
+    const spinner = rule(".state-head .state-spinner");
+    expect([spinner.get("width"), spinner.get("height")]).toEqual([
+      "20px",
+      "20px",
+    ]);
+    expect(spinner.get("color")).toBe("var(--blue)");
+    const turning = rule(".loading-spinner");
+    expect(turning.get("border")).toBe(
+      "var(--spinner-border-width) solid var(--hair)"
+    );
+    expect(turning.get("border-top-color")).toBe("currentColor");
+    expect(turning.get("animation")).toBe(
+      "spin var(--anim-spin-duration) ease-in-out infinite"
+    );
+    expect(tokens().get("--anim-spin-duration")).toBe("1s");
+    // The warning sign is drawn, in the design's stroke, in --red-text.
+    const parsed = new DOMParser().parseFromString(page, "text/html");
+    const warning = parsed.querySelector("#state-block img.state-warning");
+    expect(warning?.getAttribute("alt")).toBe("");
+    const svg = read(`ui/public${warning?.getAttribute("src") ?? ""}`);
+    expect(svg).toContain(`stroke="${tokens().get("--red-text") ?? ""}"`);
+    expect(svg).toContain(`stroke-width="1.6"`);
+    // Close, then the button in Join's look, 8 apart.
+    expect(rule(".state-buttons").get("gap")).toBe("8px");
+  });
+
+  // spec: 05 §6, 07 L8, 07 V6
+  it("draws the footer's Launch CS2 as the app's link, in the footer's size, medium", () => {
+    const link = rule(".link-btn.gsi-launch-link");
+    expect(link.get("font-size")).toBe("inherit");
+    expect(link.get("font-weight")).toBe("var(--font-weight-medium)");
+    expect(rule(".link-btn").get("color")).toBe("var(--blue)");
+    expect(rule(`.gsi-launch-link[aria-busy="true"]`).get("cursor")).toBe(
+      "progress"
+    );
+    // The label is plain text in every state: nothing styles it as a control.
+    expect(
+      rules().filter((each) =>
+        each.selectors.some((selector) => selector.includes(".gsi-status[role"))
+      )
+    ).toEqual([]);
   });
 });
 

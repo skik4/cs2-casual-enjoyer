@@ -41,44 +41,6 @@ export const en = {
       linkTitle: "Open privacy settings in Steam",
       note: 'After setting your friends list to public, click "Update Friend List", then you can set it back to private.',
     },
-    cs2Launch: {
-      initial: {
-        title: "Launch CS2 First",
-        message:
-          "You need to launch Counter-Strike 2 before joining your friend's game.",
-        hint: "Wait for the game to fully load before trying to join again.",
-        launchButton: "Launch CS2",
-        closeButton: "Close",
-      },
-      launching: {
-        title: "Launching CS2...",
-        message:
-          "Starting Counter-Strike 2. Please wait for the game to fully load.",
-        hint: "The notification will close automatically when CS2 is detected.",
-        launchButtonLaunching: "Launching...",
-        closeButton: "Close",
-      },
-      timeout: {
-        title: "CS2 Did Not Start",
-        message: "Counter-Strike 2 has not reached the main menu.",
-        hint: "Check that Steam is running and the game starts, then try again.",
-        launchButton: "Try Again",
-        closeButton: "Close",
-      },
-      launchOnly: {
-        title: "Launch CS2?",
-        message:
-          "The app launches Counter-Strike 2 through Steam and waits for the game's main menu.",
-        hint: "This only launches the game, without joining anyone.",
-      },
-      // In place of the offer, when Steam shows CS2 running already
-      running: {
-        title: "CS2 Is Already Running",
-        message:
-          "Steam shows you in Counter-Strike 2, so there is nothing to launch. The app is waiting for the game to report.",
-        hint: "Usually CS2 is still loading; once it reports, the footer reads “{connected}”.",
-      },
-    },
   },
 
   help: {
@@ -195,6 +157,36 @@ export const en = {
     // which words "missing" for a friend only
     missingServer:
       "No server to join now. The attempt ends if none opens within a minute.",
+  },
+
+  // The CS2 launch in the state block (05 §10.4; design/texts.md, "CS2 launch, in the state
+  // block"): the capital line, then a title and a sentence by phase. The offer reads
+  // `initial` for a join and `launchOnly` from the footer's link.
+  cs2Launch: {
+    cap: "CS2",
+    initial: {
+      title: "CS2 is not running",
+      sentence: "The join starts once CS2's main menu has loaded.",
+    },
+    launchOnly: {
+      title: "Launch CS2?",
+      sentence: "CS2 starts through Steam, without joining anyone.",
+    },
+    launching: {
+      title: "Launching CS2",
+      sentence: "Waiting for CS2's main menu.",
+    },
+    timeout: {
+      title: "CS2 did not start",
+      sentence: "CS2's main menu did not load. Steam must be running.",
+    },
+    running: {
+      title: "CS2 is already running",
+      sentence:
+        "Steam shows CS2 running. Waiting for the game to answer: it is usually still loading.",
+    },
+    launch: "Launch CS2",
+    retry: "Retry",
   },
 
   steps: {
@@ -335,6 +327,8 @@ export const en = {
       unavailable: "GSI off",
       error: "GSI error",
     },
+    // The link after "Waiting for CS2" that offers the launch (05 §6)
+    launchLink: "Launch CS2",
     active:
       "CS2 Game State Integration is connected: the app gets your game state straight from CS2.",
     waiting:
@@ -347,7 +341,6 @@ export const en = {
       "CS2 installation not found, so Game State Integration is off. The app uses the Steam Web API instead.",
     error:
       "Could not set up CS2 Game State Integration. The app uses the Steam Web API instead.",
-    launchHint: "Click to launch CS2.",
   },
 
   joinBlocked: {

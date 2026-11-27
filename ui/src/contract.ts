@@ -51,6 +51,7 @@ export interface JoinView {
   status: JoinStatus;
 }
 
+/** The CS2 launch, drawn in the state block while one of its phases shows (05 §10.4). */
 export interface LaunchView {
   phase: "offer" | "launching" | "failed" | "running";
   forJoin: boolean;

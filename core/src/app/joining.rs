@@ -1,5 +1,5 @@
 //! Starting a join (03 §2): the credentials first (owner's decision of 2026-11-07), then
-//! whether the user is in CS2, then the launch overlay or the attempt (03 §3).
+//! whether the user is in CS2, then the launch offer or the attempt (03 §3).
 
 use serde::Serialize;
 
@@ -48,7 +48,7 @@ impl JoinRequest {
     }
 }
 
-/// A button of the launch overlay (03 §3).
+/// A button of the launch offer, which the state block draws (03 §3, 05 §10.4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LaunchButton {
     /// Launch CS2, or Try Again after a launch that did not reach the menu.
@@ -57,22 +57,22 @@ pub enum LaunchButton {
     Close,
 }
 
-/// What the overlay shows (03 §3).
+/// The launch's phase, which the state block draws (03 §3, 05 §10.4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum LaunchPhase {
-    /// "Launch CS2 First", with Launch CS2 and Close.
+    /// The offer, with Close and Launch CS2.
     Offer,
-    /// "Launching CS2...", the button disabled with a spinner.
+    /// The launch under way, with the spinner and Close.
     Launching,
-    /// "CS2 Did Not Start", with Try Again.
+    /// The launch did not reach the menu: Close and Retry.
     Failed,
-    /// The footer's offer found CS2 running already: "CS2 Is Already Running", with Close
+    /// The footer's offer found CS2 running already: "CS2 is already running", with Close
     /// alone (05 §10.4, §10.5).
     Running,
 }
 
-/// The overlay and its launch.
+/// The launch offer and its launch.
 #[derive(Debug, Clone, Default)]
 pub struct Launch {
     phase: Option<LaunchPhase>,
@@ -83,7 +83,7 @@ pub struct Launch {
 }
 
 impl Launch {
-    /// The overlay's phase; none while it is hidden.
+    /// The launch's phase; none while no launch shows.
     #[must_use]
     pub const fn phase(&self) -> Option<LaunchPhase> {
         self.phase
@@ -95,7 +95,7 @@ impl Launch {
         self.offer_check.is_some()
     }
 
-    /// Whether the overlay holds a join's question rather than the footer's offer.
+    /// Whether the launch holds a join's question rather than the footer's offer.
     #[must_use]
     pub const fn for_join(&self) -> bool {
         self.join.is_some()
@@ -216,7 +216,7 @@ impl App {
         self.join_commands(commands, out);
     }
 
-    /// A join's question takes the overlay, from the footer's offer too, and calls off a
+    /// A join's question takes the launch, from the footer's offer too, and calls off a
     /// launch under way (03 §3).
     fn offer_for_join(&mut self, request: JoinRequest) {
         self.launch = super::Launch {
@@ -227,7 +227,7 @@ impl App {
         };
     }
 
-    /// The footer's offer, with no join waiting (05 §10.5). Never over an overlay that is up,
+    /// The footer's offer, with no join waiting (05 §10.5). Never over a launch that shows,
     /// and never while its own question is out. It asks first whether the user is in CS2,
     /// since "Waiting for CS2" only says CS2 has posted nothing, which a CS2 still starting
     /// does too: a CS2 running gets no second launch.
@@ -256,7 +256,7 @@ impl App {
 
     /// Steam's answer to the footer's question (05 §10.5): CS2 running says so, with Close
     /// alone; no, or no answer, offers the launch. Nothing opens when a join's question took
-    /// the overlay meanwhile, or when CS2 has posted since.
+    /// the launch meanwhile, or when CS2 has posted since.
     pub(super) fn offer_checked(&mut self, now: UnixMs, number: u64, answer: &crate::join::Answer) {
         if self.launch.offer_check != Some(number) {
             return;
@@ -275,7 +275,7 @@ impl App {
         });
     }
 
-    /// A button of the overlay (03 §3).
+    /// A button of the launch offer (03 §3).
     pub(super) fn launch_button(
         &mut self,
         now: UnixMs,
@@ -341,7 +341,7 @@ impl App {
         }
     }
 
-    /// CS2 reached its menu: the overlay goes, and the join waiting on it starts.
+    /// CS2 reached its menu: the launch ends, and the join waiting on it starts.
     pub(super) fn launch_ready(&mut self, now: UnixMs, out: &mut Vec<Effect>) {
         let launch = std::mem::take(&mut self.launch);
         if let Some(request) = launch.join

@@ -316,6 +316,8 @@ The user sees a dot and a short label at the left of the footer, saying whether 
 
 Texts: `src/i18n/locales/en.js:318-340`, `ru.js:323-345`.
 
+**1.0, variant 1 (design/components.md, "Footer"; design/texts.md, "Footer"):** "Waiting for CS2" is a label followed by the link "Launch CS2" ("Запустить CS2"), where 0.9.7's label itself is the button. The label is plain text in every state. The Russian labels are impersonal: "Ожидание CS2" for `waiting` and "Нужен перезапуск CS2" for `restart`; the others keep their texts. The tooltip no longer adds "Click to launch CS2": the link says it. The dot and the other states stay as they are.
+
 Rules (`gsi-manager.js:205-224, 261-268`):
 
 - A fresh post wins over the setup outcome. A CS2 posting through a cfg from an earlier run shows `active` even when CS2's folder is not found now.
@@ -332,6 +334,12 @@ Rules (`gsi-manager.js:205-224, 261-268`):
   - a press checks the state again first, since CS2 may have posted since the last drawing;
   - while the offer asks whether CS2 runs, the status reads as busy (`aria-busy`, a progress cursor);
   - **1.0, by the owner's word of 2026-11-08:** it looks like clickable text, as the version at the footer's other end does: brighter and underlined under the pointer, with no shade or frame of a button. The first 1.0 build drew it as a button.
+  - **1.0, variant 1:** the control is the link after the label, and the label is plain text, out of the Tab order, in every state. The link:
+    - is a button in the Tab order, in the app's one link look (07 V6): Steam blue, underlined under the pointer, in the footer's 12.5 px, medium as the design draws it;
+    - is there only in `waiting`; in the other states it is hidden and disabled, so no click or key offers a launch;
+    - keeps the keys above: Enter on key down without auto-repeat, Space on key up, and neither goes on to the page;
+    - reads as busy while the offer asks whether CS2 runs (`aria-busy`, a progress cursor), and a press then asks nothing.
+  - _Test_: `ui/src/tests/launch.test.ts` "follows Waiting for CS2 with the link Launch CS2, which offers the launch by click or key; no key reaches the page", "keeps every other state plain text, with no link to press", "says Ожидание CS2 and Запустить CS2 in Russian", "reads as busy while the core asks whether CS2 runs, then opens the offer it answers with"; `ui/src/tests/style.test.ts` "draws the footer's Launch CS2 as the app's link, in the footer's size, medium".
 - The dot's colour follows the state: green connected, grey waiting, yellow something the user can fix, red GSI off (`css/gsi-status.css:23-39`). The palette is Steam's ([07](07-ui-shell-security-and-updates.md)).
 
 Why:
@@ -584,6 +592,26 @@ Tests, `join-manager-loop.test.js`: "Steam not answering the CS2 check goes ahea
 
 ### 10.4 The launch overlay
 
+**1.0, variant 1 (owner, 2026-11-26 and 11-27; design/components.md, "State block"; design/texts.md, "CS2 launch, in the state block"):** the overlay goes. Its phases are drawn in the state block ([03](03-joining.md) 11), one at a time, with no steps. 0.9.7's overlay, after this part, stays as history.
+
+| Phase             | Capital line | Title, en / ru                           | Sign before the title                   | Sentence, en / ru                                                                                                                                                          | Buttons                         |
+| ----------------- | ------------ | ---------------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| a join asks       | CS2          | CS2 is not running / CS2 не запущен      | none                                    | The join starts once CS2's main menu has loaded. / Подключение начнётся после загрузки главного меню CS2.                                                                  | Close, Launch CS2 (Join's look) |
+| the footer offers | CS2          | Launch CS2? / Запустить CS2?             | none                                    | CS2 starts through Steam, without joining anyone. / CS2 запускается через Steam, без подключения к кому-либо.                                                              | Close, Launch CS2 (Join's look) |
+| launching         | CS2          | Launching CS2 / Запуск CS2               | the drawn spinner, Steam blue           | Waiting for CS2's main menu. / Ожидание главного меню CS2.                                                                                                                 | Close                           |
+| timeout           | CS2          | CS2 did not start / CS2 не запустился    | the drawn warning sign, in `--red-text` | CS2's main menu did not load. Steam must be running. / Главное меню CS2 не загрузилось. Steam должен быть запущен.                                                         | Close, Retry (Join's look)      |
+| CS2 runs          | CS2          | CS2 is already running / CS2 уже запущен | none                                    | Steam shows CS2 running. Waiting for the game to answer: it is usually still loading. / Steam показывает CS2 запущенным. Ожидание ответа игры: обычно она ещё загружается. | Close                           |
+
+- The hints go. Close is grey and comes first; the other button is in Join's look. Both are long buttons (07 V4). The warning sign is 22 px square and the spinner 20 px, as the design draws them, 10 px before the title.
+- A button the phase does not show does nothing, even clicked from code; nor does a join's Cancel while a launch phase holds the block.
+- While a phase shows, it takes the block, from a running join too ([03](03-joining.md) 3). Once the launch ends, the block shows the join again, or goes.
+- The keyboard (design/spec-changes.md, 05 §10.4): when the block switches to a launch phase, its first enabled button takes the keyboard. That is Close in every phase, where 0.9.7's overlay gave the offer's keyboard to Launch. The block covers nothing, so the user may take the keyboard elsewhere meanwhile: a later phase moves it only while it is in the block, or nowhere because its button went, and so does its return when the launch ends (10.5).
+- The rest of 0.9.7's rules below hold, done by the core (`core/src/app/joining.rs`): Launch starts one launch; the menu reached ends it and starts the join; the deadline gives the timeout phase, and Retry launches again; Close answers no and calls a launch under way off; a language switch draws the phase again.
+- Gone with the overlay: the card over the page, its entrance, and Launch's disabled "Launching..." with the spinner on the button. The spinner is drawn before the title instead.
+- _Test_: `ui/src/tests/launch.test.ts` "draws each phase: the capital line CS2, the title with its sign, the sentence and the buttons, with no steps", "says the same in Russian, as the design words it, and redraws at a language switch", "answers the core with its buttons: Launch CS2 and Retry launch, Close closes, and a hidden button does nothing", "gives the keyboard to the first enabled button as the block switches to a phase, and back once the launch ends", "leaves the keyboard where the user took it: the block covers nothing", "stays the one live status region, its elements kept through the phases"; `ui/src/tests/style.test.ts` "draws the launch's signs before the title, 22 square: the spinner turning in Steam's blue, the warning sign in Steam's error red"; `e2e/checklist.test.mjs` "2 and 4. The launch in the state block: Close starts nothing; Launch waits for the menu; a language switch redraws it".
+
+0.9.7:
+
 One overlay, one question at a time (`src/ui/cs2-launch-dialog.js`; texts `en.js:42-79`, `ru.js:42-79`):
 
 | Phase             | Title, en / ru                           | Message, en                                                                                                    | Hint, en                                                                         | Buttons                                      |
@@ -618,6 +646,7 @@ Tests, `cs2-launch-dialog.test.js`: "shows the overlay with its first texts and 
 - When the overlay goes, the keyboard returns to where it was.
 - A join's question takes the overlay over. The offer answers no, its launch under way is called off, and that launch ending late cannot touch the join's overlay.
 - Why: since 0.9.2 the offer asks first, so that a CS2 still loading is not launched twice. The notes of 0.9.2 say it asks Steam; since 0.9.7 the code asks Steam's game log first, and the Web API only when the log and GSI cannot tell.
+- **1.0, variant 1:** the offer comes from the footer's link "Launch CS2" (section 6) and is drawn in the state block (10.4). It never opens over a launch phase that shows. In every phase the keyboard goes to Close, the block's first button, the offer's included. When the launch ends, the keyboard returns to where it was, the link for this offer, if it is still in the block or nowhere (10.4). _Test_: `ui/src/tests/launch.test.ts` "reads as busy while the core asks whether CS2 runs, then opens the offer it answers with"; `core/src/app/tests.rs` "the_footers_offer_says_cs2_runs_already_by_the_log_and_offers_the_launch_with_it_closed".
 
 Tests: `cs2-launch-dialog.test.js` "offers the launch alone, in texts that speak of no join"; "says CS2 runs already, with Close alone, when Steam shows it"; "a language switch keeps saying CS2 runs"; "offers the launch as before when Steam %s" (shows no CS2, cannot be asked, fails to answer); "the control pressed reads as busy while Steam answers, and a second press asks nothing"; "a join that asks while Steam answers keeps the overlay"; "CS2 reporting while Steam answers leaves the overlay down"; "Launch takes the join's launch and answers true in the lobby"; "Close before Launch changes nothing"; "Close during the launch calls it off, as in a join"; "never opens over the join's own offer"; "does not cover an offer of its own either"; "a join's question takes the overlay over, a launch under way included"; "a language switch keeps the texts without a join". `gsi-status-indicator.test.js` "a click opens the offer to launch CS2, and nothing launches yet"; "while Steam shows CS2 running, it says so and offers no launch"; "when Steam cannot be asked, the launch is offered as before"; "reads as busy while Steam answers, and a second press sends no second request"; "CS2 reporting while Steam answers opens nothing"; "Launch launches CS2 as a join does, and the offer goes once CS2 is in its menu"; "Close takes the offer down and changes nothing"; "opens no second overlay over the join's own offer".
 

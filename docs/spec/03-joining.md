@@ -99,6 +99,16 @@ How to read it:
 - The footer's "Waiting for CS2" offers the same overlay with no join waiting ([05](05-cs2-gsi-and-local-steam.md), [07](07-ui-shell-security-and-updates.md)). A join's question takes the overlay from that offer, and calls off its launch under way. That offer never opens over a join's overlay (cs2-launch-dialog: "a join's question takes the overlay over, a launch under way included", "never opens over the join's own offer").
 - Texts: `src/i18n/locales/en.js:42-79`; the dialog: `src/ui/cs2-launch-dialog.js:80-92`, `:165-290`.
 
+**1.0, variant 1 (owner, 2026-11-26 and 11-27; design/components.md, "State block"; design/texts.md, "CS2 launch, in the state block"):** the offer is drawn in the state block ([05](05-cs2-gsi-and-local-steam.md) 10.4), not as an overlay. 0.9.7's overlay above stays as history.
+
+- With CS2 closed, Join puts the offer in the block: the capital line "CS2", the title "CS2 is not running" ("CS2 не запущен"), the sentence "The join starts once CS2's main menu has loaded." ("Подключение начнётся после загрузки главного меню CS2."), and Close and Launch CS2.
+- Launch: "Launching CS2" ("Запуск CS2") with the drawn spinner before the title, and Close alone. Once CS2 reaches its main menu, the join starts and the block shows it.
+- Close: the offer goes, and the join that waited for CS2 is dropped: no attempt starts. A launch under way is called off.
+- No menu within 180 s: "CS2 did not start" ("CS2 не запустился") with the drawn warning sign, and Close and Retry. The block keeps it until the user answers.
+- While a launch phase shows, it takes the block, from a running join too; once the launch ends, the block shows the join again, or goes.
+- The footer's offer and a join's question share the block as they shared the overlay: the join's question takes it over.
+- _Test_: `ui/src/tests/launch.test.ts` "draws each phase: the capital line CS2, the title with its sign, the sentence and the buttons, with no steps", "answers the core with its buttons: Launch CS2 and Retry launch, Close closes, and a hidden button does nothing", "takes the block from a join while a phase shows, and gives it back once the launch ends", "Close drops the join that waited for CS2: no join starts, and the block goes"; `core/src/app/tests.rs` "closing_the_offer_starts_nothing_and_a_launch_that_never_reaches_the_menu_fails", "with_cs2_closed_the_launch_is_offered_and_the_join_starts_at_its_menu".
+
 **Rules: is the user in CS2** (`checkUserInCS2`, `src/game/cs2-manager.js:55-57`, `:77-134`), in this order:
 
 1. Not configured: false.
@@ -964,7 +974,7 @@ From `CHANGELOG.md`, for tracing when a behaviour came in:
 - **`JOIN_GSI_CONFIRM_MS` has no measurement either.** Its 15 s equals `JOIN_LOAD_WINDOW_MS` and GSI's freshness window, perhaps by chance.
 - **Friend-only texts on other targets.**
   - For a map, server or pinned attempt, missing means no known player left, yet the bar says "Left casual: waiting a minute for a return". **1.0, variant 1:** the state block names the target, and says "No server to join now" for these (section 11).
-  - The launch overlay speaks of "joining your friend's game" for map joins too.
+  - The launch overlay speaks of "joining your friend's game" for map joins too. **1.0, variant 1:** the offer in the state block says "The join starts once CS2's main menu has loaded.", whatever the target (section 3).
 - **The bar shows one attempt even when several run**, and its Cancel reaches only that one. Its choice depends on the order ids were first used, since cancelled states keep their place. **1.0:** every attempt has its own line and Cancel (section 11). **1.0, variant 1:** the state block shows the one started last, in the order the core lists them by start, and every running row keeps its own Cancel.
 - **The opener's answer is ignored.** A URL the host refuses, or that fails to open, is still journaled as a connect, and its token is marked used. The host answers "allowed" before the OS has opened anything.
 - **A rejected credential keeps polling.** The loop does not consult the rejected-credential state that other pollers honour (`src/steam/credential-state.js`). An expired token costs a failed request every few hundred milliseconds, for a minute, per attempt. **1.0:** a turned-down credential ends its attempts at once (section 9).

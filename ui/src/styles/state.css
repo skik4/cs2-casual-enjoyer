@@ -1,7 +1,7 @@
 /* The state block (design/components.md, "State block" and "Steps"): what
    the app does now, on the window's ground with no box. At the left the
    capital line, the title and one sentence; at the right the block's
-   button; under both, the three steps */
+   buttons; under both, the three steps, which the CS2 launch has not */
 
 .state-block {
   display: flex;
@@ -31,7 +31,31 @@
   color: var(--text-2);
 }
 
-/* The target's name: plain text, never a status colour */
+/* The title's line: a drawn sign may stand 10 before it, the spinner while
+   CS2 launches or the warning sign, 22 square, when it failed */
+.state-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.state-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+/* The spinner is 20 square, as the design draws it, in Steam's blue; above
+   the spinner's own 14 */
+.state-head .state-spinner {
+  width: 20px;
+  height: 20px;
+  color: var(--blue);
+}
+
+/* The target's name, or the launch's title: plain text, never a status
+   colour */
 .state-title {
   font-size: 24px;
   font-weight: var(--font-weight-medium);
@@ -52,6 +76,12 @@
   align-items: flex-end;
   gap: 12px;
   flex: none;
+}
+
+/* One or two long buttons, 8 apart: Close, then the one in Join's look */
+.state-buttons {
+  display: flex;
+  gap: 8px;
 }
 
 /* Three equal steps, each a 2 high track over its name. Not reached: the

@@ -11,7 +11,7 @@ import {
   t,
 } from "./i18n";
 import { AccountPanel } from "./views/account";
-import { GsiStatus, LaunchOverlay } from "./views/bars";
+import { GsiStatus } from "./views/bars";
 import { Lists } from "./views/lists";
 import { MapsTab } from "./views/maps";
 import { Notifications } from "./views/notifications";
@@ -63,7 +63,6 @@ export class App {
   private readonly updates: UpdateNotice;
   private readonly state: StateBlock;
   private readonly gsi: GsiStatus;
-  private readonly launch: LaunchOverlay;
 
   constructor(private readonly shell: Shell) {
     this.notifications = new Notifications(byId("notifications"), shell);
@@ -74,7 +73,6 @@ export class App {
     this.maps = new MapsTab(shell);
     this.state = new StateBlock(shell);
     this.gsi = new GsiStatus(shell);
-    this.launch = new LaunchOverlay(shell);
     this.updates = new UpdateNotice(shell);
     this.tutorial = new Tutorial(
       shell,
@@ -156,7 +154,6 @@ export class App {
     this.maps.update(snapshot);
     this.state.update(snapshot);
     this.gsi.update(snapshot.gsi, snapshot.launchOfferBusy);
-    this.launch.update(snapshot.launch);
     this.updates.update(snapshot.update);
   }
 
@@ -168,7 +165,6 @@ export class App {
     this.lists.draw();
     this.maps.draw(true);
     this.gsi.draw();
-    this.launch.draw();
     this.state.draw();
     this.tutorial.redraw();
     this.updates.draw();

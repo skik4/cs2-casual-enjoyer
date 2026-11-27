@@ -70,7 +70,8 @@
           <div id="notifications"></div>
 
           <!-- The state block (03 §11): what the app does now. A live status region (07 L7);
-               until the lobby exists it shows a join only, and is hidden otherwise. -->
+               until the lobby exists it shows a join or the CS2 launch (05 §10.4), and is
+               hidden otherwise. Its parts stay; each state shows the ones it uses. -->
           <div
             id="state-block"
             class="state-block hidden"
@@ -80,15 +81,38 @@
             <div class="state-top">
               <div class="state-text">
                 <span class="state-cap"></span>
-                <span class="state-title"></span>
+                <span class="state-head">
+                  <span
+                    class="state-icon state-spinner loading-spinner hidden"
+                    aria-hidden="true"
+                  ></span>
+                  <img
+                    class="state-icon state-warning hidden"
+                    src="/assets/icons-svg/warning.svg"
+                    alt=""
+                  />
+                  <span class="state-title"></span>
+                </span>
                 <span class="state-sentence"></span>
               </div>
               <div class="state-side">
-                <button
-                  type="button"
-                  class="action-btn cancel-btn"
-                  data-action="cancel"
-                ></button>
+                <div class="state-buttons">
+                  <button
+                    type="button"
+                    class="action-btn cancel-btn"
+                    data-action="cancel"
+                  ></button>
+                  <button
+                    type="button"
+                    class="action-btn cancel-btn hidden"
+                    data-action="close"
+                  ></button>
+                  <button
+                    type="button"
+                    class="action-btn hidden"
+                    data-action="launch"
+                  ></button>
+                </div>
               </div>
             </div>
             <div class="steps">
@@ -264,10 +288,6 @@
               ></span>
             </div>
           </div>
-          <div
-            id="cs2-launch-notification"
-            class="cs2-launch-overlay hidden"
-          ></div>
           <div id="friends-view" class="app-view">
             <div class="friend-list" id="friends"></div>
             <div
@@ -327,6 +347,11 @@
       <span id="gsi-status" class="gsi-status" data-state="waiting">
         <span class="gsi-status-dot"></span>
         <span id="gsi-status-label" class="gsi-status-label">GSI</span>
+        <button
+          id="gsi-launch-link"
+          class="link-btn gsi-launch-link hidden"
+          type="button"
+        ></button>
       </span>
       <span
         id="update-notice"

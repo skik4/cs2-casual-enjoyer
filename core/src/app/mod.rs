@@ -91,7 +91,7 @@ pub enum Input {
     Join(JoinRequest),
     /// Cancel on a row or in the join bar (03 §8).
     Cancel(JoinId),
-    /// A button of the launch overlay (03 §3).
+    /// A button of the launch offer (03 §3).
     Launch(LaunchButton),
     /// The footer's "Waiting for CS2" offer (05 §6).
     OfferLaunch,

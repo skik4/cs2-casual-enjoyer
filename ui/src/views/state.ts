@@ -7,10 +7,15 @@
 // several joins it shows the one started last, and every running row keeps its own Cancel
 // (owner's answer of 2026-11-27). A join stays in the snapshot as long as its JOINED
 // display lasts (03 §4.3), so the block goes once the core drops it.
+//
+// The CS2 launch takes the block while one of its phases shows (05 §10.4): the capital line
+// "CS2", a title, a sentence and its buttons, with no steps. Once the launch ends, the
+// block shows the join again, or goes.
 
 import type {
   JoinStatus,
   JoinView,
+  LaunchView,
   MapRow,
   Shell,
   Snapshot,
@@ -140,42 +145,151 @@ export function joinSentence(join: JoinView, snapshot: Snapshot): string {
   }
 }
 
+/** How the block draws a phase of the CS2 launch (05 §10.4; design/texts.md). */
+export interface LaunchLook {
+  /** The group of its title and sentence, under `cs2Launch`. */
+  texts: string;
+  /** The drawn sign before the title. */
+  icon: "spinner" | "warning" | null;
+  /** The key of the button in Join's look after Close; none when Close stands alone. */
+  launch: string | null;
+}
+
+/**
+ * A launch phase in the block (design/components.md, "State block"): the offer with Close
+ * and Launch CS2, in the footer's own words when no join waits; the launch under way with
+ * the spinner and Close; the launch that failed with the warning sign, Close and Retry; CS2
+ * running already with Close alone (05 §10.5).
+ */
+export function launchLook(view: LaunchView): LaunchLook {
+  switch (view.phase) {
+    case "offer":
+      return {
+        texts: view.forJoin ? "cs2Launch.initial" : "cs2Launch.launchOnly",
+        icon: null,
+        launch: "cs2Launch.launch",
+      };
+    case "launching":
+      return { texts: "cs2Launch.launching", icon: "spinner", launch: null };
+    case "failed":
+      return {
+        texts: "cs2Launch.timeout",
+        icon: "warning",
+        launch: "cs2Launch.retry",
+      };
+    case "running":
+      return { texts: "cs2Launch.running", icon: null, launch: null };
+  }
+}
+
+type Action = "cancel" | "close" | "launch";
+
 export class StateBlock {
   private snapshot: Snapshot | null = null;
+  /** The launch phase drawn last: the keyboard moves when it changes (05 §10.4). */
+  private phase: LaunchView["phase"] | null = null;
+  /** Where the keyboard was before the launch took the block (05 §10.5). */
+  private returnFocus: HTMLElement | null = null;
   private readonly block = byId("state-block");
 
   constructor(private readonly shell: Shell) {
     this.block.addEventListener("click", (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
-        "button[data-action=cancel]"
+        "button[data-action]"
       );
-      const id = button?.dataset.id;
-      if (id && !button.disabled) this.shell.send({ type: "cancel", id });
+      // A button the state does not show does nothing, even clicked from code (05 §10.5).
+      if (!button || button.disabled || button.classList.contains("hidden"))
+        return;
+      const launch = this.snapshot?.launch ?? null;
+      const id = button.dataset.id;
+      switch (button.dataset.action as Action) {
+        case "cancel":
+          if (!launch && id) this.shell.send({ type: "cancel", id });
+          break;
+        case "close":
+          if (launch) this.shell.send({ type: "closeLaunch" });
+          break;
+        case "launch":
+          if (launch?.phase === "offer" || launch?.phase === "failed")
+            this.shell.send({ type: "launch" });
+          break;
+      }
     });
   }
 
+  /**
+   * Draws a snapshot, and moves the keyboard as the launch comes and goes (05 §10.4,
+   * §10.5): when the block switches to a launch phase, its first enabled button takes the
+   * keyboard; when the launch ends, the keyboard returns to where it was. The block covers
+   * nothing, so the user may work elsewhere meanwhile: a later phase moves the keyboard
+   * only while it is in the block, or nowhere because its button went, and so does the
+   * return.
+   */
   update(snapshot: Snapshot): void {
     this.snapshot = snapshot;
+    const before = this.phase;
+    const after = snapshot.launch?.phase ?? null;
+    if (before === null && after !== null) {
+      const active = document.activeElement;
+      this.returnFocus =
+        active instanceof HTMLElement && active !== document.body
+          ? active
+          : null;
+    }
+    const here = this.keyboardHere();
+    this.phase = after;
     this.draw();
+    if (after === before) return;
+    if (after !== null) {
+      if (before === null || here) this.firstButton()?.focus();
+      return;
+    }
+    const back = this.returnFocus;
+    this.returnFocus = null;
+    if (here && back?.isConnected) back.focus();
+  }
+
+  /** Whether the keyboard is in the block, or nowhere. */
+  private keyboardHere(): boolean {
+    const active = document.activeElement;
+    return (
+      active === null || active === document.body || this.block.contains(active)
+    );
+  }
+
+  /** The block's first enabled button, in its order: Close before Launch CS2. */
+  private firstButton(): HTMLButtonElement | null {
+    return this.block.querySelector<HTMLButtonElement>(
+      "button[data-action]:not(.hidden):not([disabled])"
+    );
   }
 
   /**
    * Draws the block in the current language. Its elements stay and only their texts and
    * classes change, so the live region reads out what changed and nothing else (07 L7).
+   * A launch phase takes the block; otherwise it shows the join, or goes.
    */
   draw(): void {
     const snapshot = this.snapshot;
-    const join = snapshot ? shownJoin(snapshot) : null;
-    show(this.block, join !== null);
-    if (!snapshot || !join) return;
+    const launch = snapshot?.launch ?? null;
+    const join = snapshot && !launch ? shownJoin(snapshot) : null;
+    show(this.block, launch !== null || join !== null);
+    if (launch) this.drawLaunch(launch);
+    else if (snapshot && join) this.drawJoin(join, snapshot);
+  }
+
+  private drawJoin(join: JoinView, snapshot: Snapshot): void {
+    delete this.block.dataset.phase;
     this.block.dataset.status = join.status;
-    setText(this.block.querySelector(".state-cap"), t("joinState.cap"));
-    setText(this.block.querySelector(".state-title"), joinName(join, snapshot));
-    setText(
-      this.block.querySelector(".state-sentence"),
+    this.texts(
+      t("joinState.cap"),
+      joinName(join, snapshot),
       joinSentence(join, snapshot)
     );
+    this.icon(null);
     const { current } = joinStep(join.status);
+    const steps = this.block.querySelector<HTMLElement>(".steps");
+    if (steps) show(steps, true);
     this.block
       .querySelectorAll<HTMLElement>(".steps > .step")
       .forEach((step, index) => {
@@ -185,13 +299,58 @@ export class StateBlock {
         else step.removeAttribute("aria-current");
         setText(step, t(STEP_KEYS[index] ?? ""));
       });
-    const cancel = this.block.querySelector<HTMLButtonElement>(
-      "button[data-action=cancel]"
+    const cancel = this.button("cancel");
+    if (cancel) cancel.dataset.id = join.id;
+    this.label("cancel", join.status === "joined" ? null : t("common.cancel"));
+    this.label("close", null);
+    this.label("launch", null);
+  }
+
+  private drawLaunch(view: LaunchView): void {
+    const look = launchLook(view);
+    delete this.block.dataset.status;
+    this.block.dataset.phase = view.phase;
+    this.texts(
+      t("cs2Launch.cap"),
+      t(`${look.texts}.title`),
+      t(`${look.texts}.sentence`)
     );
-    if (cancel) {
-      setText(cancel, t("common.cancel"));
-      cancel.dataset.id = join.id;
-      show(cancel, join.status !== "joined");
+    this.icon(look.icon);
+    const steps = this.block.querySelector<HTMLElement>(".steps");
+    if (steps) show(steps, false);
+    this.label("cancel", null);
+    this.label("close", t("common.close"));
+    this.label("launch", look.launch ? t(look.launch) : null);
+  }
+
+  private texts(cap: string, title: string, sentence: string): void {
+    setText(this.block.querySelector(".state-cap"), cap);
+    setText(this.block.querySelector(".state-title"), title);
+    setText(this.block.querySelector(".state-sentence"), sentence);
+  }
+
+  /** The drawn sign before the title: the spinner, the warning sign, or none. */
+  private icon(icon: LaunchLook["icon"]): void {
+    for (const [name, selector] of [
+      ["spinner", ".state-spinner"],
+      ["warning", ".state-warning"],
+    ] as const) {
+      const element = this.block.querySelector<HTMLElement>(selector);
+      if (element) show(element, icon === name);
     }
+  }
+
+  private button(action: Action): HTMLButtonElement | null {
+    return this.block.querySelector<HTMLButtonElement>(
+      `button[data-action=${action}]`
+    );
+  }
+
+  /** Shows a button with its text, or hides it when the state has none. */
+  private label(action: Action, text: string | null): void {
+    const button = this.button(action);
+    if (!button) return;
+    if (text !== null) setText(button, text);
+    show(button, text !== null);
   }
 }

@@ -37,7 +37,7 @@ pub struct Snapshot {
     /// Every running attempt and every one in its JOINED display, in the order they started
     /// (03 §10). The state block shows the last (03 §11; owner's answer of 2026-11-27).
     pub joins: Vec<JoinView>,
-    /// The launch overlay (03 §3).
+    /// The CS2 launch, which the state block draws (03 §3, 05 §10.4).
     pub launch: Option<LaunchView>,
     /// The footer's offer is asking Steam: its control reads as busy (05 §10.5).
     pub launch_offer_busy: bool,
@@ -139,7 +139,7 @@ pub struct JoinView {
     pub status: JoinStatus,
 }
 
-/// The launch overlay (03 §3).
+/// The CS2 launch, which the state block draws (03 §3, 05 §10.4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LaunchView {

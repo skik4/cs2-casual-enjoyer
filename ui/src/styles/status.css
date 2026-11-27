@@ -1,13 +1,16 @@
-/* The spinner of a launch under way, and the turn spinners share */
+/* The drawn spinner (design/style.css, ".spin"): a circle on the hair track,
+   its top in the current colour, turning while something is under way. The
+   state block draws it before the title while CS2 launches (state.css) */
 .loading-spinner {
   display: inline-block;
+  flex: none;
+  box-sizing: border-box;
   width: var(--spinner-size);
   height: var(--spinner-size);
-  border: var(--spinner-border-width) solid var(--text-2);
+  border: var(--spinner-border-width) solid var(--hair);
+  border-top-color: currentColor;
   border-radius: 50%;
-  border-top-color: var(--blue);
   animation: spin var(--anim-spin-duration) ease-in-out infinite;
-  margin-right: var(--space-xs);
 }
 
 @keyframes spin {

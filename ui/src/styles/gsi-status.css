@@ -38,25 +38,18 @@
   background: var(--red);
 }
 
-/* "Waiting for CS2" offers to launch the game: clickable text, as the
-   version at the footer's other end is, while the other states stay plain
-   text. The owner's call of 2026-11-08: text, not a button. */
-.gsi-status[role="button"] {
-  cursor: pointer;
-  transition: color var(--anim-duration);
+/* "Waiting for CS2" is followed by the link "Launch CS2", which offers to
+   launch the game (05 §6; design/components.md, "Footer"): the app's link
+   in the footer's size, medium as the design draws it. The label stays
+   plain text in every state */
+.link-btn.gsi-launch-link {
+  font-size: inherit;
+  font-weight: var(--font-weight-medium);
 }
 
-.gsi-status[role="button"]:hover {
-  color: var(--text);
-}
-
-.gsi-status[role="button"]:hover .gsi-status-label {
-  text-decoration: underline;
-}
-
-/* Pressed, it first asks Steam whether CS2 runs already: the pointer shows
-   that the press was taken while the answer is on its way */
-.gsi-status[role="button"][aria-busy="true"] {
+/* Pressed, it first asks whether CS2 runs already: the pointer shows that
+   the press was taken while the answer is on its way */
+.gsi-launch-link[aria-busy="true"] {
   cursor: progress;
 }
 

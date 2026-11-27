@@ -251,52 +251,53 @@ describe("the PR #16 checklist", () => {
     );
   });
 
-  // spec: 03 §3, 05 §10.2, 07 I2
-  it("2 and 4. The launch overlay: Close starts nothing; Launch waits for the menu; a language switch redraws it", async () => {
+  // spec: 03 §3, 05 §10.2, 05 §10.4, 07 I2
+  it("2 and 4. The launch in the state block: Close starts nothing; Launch waits for the menu; a language switch redraws it", async () => {
     app = await launch({
       accounts: { [USER]: user(false), [FRIEND]: friendInCasual },
       friends: [FRIEND],
     });
     await signIn(app);
-    const title = () => app.session.text(".cs2-launch-title");
+    const title = () => app.session.text("#state-block .state-title");
+    const cap = () => app.session.text("#state-block .state-cap");
     await app.session.click("#friends .friend [data-action=join]");
     await waitFor(
-      async () => (await title()) === "Launch CS2 First",
+      async () => (await title()) === "CS2 is not running",
       "the launch offer"
     );
-    await app.session.click("[data-action=close]");
+    assert.equal(await cap(), "CS2");
+    await app.session.click("#state-block [data-action=close]");
     await waitFor(
-      async () => (await app.session.count(".cs2-launch-content")) === 0,
-      "the overlay gone"
+      async () => !(await app.session.shown("#state-block")),
+      "the offer gone, with no join"
     );
-    assert.equal(await app.session.shown("#state-block"), false, "no join");
 
     await app.session.click("#friends .friend [data-action=join]");
     await waitFor(
-      async () => (await title()) === "Launch CS2 First",
+      async () => (await title()) === "CS2 is not running",
       "the launch offer again"
     );
     await app.session.click("#language-btn");
     await waitFor(
-      async () => (await title()) === "Сначала запусти CS2",
-      "the overlay in Russian"
+      async () => (await title()) === "CS2 не запущен",
+      "the offer in Russian"
     );
     await app.session.click("#language-btn");
     await waitFor(
-      async () => (await title()) === "Launch CS2 First",
-      "the overlay in English"
+      async () => (await title()) === "CS2 is not running",
+      "the offer in English"
     );
-    await app.session.click("[data-action=launch]");
+    await app.session.click("#state-block [data-action=launch]");
     await waitFor(
-      async () => (await title()) === "Launching CS2...",
+      async () => (await title()) === "Launching CS2",
       "the launch under way"
     );
     await postMenu(app.data);
     await waitFor(
-      async () => (await app.session.count(".cs2-launch-content")) === 0,
-      "the overlay gone at the menu"
+      async () => (await cap()) === "Joining",
+      "the join started at the menu"
     );
-    await waitFor(() => app.session.shown("#state-block"), "the join started");
+    assert.equal(await app.session.shown("#state-block"), true);
   });
 
   // spec: 07 T7, 07 T8, 07 T5

@@ -42,44 +42,6 @@ export const ru: Messages = {
       linkTitle: "Открыть твои настройки приватности в Steam",
       note: 'После того как сделаешь список друзей публичным, нажми "Обновить список друзей", потом можешь вернуть приватность.',
     },
-    cs2Launch: {
-      initial: {
-        title: "Сначала запусти CS2",
-        message:
-          "Тебе нужно запустить Counter-Strike 2, прежде чем присоединиться к игре друга.",
-        hint: "Подожди полной загрузки игры, затем попробуй снова.",
-        launchButton: "Запустить CS2",
-        closeButton: "Закрыть",
-      },
-      launching: {
-        title: "Запуск CS2...",
-        message:
-          "Запускается Counter-Strike 2. Пожалуйста, дождись полной загрузки игры.",
-        hint: "Уведомление закроется автоматически, когда CS2 будет обнаружен.",
-        launchButtonLaunching: "Запуск...",
-        closeButton: "Закрыть",
-      },
-      timeout: {
-        title: "CS2 не запустился",
-        message: "Counter-Strike 2 так и не дошёл до главного меню.",
-        hint: "Проверь, что Steam запущен и игра стартует, затем попробуй снова.",
-        launchButton: "Повторить",
-        closeButton: "Закрыть",
-      },
-      launchOnly: {
-        title: "Запустить CS2?",
-        message:
-          "Запустим Counter-Strike 2 через Steam и подождём, пока игра дойдёт до главного меню.",
-        hint: "Это только запуск игры, без подключения к кому-либо.",
-      },
-      // In place of the offer, when Steam shows CS2 running already
-      running: {
-        title: "CS2 уже запущен",
-        message:
-          "Steam показывает, что ты в Counter-Strike 2, так что запускать нечего. Приложение ждёт, когда игра выйдет на связь.",
-        hint: "Обычно CS2 ещё загружается; когда игра отзовётся, внизу появится «{connected}».",
-      },
-    },
   },
 
   help: {
@@ -191,6 +153,33 @@ export const ru: Messages = {
     },
     missingServer:
       "Сервера для подключения сейчас нет. Если он не появится в течение минуты, попытка закончится.",
+  },
+
+  cs2Launch: {
+    cap: "CS2",
+    initial: {
+      title: "CS2 не запущен",
+      sentence: "Подключение начнётся после загрузки главного меню CS2.",
+    },
+    launchOnly: {
+      title: "Запустить CS2?",
+      sentence: "CS2 запускается через Steam, без подключения к кому-либо.",
+    },
+    launching: {
+      title: "Запуск CS2",
+      sentence: "Ожидание главного меню CS2.",
+    },
+    timeout: {
+      title: "CS2 не запустился",
+      sentence: "Главное меню CS2 не загрузилось. Steam должен быть запущен.",
+    },
+    running: {
+      title: "CS2 уже запущен",
+      sentence:
+        "Steam показывает CS2 запущенным. Ожидание ответа игры: обычно она ещё загружается.",
+    },
+    launch: "Запустить CS2",
+    retry: "Повторить",
   },
 
   steps: {
@@ -332,12 +321,13 @@ export const ru: Messages = {
   gsi: {
     label: {
       active: "CS2 на связи",
-      waiting: "Ждём CS2",
-      restart: "Перезапусти CS2",
+      waiting: "Ожидание CS2",
+      restart: "Нужен перезапуск CS2",
       "other-account": "CS2 на другом аккаунте",
       unavailable: "GSI выключен",
       error: "Ошибка GSI",
     },
+    launchLink: "Запустить CS2",
     active:
       "CS2 Game State Integration подключена: приложение получает состояние игры прямо из CS2.",
     waiting:
@@ -350,7 +340,6 @@ export const ru: Messages = {
       "Папка CS2 не найдена, поэтому Game State Integration выключена. Приложение использует Steam Web API.",
     error:
       "Не удалось настроить CS2 Game State Integration. Приложение использует Steam Web API.",
-    launchHint: "Нажми, чтобы запустить CS2.",
   },
 
   joinBlocked: {

@@ -40,7 +40,7 @@ pub enum PageInput {
     Cancel { id: String },
     /// Launch CS2, or Try Again (03 §3).
     Launch,
-    /// Close the launch overlay (03 §3).
+    /// Close the launch offer (03 §3).
     CloseLaunch,
     /// The footer's "Waiting for CS2" (05 §6).
     OfferLaunch,

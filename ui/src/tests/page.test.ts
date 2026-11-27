@@ -147,82 +147,6 @@ describe("the page", () => {
     expect(document.body.innerHTML).not.toMatch(/fake/i);
   });
 
-  // spec: 03 §3, 07 I2
-  it("re-renders the launch overlay in the new language, with the overlay up (PR #16 item 4)", () => {
-    shell.push(snapshot({ launch: { phase: "launching", forJoin: true } }));
-    expect(document.querySelector(".cs2-launch-title")?.textContent).toBe(
-      "Launching CS2..."
-    );
-    document.querySelector<HTMLElement>("#language-btn")?.click();
-    expect(document.querySelector(".cs2-launch-title")?.textContent).toBe(
-      "Запуск CS2..."
-    );
-    expect(document.querySelector("[data-action=launch]")?.textContent).toBe(
-      "Запуск..."
-    );
-  });
-
-  // spec: 05 §10.5, 05 §10.4
-  it("says CS2 runs already with Close alone, and the footer reads as busy while it asks", () => {
-    shell.push(snapshot({ gsi: "waiting", launchOfferBusy: true }));
-    const footer = document.getElementById("gsi-status");
-    expect(footer?.classList.contains("busy")).toBe(true);
-    const sent = shell.sent.length;
-    footer?.click();
-    expect(shell.sent.length, "a second press asks nothing").toBe(sent);
-    shell.push(snapshot({ launch: { phase: "running", forJoin: false } }));
-    expect(document.querySelector(".cs2-launch-title")?.textContent).toBe(
-      "CS2 Is Already Running"
-    );
-    expect(document.querySelector(".cs2-launch-hint")?.textContent).toContain(
-      "CS2 connected"
-    );
-    expect(document.querySelector("[data-action=launch]")).toBeNull();
-    expect(document.activeElement?.getAttribute("data-action")).toBe("close");
-    shell.push(snapshot({ launch: { phase: "offer", forJoin: false } }));
-    expect(document.querySelector(".cs2-launch-title")?.textContent).toBe(
-      "Launch CS2?"
-    );
-  });
-
-  // spec: 05 §6
-  it("offers the launch from the footer's text while waiting for CS2 alone, by click or key", () => {
-    shell.push(snapshot({ gsi: "waiting" }));
-    const footer = document.getElementById("gsi-status");
-    if (!footer) throw new Error("no footer status");
-    const offers = () =>
-      shell.sent.filter((input) => input.type === "offerLaunch").length;
-    const key = (type: string, init: KeyboardEventInit) => {
-      const event = new KeyboardEvent(type, {
-        bubbles: true,
-        cancelable: true,
-        ...init,
-      });
-      footer.dispatchEvent(event);
-      return event;
-    };
-    expect(footer.tagName, "text, not a button").toBe("SPAN");
-    expect(footer.getAttribute("role")).toBe("button");
-    expect(footer.tabIndex).toBe(0);
-    footer.click();
-    expect(offers()).toBe(1);
-    key("keydown", { key: "Enter" });
-    expect(offers()).toBe(2);
-    key("keydown", { key: "Enter", repeat: true });
-    expect(offers(), "no auto-repeat").toBe(2);
-    expect(key("keydown", { key: " " }).defaultPrevented).toBe(true);
-    expect(offers(), "Space acts on key up").toBe(2);
-    key("keyup", { key: " " });
-    expect(offers()).toBe(3);
-    shell.push(snapshot({ gsi: "active" }));
-    expect(footer.hasAttribute("role")).toBe(false);
-    expect(footer.hasAttribute("tabindex")).toBe(false);
-    footer.click();
-    expect(key("keydown", { key: "Enter" }).defaultPrevented).toBe(false);
-    key("keyup", { key: " " });
-    expect(offers(), "plain text answers nothing").toBe(3);
-  });
-
   // spec: 02 AP-4
   it("fits the account's picture to the bar's frame", () => {
     const base = snapshot();
@@ -236,41 +160,6 @@ describe("the page", () => {
         .querySelector("#account-avatar img")
         ?.classList.contains("account-avatar-img")
     ).toBe(true);
-  });
-
-  // spec: 03 §3
-  it("keeps the launch overlay's panel through snapshots and phases, so it shows up once", () => {
-    shell.push(snapshot({ launch: { phase: "offer", forJoin: false } }));
-    const panel = document.querySelector(".cs2-launch-content");
-    const title = document.querySelector(".cs2-launch-title");
-    shell.push(snapshot({ launch: { phase: "offer", forJoin: false } }));
-    shell.push(
-      snapshot({ launch: { phase: "offer", forJoin: false }, gsi: "active" })
-    );
-    expect(document.querySelector(".cs2-launch-content")).toBe(panel);
-    expect(document.querySelector(".cs2-launch-title")).toBe(title);
-    shell.push(snapshot({ launch: { phase: "launching", forJoin: false } }));
-    expect(document.querySelector(".cs2-launch-content")).toBe(panel);
-    expect(panel?.getAttribute("data-phase")).toBe("launching");
-    shell.push(snapshot());
-    expect(document.querySelector(".cs2-launch-content")).toBeNull();
-  });
-
-  // spec: 03 §3
-  it("shows the launch overlay the core asks for, and its buttons answer it", () => {
-    shell.push(snapshot({ launch: { phase: "offer", forJoin: true } }));
-    expect(document.querySelector(".cs2-launch-title")?.textContent).toBe(
-      "Launch CS2 First"
-    );
-    click("[data-action=launch]");
-    expect(shell.sent.at(-1)).toEqual({ type: "launch" });
-    shell.push(snapshot({ launch: { phase: "launching", forJoin: true } }));
-    expect(
-      document.querySelector<HTMLButtonElement>("[data-action=launch]")
-        ?.disabled
-    ).toBe(true);
-    click("[data-action=close]");
-    expect(shell.sent.at(-1)).toEqual({ type: "closeLaunch" });
   });
 
   // spec: 04 §10.4, 04 §12.1
