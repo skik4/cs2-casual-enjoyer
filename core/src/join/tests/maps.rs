@@ -301,6 +301,23 @@ fn a_join_of_several_maps_takes_a_server_of_any_of_them_and_follows_the_lobby() 
     );
 }
 
+// spec: 09 LB-17, 07 U10
+#[test]
+fn the_lobbys_attempts_hold_no_update_and_a_plain_join_does() {
+    let mut sim = sim_with(
+        user_on(None, "", ""),
+        official("de_dust2", "[ 1 : 1 ]", None, FRIEND_SERVER, false),
+        None,
+    );
+    sim.maps.maps = vec!["de_dust2".to_owned()];
+    sim.maps.label = Some("Dust II".to_owned());
+    sim.start(JoinId::LobbyMaps);
+    assert!(sim.joins.is_running(&JoinId::LobbyMaps));
+    assert!(!sim.joins.any_running(), "a running search holds nothing");
+    sim.start(dust2());
+    assert!(sim.joins.any_running(), "a map join holds the install");
+}
+
 // spec: 09 LB-8, 09 LB-12
 #[test]
 fn a_lobby_search_keeps_looking_after_the_user_leaves_a_match_by_hand() {

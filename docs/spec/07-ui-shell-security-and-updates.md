@@ -993,6 +993,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - U9. A version downloaded but not installed goes in at the next normal quit, silently, and the app does not restart (W7).
   - **1.0:** an install at a quit tells Tauri's updater not to restart (`restart_after_install(false)`), so `/R` is not passed. Until 2026-11-08 it did not, and the app would have started again.
 - U10. The app never restarts on its own, so no join is cut short by surprise. Only the user's Yes restarts it.
+  - **1.0:** a Yes while a join runs waits for the joins to end (owner, 2026-11-08). The lobby's attempts are not among them: a running search holds no install, and the restart stops it ([09](09-lobby.md) LB-17; owner, 2026-11-29).
 - U11. The core keeps a status: `{state, version?, percent?, transferred?, total?, failed?}`.
   - `state` is one of off, idle, checking, available (with `failed` after a broken download), downloading, ready.
   - The core sends the status on every change, and answers it on request.

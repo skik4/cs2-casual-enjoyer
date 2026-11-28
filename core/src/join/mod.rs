@@ -607,13 +607,13 @@ impl Joins {
         self.attempt(join).is_some_and(Attempt::is_running)
     }
 
-    /// Whether any attempt runs, so an update's restart waits (07 U10; owner's decision of
-    /// 2026-11-08).
+    /// Whether an attempt runs that an update's restart waits for (07 U10; owner's decision
+    /// of 2026-11-08): any but the lobby's, which hold nothing (09 LB-17; owner, 2026-11-29).
     #[must_use]
     pub fn any_running(&self) -> bool {
-        self.attempts
-            .iter()
-            .any(|(_, attempt)| attempt.is_running())
+        self.attempts.iter().any(|(join, attempt)| {
+            !matches!(join, JoinId::LobbyMaps | JoinId::LobbyServer) && attempt.is_running()
+        })
     }
 
     /// Whether a map, server or pinned-maps attempt runs, so the map finder keeps polling

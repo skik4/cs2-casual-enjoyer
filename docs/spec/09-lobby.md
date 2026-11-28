@@ -59,6 +59,7 @@ How to read this document:
   - "Lobby maps": a chip per casual map, on or off, then the maps that left the rotation;
   - a friend row's square adds or removes the member; its second line ends with "lobby server" on the lobby server;
   - a server row of the Servers tab says "lobby server" on the lobby server.
+- **LB-17 Updates.** A running search holds no update's install: the lobby's attempts do not count among the joins an install waits for (07 U10; owner, 2026-11-29). The restart stops the search; the maps and the check box stay, the members go, as they last the run only.
 
 ## Unverified in game
 
@@ -71,5 +72,5 @@ How to read this document:
 
 - **Two lobby attempts at once.** LB-6 on runs `lobby-maps` beside `lobby-server`. 03 §10 allows several attempts; whether CS2 takes the second connect well while the first loads is guarded by 03's own rules (the load window), not by the lobby.
 - **Steam's load over hours, not measured.** With the check box on and the lobby server full, `lobby-server` waits for a slot with no budget beside `lobby-maps`, each asking Steam at the engine's pace, with the friends rounds and the finder on top. A plain join waiting for a slot has no budget either, but nobody runs one for hours. Read the journal's request counts after the owner's first long evening with a lobby.
-- **Open question for the owner: does a running search hold an update's install?** The install waits while an attempt runs (07 U10). A search resting on the lobby server runs none, so an update may install then; the restart drops the members (they last the run only) and stops the search.
+- **Does a running search hold an update's install?** Asked on 2026-11-28; **the owner, 2026-11-29: it does not** (LB-17).
 - **Open question for the owner: Start search while a plain join runs.** Both run; if the plain join lands, the lobby's attempts go on by LB-4 to LB-6 and may move the user away from the friend just joined.
