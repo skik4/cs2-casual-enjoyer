@@ -224,7 +224,7 @@ describe("the PR #16 checklist", () => {
     app = undefined;
   });
 
-  // spec: 03 §11, 03 §8
+  // spec: 03 §11, 03 §8, 09 LB-3
   it("1. Cancel from the state block ends the attempt and repaints its row", async () => {
     app = await launch({
       accounts: { [USER]: user(true), [FRIEND]: friendInCasual },
@@ -241,9 +241,11 @@ describe("the PR #16 checklist", () => {
       "Cancel"
     );
     await app.session.click("#state-block button[data-action=cancel]");
+    // The block shows the lobby again once the join is gone (09 LB-3).
     await waitFor(
-      async () => !(await app.session.shown("#state-block")),
-      "the block gone"
+      async () =>
+        (await app.session.text("#state-block .state-cap")) === "Lobby",
+      "the lobby back in the block"
     );
     assert.equal(
       await app.session.text("#friends .friend [data-action=join]"),
@@ -268,8 +270,8 @@ describe("the PR #16 checklist", () => {
     assert.equal(await cap(), "CS2");
     await app.session.click("#state-block [data-action=close]");
     await waitFor(
-      async () => !(await app.session.shown("#state-block")),
-      "the offer gone, with no join"
+      async () => (await cap()) === "Lobby",
+      "the offer gone, with no join: the lobby back"
     );
 
     await app.session.click("#friends .friend [data-action=join]");
@@ -311,18 +313,18 @@ describe("the PR #16 checklist", () => {
     await app.session.click("#tutorial-btn");
     await waitFor(
       async () =>
-        (await app.session.text(".tutorial-step-counter")) === "1 of 10",
+        (await app.session.text(".tutorial-step-counter")) === "1 of 11",
       "step 1"
     );
-    for (let step = 2; step <= 10; step += 1) {
+    for (let step = 2; step <= 11; step += 1) {
       await app.session.click(".tutorial-btn-primary");
       await waitFor(
         async () =>
           (await app.session.text(".tutorial-step-counter")) ===
-          `${String(step)} of 10`,
+          `${String(step)} of 11`,
         `step ${String(step)}`
       );
-      if (step === 7) {
+      if (step === 4) {
         assert.equal(
           await app.session.count(`#friends .friend[data-id='${MOCK_FRIEND}']`),
           1,

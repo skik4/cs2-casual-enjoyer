@@ -24,8 +24,11 @@ export class Lists {
   private readonly filter = byId<HTMLInputElement>("friend-filter-input");
   /** Extra rows that lead the Friends tab, as the tutorial's made-up friend (02 FL-1). */
   lead: FriendRow[] = [];
-  /** Asked first on a Join or Cancel; true when the click is taken (02 JC-3). */
-  onRowClick: (id: string) => boolean = () => false;
+  /**
+   * Asked first on a row's button, Join, Cancel or the in-lobby square, with its action;
+   * true when the click is taken (02 JC-3, 07 §5).
+   */
+  onRowClick: (id: string, action: string) => boolean = () => false;
 
   constructor(private readonly shell: Shell) {
     this.friends.addEventListener("click", (event) => {
@@ -56,7 +59,7 @@ export class Lists {
     const row = target.closest<HTMLElement>(".friend");
     const id = row?.dataset.id;
     if (!button || !id || button.disabled) return;
-    if (this.onRowClick(id)) return;
+    if (this.onRowClick(id, button.dataset.action ?? "")) return;
     if (button.dataset.action === "lobby")
       this.shell.send({ type: "lobbyMember", id });
     else if (button.dataset.running === "1")

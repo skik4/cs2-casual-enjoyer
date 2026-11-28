@@ -1,9 +1,10 @@
-// The tutorial (07 §5): a floating card through ten steps, the control it speaks of
-// glowing, a made-up friend from step 7 on. The core pauses the friends refresh while it
-// runs and remembers once it is finished or skipped (07 T2, T7; owner's decision of
-// 2026-11-07).
+// The tutorial (07 §5; design/plan.md, stage 9): a floating card through eleven steps, the
+// control it speaks of outlined, a made-up friend on steps 4 and 5. The core pauses the
+// friends refresh while it runs and remembers once it is finished or skipped (07 T2, T7;
+// owner's decision of 2026-11-07). Clicks on the lobby's controls tell the core nothing
+// while it runs; a click on the step's own target goes on.
 
-import type { FriendRow, JoinStatus, Shell, ViewName } from "../contract";
+import type { FriendRow, Shell, ViewName } from "../contract";
 import { h, rich } from "../dom";
 import { t } from "../i18n";
 import type { Lists } from "./lists";
@@ -25,9 +26,6 @@ export const MOCK_FRIEND: FriendRow = {
   lobbyServer: false,
 };
 
-/** The step 9 row's cycle, one state each (07 T5). Display only. */
-export const CYCLE_MS = 1200;
-
 /** How long the copy's answer shows on the last step (07 T6). Display only. */
 export const COPY_FEEDBACK_MS = 2000;
 
@@ -35,35 +33,48 @@ export const COPY_FEEDBACK_MS = 2000;
 export const RELEASES_URL =
   "https://github.com/skik4/cs2-casual-enjoyer/releases";
 
-const STEP_COUNT = 10;
-
-/** What each step points at (07 §5, table); none centres the card. */
-const TARGETS: (string | null)[] = [
-  null,
-  "#api-key-help",
-  // Step 3: the token page's link in the help notice's first way (02 NT-7)
-  "#notifications a[href*='ajaxgetasyncconfig']",
-  "#auth",
-  "#update-friends-btn",
-  "#friend-filter-input",
-  "#friends",
-  "#friends .friend:first-child [data-action=join]",
-  // Step 9: the row's second line, where its label was (07 §5); the row's status words
-  // went with the state block (03 §11)
-  "#friends .friend:first-child .game-line",
-  null,
-];
+const STEP_COUNT = 11;
 
 /**
- * The tab each step shows (07 T1): the Account tab for the first five, whose targets are in
- * its setup, the Friends tab from the nickname filter on.
+ * What each step points at (07 §5, stage 9's table): the first selector that finds a shown
+ * element; none centres the card.
+ */
+const TARGETS: string[][] = [
+  [],
+  ["#account-setup .account-steps"],
+  ["#update-friends-btn"],
+  ["#friends .friend:first-child [data-action=join]"],
+  ["#friends .friend:first-child [data-action=lobby]"],
+  ["#lobby-maps .lobby-chips"],
+  ["#state-block [data-action=lobbyStart]"],
+  // The check box shows only with members; without it the card centres.
+  ["#lobby-wait-elsewhere"],
+  ["#state-block .steps"],
+  [],
+  [],
+];
+
+/** The steps with the made-up friend heading the list (07 T5): Join and the lobby's square. */
+const MOCK_STEPS = new Set([3, 4]);
+
+/**
+ * The lobby's controls, whose clicks tell the core nothing while the tutorial runs (07 §5,
+ * stage 9): the chips, the squares, Start search, Stop and the check box.
+ */
+const LOBBY_CONTROLS =
+  "[data-lobby-map], #state-block [data-action^=lobby], #lobby-wait-elsewhere";
+
+/**
+ * The tab each step shows (07 T1): the Account tab for the first three, whose targets are in
+ * its setup, the Friends tab from Join on.
  */
 export const STEP_VIEWS: ViewName[] = [
   "account",
   "account",
   "account",
-  "account",
-  "account",
+  "friends",
+  "friends",
+  "friends",
   "friends",
   "friends",
   "friends",
@@ -107,31 +118,21 @@ export class Tutorial {
   private step = -1;
   private card: HTMLElement | null = null;
   private highlighted: Element | null = null;
-  private cycle: ReturnType<typeof setInterval> | null = null;
   private readonly startedListeners = new Set<(running: boolean) => void>();
 
   constructor(
     private readonly shell: Shell,
     private readonly lists: Lists,
-    private readonly showHelp: () => void,
     private readonly showView: (view: ViewName) => void
   ) {
-    lists.onRowClick = () => this.rowClick();
+    lists.onRowClick = (_, action) => this.rowClick(action);
     document.addEventListener("keydown", (event) => {
       this.key(event);
     });
     document.addEventListener(
       "click",
       (event) => {
-        if (
-          this.step === 1 &&
-          (event.target as HTMLElement).closest("#api-key-help")
-        ) {
-          // 07 T6: the help link opens the help and goes on.
-          setTimeout(() => {
-            this.go(2);
-          }, 0);
-        }
+        this.lobbyClick(event);
       },
       true
     );
@@ -159,7 +160,6 @@ export class Tutorial {
   stop(): void {
     if (!this.running) return;
     this.step = -1;
-    this.stopCycle();
     this.unhighlight();
     this.card?.remove();
     this.card = null;
@@ -184,19 +184,11 @@ export class Tutorial {
       this.stop();
       return;
     }
-    const leaving = this.step;
     this.step = step;
-    this.stopCycle();
-    if (leaving === 2 && step !== 2)
-      document
-        .querySelector<HTMLElement>("#notifications .notice-close")
-        ?.click();
     this.showView(STEP_VIEWS[step] ?? "friends");
-    if (step === 2) this.showHelp();
-    // 07 T5: the made-up friend heads the list from step 7 on.
-    this.lists.lead = step >= 6 ? [{ ...MOCK_FRIEND }] : [];
+    // 07 T5: the made-up friend heads the list on steps 4 and 5.
+    this.lists.lead = MOCK_STEPS.has(step) ? [{ ...MOCK_FRIEND }] : [];
     this.lists.draw();
-    if (step === 8) this.startCycle();
     this.drawCard();
   }
 
@@ -234,30 +226,22 @@ export class Tutorial {
       { class: "tutorial-modal" },
       h(
         "div",
-        { class: "tutorial-header" },
+        { class: "tutorial-progress" },
         h(
-          "h3",
-          { class: "tutorial-title" },
-          t(`tutorial.step${String(number)}Title`)
+          "span",
+          { class: "tutorial-step-counter" },
+          t("tutorial.stepCounter", { current: number, total: STEP_COUNT })
         ),
-        h(
-          "div",
-          { class: "tutorial-progress" },
-          h(
-            "span",
-            { class: "tutorial-step-counter" },
-            t("tutorial.stepCounter", { current: number, total: STEP_COUNT })
-          ),
-          h("div", { class: "tutorial-progress-bar" }, fill)
-        )
+        h("div", { class: "tutorial-progress-bar" }, fill)
+      ),
+      h(
+        "h3",
+        { class: "tutorial-title" },
+        t(`tutorial.step${String(number)}Title`)
       ),
       h("div", { class: "tutorial-content" }, ...this.content(number)),
-      h(
-        "div",
-        { class: "tutorial-controls" },
-        skip,
-        h("div", { class: "tutorial-nav-buttons" }, previous, next)
-      )
+      h("div", { class: "tutorial-keys" }, t("tutorial.keyHint")),
+      h("div", { class: "tutorial-controls" }, skip, previous, next)
     );
     this.card?.remove();
     this.card = h("div", { class: "tutorial-overlay" }, modal);
@@ -267,42 +251,17 @@ export class Tutorial {
   }
 
   private content(number: number): Node[] {
-    const note = (...keys: string[]) =>
-      h(
-        "div",
-        { class: "tutorial-note" },
-        ...keys.flatMap((key, index) => [index > 0 ? h("br") : "", t(key)])
-      );
-    switch (number) {
-      case 1:
-        return [...rich(t("tutorial.step1Content")), note("tutorial.keyHint")];
-      case 9:
-        return [
-          ...rich(t("tutorial.step9ContentTop")),
-          note(
-            "tutorial.step9ContentNote1",
-            "tutorial.step9ContentNote2",
-            "tutorial.step9ContentNote3"
-          ),
-        ];
-      case 10: {
-        const copy = h(
-          "button",
-          { type: "button", class: "link-btn" },
-          t("tutorial.githubReleases")
-        );
-        copy.addEventListener("click", () => {
-          void this.copyReleases(copy);
-        });
-        return [
-          ...rich(t("tutorial.step10ContentTop")),
-          note("tutorial.step10ContentNote1", "tutorial.step10ContentNote2"),
-          h("div", { class: "tutorial-center" }, copy),
-        ];
-      }
-      default:
-        return rich(t(`tutorial.step${String(number)}Content`));
-    }
+    const text = rich(t(`tutorial.step${String(number)}Content`));
+    if (number !== STEP_COUNT) return text;
+    const copy = h(
+      "button",
+      { type: "button", class: "link-btn" },
+      t("tutorial.githubReleases")
+    );
+    copy.addEventListener("click", () => {
+      void this.copyReleases(copy);
+    });
+    return [...text, h("div", { class: "tutorial-center" }, copy)];
   }
 
   /** 07 T6: the releases page's address goes to the clipboard, and the button says so. */
@@ -323,16 +282,20 @@ export class Tutorial {
     }, COPY_FEEDBACK_MS);
   }
 
+  /** The step's target: the first of its selectors that finds a shown element. */
   private target(): Element | null {
-    const selector = TARGETS[this.step];
-    return selector ? document.querySelector(selector) : null;
+    for (const selector of TARGETS[this.step] ?? []) {
+      const found = document.querySelector(selector);
+      if (found && !found.closest(".hidden")) return found;
+    }
+    return null;
   }
 
-  /** 07 T4: the target glows, except step 9's second line. */
+  /** 07 T4: the target is outlined. */
   private highlight(): void {
     this.unhighlight();
     const target = this.target();
-    if (target && this.step !== 8) {
+    if (target) {
       target.classList.add("tutorial-highlight");
       this.highlighted = target;
     }
@@ -352,39 +315,42 @@ export class Tutorial {
       target?.getBoundingClientRect() ?? null,
       { width: rect.width || 504, height: rect.height || 240 },
       { width: window.innerWidth, height: window.innerHeight },
-      this.step === 6
+      false
     );
     modal.style.left = `${String(spot.left)}px`;
     modal.style.top = `${String(spot.top)}px`;
   }
 
-  /** 07 T5: on step 9 the made-up row cycles: Cancel, then Join off on the same server. */
-  private startCycle(): void {
-    const states: JoinStatus[] = ["waiting", "connecting", "joined"];
-    let index = 0;
-    const show = () => {
-      this.lists.lead = [
-        { ...MOCK_FRIEND, join: states[index % states.length] ?? null },
-      ];
-      this.lists.draw();
-      index += 1;
-    };
-    show();
-    this.cycle = setInterval(show, CYCLE_MS);
-  }
-
-  private stopCycle(): void {
-    if (this.cycle !== null) clearInterval(this.cycle);
-    this.cycle = null;
-  }
-
-  /** 07 T6: a Join click goes on at step 8; on steps 7, 9 and 10 list clicks do nothing. */
-  private rowClick(): boolean {
-    if (this.step === 7) {
-      this.go(8);
+  /**
+   * 07 T6, stage 9: on step 4 a Join click goes on, on step 5 the square's click goes on;
+   * an in-lobby square never reaches the core while the tutorial runs, and from step 4 on
+   * nothing else in the list does either.
+   */
+  private rowClick(action: string): boolean {
+    if (!this.running) return false;
+    if (
+      (this.step === 3 && action === "join") ||
+      (this.step === 4 && action === "lobby")
+    ) {
+      this.go(this.step + 1);
       return true;
     }
-    return this.step === 6 || this.step === 8 || this.step === 9;
+    return action === "lobby" || this.step >= 3;
+  }
+
+  /**
+   * The lobby's controls tell the core nothing while the tutorial runs; a click on the
+   * step's own target goes on (07 §5, stage 9).
+   */
+  private lobbyClick(event: Event): void {
+    if (!this.running || !(event.target instanceof Element)) return;
+    const control = event.target.closest(LOBBY_CONTROLS);
+    if (!control) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const target = this.target();
+    if (target && (target === control || target.contains(control)))
+      this.go(this.step + 1);
   }
 
   /** Enter goes on, Backspace back, Esc skips, except while typing in a field. */

@@ -4,7 +4,7 @@ import page from "../../index.html?raw";
 import { App } from "../app";
 import { setLanguage } from "../i18n";
 import { MOCK_FRIEND, placeCard } from "../views/tutorial";
-import { FakeShell, snapshot } from "./fixtures";
+import { FakeShell, friend, snapshot } from "./fixtures";
 
 function mount(): { shell: FakeShell; app: App } {
   const parsed = new DOMParser().parseFromString(page, "text/html");
@@ -17,6 +17,26 @@ function mount(): { shell: FakeShell; app: App } {
     app.render(next);
   });
   return { shell, app };
+}
+
+/** A lobby set up on two maps, with a member, so every lobby step has its target. */
+const LOBBY = {
+  ...snapshot().lobby,
+  chips: [
+    { map: "de_cbble", label: "Cobblestone", on: false, gone: false },
+    { map: "de_dust2", label: "Dust II", on: true, gone: false },
+  ],
+  maps: ["Dust II"],
+  members: ["Misha"],
+  canStart: true,
+};
+
+/** A target by its id, else its action, else its first class. */
+function targetName(target: Element): string | null {
+  if (target.id !== "") return target.id;
+  return (
+    target.getAttribute("data-action") ?? target.className.split(" ")[0] ?? null
+  );
 }
 
 function counter(): string | null | undefined {
@@ -63,7 +83,7 @@ describe("the tutorial", () => {
   // spec: 07 T2, 07 T7
   it("starts by itself until it was finished or skipped, and tells the core", () => {
     shell.push(snapshot({ tutorialDone: false }));
-    expect(counter()).toBe("1 of 10");
+    expect(counter()).toBe("1 of 11");
     expect(shell.sent).toContainEqual({ type: "tutorial", running: true });
   });
 
@@ -82,9 +102,9 @@ describe("the tutorial", () => {
       shell.sent.filter((input) => input.type === "tutorial")
     ).toHaveLength(1);
     key("Enter");
-    expect(counter()).toBe("2 of 10");
+    expect(counter()).toBe("2 of 11");
     key("Backspace");
-    expect(counter()).toBe("1 of 10");
+    expect(counter()).toBe("1 of 11");
     key("Escape");
     expect(counter()).toBeUndefined();
     expect(
@@ -92,41 +112,46 @@ describe("the tutorial", () => {
     ).toEqual({ type: "tutorial", running: false });
   });
 
-  // spec: 07 T1, 07 T8, 07 §5
-  it("opens the Account tab for the steps that point into its setup, Friends from the filter on, and leaves Friends at its end", () => {
-    shell.push(snapshot());
+  // spec: 07 T1, 07 T4, 07 T8, 07 §5
+  it("walks the eleven steps on their tabs, outlining each target, and leaves Friends at its end", () => {
+    shell.push(snapshot({ lobby: LOBBY }));
     app.tutorial.start();
-    const views: string[] = [];
-    const targets: (string | null)[] = [];
-    for (let step = 1; step <= 10; step += 1) {
-      views.push(app.currentView());
-      targets.push(
-        document.querySelector(".tutorial-highlight")?.closest(".app-view")
-          ?.id ?? null
-      );
-      if (step < 10) key("Enter");
+    // The core opens the setup for editing, as the start asks it to (07 T1).
+    const base = snapshot();
+    shell.push(
+      snapshot({ lobby: LOBBY, account: { ...base.account, panel: "editing" } })
+    );
+    const steps: [string, string, string | null][] = [];
+    for (let step = 1; step <= 11; step += 1) {
+      const target = document.querySelector(".tutorial-highlight");
+      steps.push([
+        document.querySelector(".tutorial-title")?.textContent ?? "",
+        app.currentView(),
+        target ? targetName(target) : null,
+      ]);
+      if (step < 11) key("Enter");
     }
-    expect(views).toEqual([
-      "account",
-      "account",
-      "account",
-      "account",
-      "account",
-      "friends",
-      "friends",
-      "friends",
-      "friends",
-      "friends",
+    expect(steps).toEqual([
+      ["Casual Enjoyer", "account", null],
+      ["Steam token", "account", "account-steps"],
+      ["Friends", "account", "update-friends-btn"],
+      ["Join", "friends", "join"],
+      ["The lobby", "friends", "lobby"],
+      ["Lobby maps", "friends", "lobby-chips"],
+      ["Start search", "friends", "lobbyStart"],
+      ["Wait on another server", "friends", "lobby-wait-elsewhere"],
+      ["Steps", "friends", "steps"],
+      ["Error dialogs", "friends", null],
+      ["Done", "friends", null],
     ]);
-    // Steps 2, 4 and 5 point at the setup's help link, token field and Load friends; 3 at
-    // the help notice's link, above the tabs; 6 at the filter beside them.
-    expect(targets.slice(1, 5)).toEqual([
-      "account-view",
-      null,
-      "account-view",
-      "account-view",
-    ]);
-    expect(document.querySelector("#api-key-help")).not.toBeNull();
+    expect(
+      [...document.querySelectorAll(".tutorial-controls button")].map(
+        (button) => button.textContent
+      )
+    ).toEqual(["Skip", "Back", "Done"]);
+    expect(document.querySelector(".tutorial-keys")?.textContent).toBe(
+      "Enter: next, Backspace: back, Esc: skip."
+    );
     key("Escape");
     expect(app.currentView()).toBe("friends");
   });
@@ -140,64 +165,119 @@ describe("the tutorial", () => {
         tutorialDone: false,
       })
     );
-    expect(counter()).toBe("1 of 10");
-    key("Enter");
-    key("Enter");
-    key("Enter");
-    key("Enter");
-    key("Enter");
+    expect(counter()).toBe("1 of 11");
+    for (let step = 1; step <= 3; step += 1) key("Enter");
     expect(app.currentView()).toBe("friends");
     key("Escape");
     expect(app.currentView()).toBe("account");
   });
 
   // spec: 07 T5, 07 T6, 02 JC-3
-  it("puts the made-up friend first from step 7, and a Join on step 8 goes on, joining nobody", () => {
-    shell.push(snapshot());
+  it("puts the made-up friend first on steps 4 and 5, where Join and the square go on and reach nobody", () => {
+    shell.push(snapshot({ lobby: LOBBY }));
     app.tutorial.start();
-    for (let step = 1; step < 7; step += 1) key("Enter");
-    expect(counter()).toBe("7 of 10");
-    expect(
-      document.querySelector("#friends .friend")?.getAttribute("data-id")
-    ).toBe(MOCK_FRIEND.steamId);
-    key("Enter");
+    for (let step = 1; step < 4; step += 1) key("Enter");
+    expect(counter()).toBe("4 of 11");
+    const first = () =>
+      document.querySelector("#friends .friend")?.getAttribute("data-id");
+    expect(first()).toBe(MOCK_FRIEND.steamId);
     const sent = shell.sent.length;
     document
       .querySelector<HTMLElement>("#friends .friend [data-action=join]")
       ?.click();
-    expect(counter()).toBe("9 of 10");
-    expect(shell.sent.slice(sent).some((input) => input.type === "join")).toBe(
-      false
-    );
+    expect(counter()).toBe("5 of 11");
+    document
+      .querySelector<HTMLElement>("#friends .friend [data-action=lobby]")
+      ?.click();
+    expect(counter()).toBe("6 of 11");
     expect(
-      document.querySelector("#friends .friend [data-action=join]")?.textContent
-    ).toBe("Cancel");
+      shell.sent.slice(sent).filter((input) => input.type !== "setView")
+    ).toEqual([]);
+    expect(first(), "gone after step 5").toBeUndefined();
     key("Backspace");
-    key("Backspace");
-    key("Backspace");
-    expect(
-      document.querySelector(
-        `#friends .friend[data-id='${MOCK_FRIEND.steamId}']`
-      )
-    ).toBeNull();
+    expect(first()).toBe(MOCK_FRIEND.steamId);
   });
 
-  // spec: 07 T4, 07 T6, 02 NT-7
-  it("opens the token help on step 3 and points at its token page link; leaving the step closes it", () => {
-    shell.push(snapshot());
+  // spec: 07 T6, 07 §5, 09 LB-16
+  it("lets no click on the lobby's controls reach the core, and goes on from the step's target", () => {
+    shell.push(snapshot({ lobby: LOBBY }));
+    app.tutorial.start();
+    for (let step = 1; step < 6; step += 1) key("Enter");
+    expect(counter()).toBe("6 of 11");
+    const sent = shell.sent.length;
+    document.querySelector<HTMLElement>("[data-lobby-map=de_dust2]")?.click();
+    expect(counter(), "a chip is inside the step's target").toBe("7 of 11");
+    document
+      .querySelector<HTMLElement>("#state-block [data-action=lobbyStart]")
+      ?.click();
+    expect(counter()).toBe("8 of 11");
+    document.querySelector<HTMLElement>("#lobby-wait-elsewhere")?.click();
+    expect(counter()).toBe("9 of 11");
+    document.querySelector<HTMLElement>("[data-lobby-map=de_cbble]")?.click();
+    expect(counter(), "not the step's target: nothing").toBe("9 of 11");
+    expect(
+      shell.sent.slice(sent).filter((input) => input.type !== "setView")
+    ).toEqual([]);
+    key("Escape");
+    document.querySelector<HTMLElement>("[data-lobby-map=de_cbble]")?.click();
+    expect(shell.sent.at(-1)).toEqual({ type: "lobbyMap", map: "de_cbble" });
+  });
+
+  // spec: 07 T4, 07 T6, 07 §5, 09 LB-16
+  it("keeps every lobby click from the core on any step, Stop and real squares too, and the Join outline through a redraw", () => {
+    const real = friend({ inLobby: false });
+    shell.push(
+      snapshot({
+        friends: [real],
+        lobby: { ...LOBBY, running: true, state: { kind: "waitingNoServer" } },
+      })
+    );
     app.tutorial.start();
     key("Enter");
+    expect(counter()).toBe("2 of 11");
+    const sent = shell.sent.length;
+    document
+      .querySelector<HTMLElement>(
+        `#friends .friend[data-id='${real.steamId}'] [data-action=lobby]`
+      )
+      ?.click();
+    document
+      .querySelector<HTMLElement>("#state-block [data-action=lobbyStop]")
+      ?.click();
+    expect(
+      shell.sent.slice(sent).filter((input) => input.type !== "setView")
+    ).toEqual([]);
+    expect(counter()).toBe("2 of 11");
+
     key("Enter");
-    expect(counter()).toBe("3 of 10");
-    const target = document.querySelector(
-      "#notifications a[href*='ajaxgetasyncconfig']"
-    );
-    expect(target).not.toBeNull();
-    expect(target?.closest(".notice")?.getAttribute("data-kind")).toBe("help");
-    expect(target?.classList.contains("tutorial-highlight")).toBe(true);
     key("Enter");
-    expect(counter()).toBe("4 of 10");
-    expect(document.querySelector("#notifications .notice")).toBeNull();
+    expect(counter()).toBe("4 of 11");
+    const join = () =>
+      document.querySelector(
+        `#friends .friend[data-id='${MOCK_FRIEND.steamId}'] [data-action=join]`
+      );
+    expect(join()?.classList.contains("tutorial-highlight")).toBe(true);
+    shell.push(snapshot({ friends: [real], lobby: LOBBY }));
+    expect(
+      join()?.classList.contains("tutorial-highlight"),
+      "after a snapshot"
+    ).toBe(true);
+    // On step 4 the square is not the step's target: nothing moves.
+    document
+      .querySelector<HTMLElement>(
+        `#friends .friend[data-id='${MOCK_FRIEND.steamId}'] [data-action=lobby]`
+      )
+      ?.click();
+    expect(counter()).toBe("4 of 11");
+  });
+
+  // spec: 07 T3, 07 §5
+  it("centres step 8's card while the lobby has no members, and so no check box", () => {
+    shell.push(snapshot({ lobby: { ...LOBBY, members: [] } }));
+    app.tutorial.start();
+    for (let step = 1; step < 8; step += 1) key("Enter");
+    expect(counter()).toBe("8 of 11");
+    expect(document.querySelector(".tutorial-highlight")).toBeNull();
   });
 
   // spec: 07 T9
@@ -205,6 +285,9 @@ describe("the tutorial", () => {
     shell.push(snapshot());
     app.tutorial.start();
     document.querySelector<HTMLElement>("#language-btn")?.click();
-    expect(counter()).toBe("1 из 10");
+    expect(counter()).toBe("1 из 11");
+    expect(document.querySelector(".tutorial-content")?.textContent).toBe(
+      "Короткий обзор окна."
+    );
   });
 });

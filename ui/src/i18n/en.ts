@@ -10,10 +10,10 @@ export const en = {
     close: "Close",
     cancel: "Cancel",
     join: "Join",
-    previous: "Previous",
+    previous: "Back",
     next: "Next",
-    finish: "Finish",
-    skipTutorial: "Skip Tutorial",
+    finish: "Done",
+    skipTutorial: "Skip",
     failedToInitializeAppPrefix: "Failed to initialize app: ",
     languageSwitchTitle: "Switch Language",
   },
@@ -508,45 +508,41 @@ export const en = {
     vanityError: "Error resolving the profile link: ",
   },
 
+  // The tutorial's eleven steps (07 §5; design/texts.md, "Tutorial"), impersonal.
   tutorial: {
     stepCounter: "{current} of {total}",
-    step1Title: "Welcome to Casual Enjoyer",
-    step1Content:
-      "Quick tutorial on main features.\nUse buttons below to navigate.",
-    keyHint: "Press Enter for next step, Backspace for previous, Esc to skip.",
+    keyHint: "Enter: next, Backspace: back, Esc: skip.",
+    step1Title: "Casual Enjoyer",
+    step1Content: "A short tour of the window.",
     step2Title: "Steam token",
     step2Content:
-      "Click the highlighted link to open help with the Steam link for a token.",
-    step3Title: "Get Steam Web API Token",
+      "The token page opens in Steam; everything on it goes into the field.",
+    step3Title: "Friends",
     step3Content:
-      "Click highlighted text to open Steam.\nIt may appear black - press Ctrl+A then Ctrl+C to copy token.",
-    step4Title: "Paste Token",
+      '"Load friends" reads the friends list from Steam, with what each friend plays.',
+    step4Title: "Join",
     step4Content:
-      "Paste token (Ctrl+V) into highlighted field.\nToken expires in 24 hours, get new one when needed.",
-    step5Title: "Load friends",
-    step5Content:
-      "Click the highlighted button to load your friends from Steam with their game status.",
-    step6Title: "Filter Friends",
-    step6Content: "Type in highlighted box to filter friends by nickname.",
-    step7Title: "Friends List Display",
-    step7Content: "Friends currently playing Casual will appear in this list.",
-    step8Title: "Join to Friend Game",
+      'Friends in casual are listed here. "Join" goes to a friend\'s server and waits for a free slot by itself.',
+    step5Title: "The lobby",
+    step5Content: "The square button adds a friend to the lobby.",
+    step6Title: "Lobby maps",
+    step6Content:
+      "The server search covers only the checked maps. Lobby members end up on one server of one of these maps.",
+    step7Title: "Start search",
+    step7Content:
+      "The lobby server is the server on a lobby map with the most lobby members.",
+    step8Title: "Wait on another server",
     step8Content:
-      "For example, your best friend **Gabe Newell** is playing Casual on Dust 2.\nClick 'Join' to automatically connect to his match!",
-    step9Title: "Connection Process",
-    step9ContentTop:
-      "The label next to the score shows what is going on: «free slot» or «no free slot» before you join, «connecting…» once the connect is sent, «waiting for a slot» while the server is full, and «on the server» once you are in. A friend on your server says «you're together» and cannot be joined.",
-    step9ContentNote1:
-      "While waiting for a slot, the app joins by itself as soon as one opens.",
-    step9ContentNote2:
-      "The bar above the tabs shows the attempt from any tab, with Cancel.",
-    step9ContentNote3:
-      "Meanwhile, CS2 will show connection error dialogs (this is normal) - hold ESC to dismiss them all.",
-    step10Title: "Tutorial Complete!",
-    step10ContentTop:
-      "Congratulations! You've completed the tutorial and learned all the main features.\n\nEnjoy using Casual Enjoyer!",
-    step10ContentNote1: "Hope you find it useful.",
-    step10ContentNote2: "If you like it, please share with your friends.",
+      "While the lobby server is full, play goes on on another server of the lobby maps, and the move happens once a slot opens. Without the check, the wait is in the menu.",
+    step9Title: "Steps",
+    step9Content:
+      "Waiting, connecting, on the server. Steam tells neither the time nor the queue, so there is no timer.",
+    step10Title: "Error dialogs",
+    step10Content:
+      "While waiting, CS2 may show connection error dialogs. Holding Esc closes them all.",
+    step11Title: "Done",
+    step11Content:
+      "The tutorial opens again from the question mark in the title bar.",
     githubReleases: "GitHub Releases",
     linkCopied: "Link copied",
     copyFailed: "Copy failed",

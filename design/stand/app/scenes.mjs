@@ -1,3 +1,4 @@
+/* global KeyboardEvent */
 // The scenes the stand renders of the app's page, each named after the design's screen it
 // is compared with (design/screens). A scene is the core's snapshot, the tab to show, and
 // an optional step on the drawn page. People, avatars and scores are invented, as in the
@@ -179,5 +180,16 @@ export const SCENES = {
   },
   "12-empty": {
     snapshot: () => snapshot({ ...RU, lobby: lobby({ members: [] }) }),
+  },
+  "16-tutorial": {
+    snapshot: () => snapshot({ ...RU, friends: friends(), lobby: lobby() }),
+    // The tutorial from its button, on to step 6, the lobby's maps.
+    after: (document) => {
+      document.getElementById("tutorial-btn")?.click();
+      for (let step = 1; step < 6; step += 1)
+        document.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true })
+        );
+    },
   },
 };

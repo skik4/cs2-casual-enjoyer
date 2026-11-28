@@ -477,10 +477,32 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 
 **1.0, variant 1:** step 9 points at the made-up row's second line, since the row's status label went with the state block ([03](03-joining.md) 11). Its button cycles: Cancel, Cancel, then Join off with "same server". Stage 9 of design/plan.md rewrites the steps.
 
+**1.0, variant 1, stage 9 (2026-11-28; design/texts.md, "Tutorial"):** eleven steps, impersonal, with the lobby in place of the token help's three steps and the connection's:
+
+| #   | Title (en)             | Points at                                             | Tab     | What happens                                   |
+| --- | ---------------------- | ----------------------------------------------------- | ------- | ---------------------------------------------- |
+| 1   | Casual Enjoyer         | nothing: centred                                      | Account |                                                |
+| 2   | Steam token            | the setup's steps                                     | Account |                                                |
+| 3   | Friends                | Load friends                                          | Account | A click loads the real list                    |
+| 4   | Join                   | the made-up friend's Join                             | Friends | A click goes on and starts no join             |
+| 5   | The lobby              | the made-up friend's in-lobby square                  | Friends | A click goes on and adds nobody                |
+| 6   | Lobby maps             | the chips                                             | Friends | A chip's click changes nothing                 |
+| 7   | Start search           | Start search                                          | Friends | A click goes on and starts no search           |
+| 8   | Wait on another server | the check box; centred while the lobby has no members | Friends | A click goes on and changes nothing            |
+| 9   | Steps                  | the state block's steps                               | Friends |                                                |
+| 10  | Error dialogs          | nothing: centred                                      | Friends | The note on holding Esc in CS2                 |
+| 11  | Done                   | nothing: centred                                      | Friends | "GitHub Releases" copies the releases' address |
+
+- The card follows design/components.md, "Tutorial card": "N из 11" over its blue track, the title, the text, the keys line in `text-3` on every step, then Пропустить, Назад and Дальше (Готово on the last) at the right.
+- The made-up friend heads the list on steps 4 and 5 only; the step 9 cycle of his row goes, since the steps are now the state block's.
+- While the tutorial runs, clicks on the lobby's controls (chips, the in-lobby squares, Start search, Stop, the check box) tell the core nothing, on every step; a click on the step's own target goes on. Clicks in the friends list do nothing from step 4 on, except Join on step 4 and the square on step 5, which go on.
+- The token help card of 0.9.7's steps 2 and 3 is no longer opened by the tutorial.
+- _Test_: `ui/src/tests/tutorial.test.ts`.
+
 **Rules**
 
 - T1. A start from the Tutorial button shows the Friends tab first. Starting opens the account panel, because the first steps point into it. A start while the tutorial runs does nothing.
-  - **1.0, variant 1, stage 6:** starting opens the Account tab with its setup open for editing, since steps 1 to 5 point into it: the help link, the token help's link above the tabs, the token field and Load friends. Step 6, the nickname filter, and every step after it show the Friends tab. The steps' content is stage 9's (design/plan.md). _Test_: `ui/src/tests/tutorial.test.ts` "opens the Account tab for the steps that point into its setup, Friends from the filter on, and leaves Friends at its end".
+  - **1.0, variant 1, stage 6:** starting opens the Account tab with its setup open for editing. **Stage 9:** steps 1 to 3 show it, since steps 2 and 3 point into the setup; Join, step 4, and every step after it show the Friends tab. _Test_: `ui/src/tests/tutorial.test.ts` "walks the eleven steps on their tabs, outlining each target, and leaves Friends at its end".
 - T2. The first start of the app starts the tutorial by itself. "First start" means settings.json gives nothing.
   - Nothing records that the tutorial was seen. Any later write to settings.json (credentials, language, a fake friend, Prime only) ends the automatic starts.
   - **Decision (owner, 2026-11-07), 1.0:** the settings remember that the tutorial was finished or skipped, as `tutorial_done: true`. It starts by itself while that mark is missing, whatever else the file holds.
@@ -490,7 +512,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - otherwise beside the target, right first, then left;
   - otherwise vertically centred;
   - with no target, centred in the window.
-  - Step 7 is forced above the list.
+  - Step 7 is forced above the list. **1.0, stage 9:** no step is forced; 0.9.7's list step went.
   - The card follows its target as the page changes: on resize and DOM changes, throttled to about 16 ms with a 100 ms debounce, and moves with a 0.3 s ease.
   - It is 504 px wide: three long buttons plus their gaps.
 - T4. The highlight raises the target above the page and pulses a blue ring on a 3 s cycle. A link or label glows as one box.

@@ -171,7 +171,13 @@ export function applyButton(
   extraClass = ""
 ): void {
   const drawn = buttonLook(look);
-  const className = [drawn.className, extraClass].filter(Boolean).join(" ");
+  // The tutorial's outline stays through a redraw (07 T4).
+  const outline = button.classList.contains("tutorial-highlight")
+    ? "tutorial-highlight"
+    : "";
+  const className = [drawn.className, extraClass, outline]
+    .filter(Boolean)
+    .join(" ");
   if (button.className !== className) button.className = className;
   if (button.textContent !== drawn.text) button.textContent = drawn.text;
   if (button.disabled !== drawn.disabled) button.disabled = drawn.disabled;

@@ -88,16 +88,9 @@ export class App {
     this.lobbyMaps = new LobbyMaps(shell);
     this.gsi = new GsiStatus(shell);
     this.updates = new UpdateNotice(shell);
-    this.tutorial = new Tutorial(
-      shell,
-      this.lists,
-      () => {
-        this.notifications.showHelp("token");
-      },
-      (view) => {
-        this.showView(view);
-      }
-    );
+    this.tutorial = new Tutorial(shell, this.lists, (view) => {
+      this.showView(view);
+    });
     // 07 T8: the tutorial's end leaves the Account tab for Friends, unless the account
     // still needs its setup.
     this.tutorial.onRunning((running) => {

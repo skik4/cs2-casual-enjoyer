@@ -95,3 +95,11 @@ Built on 2026-11-28 by the main session, checked by `screen-checker` against 01,
   - on the lobby server with members elsewhere and none beside the user, "{others} на другом сервере: {place}." (`lobby.isHereSubAlone`);
   - "и" / "and" before the last name of a list (`lobby.and`).
 - Left as before, outside the stage: the dot before a row's last word sits 2 px further right than in the renders; the title bar's icons differ by a pixel or so.
+
+## Stage 9: the tutorial
+
+Built on 2026-11-28 by the main session, checked on the stand's 16-tutorial against the design's.
+
+- Matches: the card's width, "6 из 11" over its track, the title, the text, the keys line, the three buttons at the right, the target's outline.
+- As built: the card stands 10 px under its target, as 07 T3 places it, where the render had it lower; the made-up friend shows on steps 4 and 5 only, and the old step 9 cycle of his row went, since the steps are now the state block's.
+- Step 8 points at the check box; while the lobby has no members, and so no check box, the card centres.
