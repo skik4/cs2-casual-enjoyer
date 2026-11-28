@@ -53,10 +53,12 @@ impl std::fmt::Display for GameServerId {
 }
 
 /// Both sides of a score such as `[ 3 : 1 ]`, wherever it stands in the text (04 §3.3).
+/// The text is a friend's Steam's, so any letters may stand around it; the search starts
+/// only at a character's first byte.
 #[must_use]
 pub fn score_sides(score: &str) -> Option<(u32, u32)> {
     let bytes = score.as_bytes();
-    (0..bytes.len()).find_map(|start| {
+    score.char_indices().find_map(|(start, _)| {
         let (first, rest) = digits(&score[start..])?;
         if start > 0 && bytes[start - 1].is_ascii_digit() {
             return None;
@@ -379,6 +381,18 @@ mod tests {
         assert_eq!(rounds_played("[ 12 : 10 ]"), Some(22));
         assert_eq!(rounds_played(""), None);
         assert_eq!(rounds_played("no score"), None);
+    }
+
+    // spec: 04 §3.3
+    #[test]
+    fn a_score_is_found_among_any_letters_and_none_breaks_the_reading() {
+        assert_eq!(score_sides("é [ 3 : 1 ]"), Some((3, 1)));
+        assert_eq!(score_sides("Обычный Dust II [ 12 : 10 ]"), Some((12, 10)));
+        assert_eq!(score_sides("[ 3 : 1 ] счёт"), Some((3, 1)));
+        assert_eq!(score_sides("[ ٣ : ١ ]"), None);
+        assert_eq!(score_sides("[ 3 : é ]"), None);
+        assert_eq!(score_sides("счёт"), None);
+        assert!(!is_match_over("Матч [ 7 : 7 ]"));
     }
 
     // spec: 04 §3.3, 03 §7
