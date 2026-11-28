@@ -121,6 +121,7 @@ Approved by the owner on 2026-11-07. Each step ends with its tests passing and t
     - Stage 8 built on 2026-11-28: the lobby, [spec/09-lobby.md](spec/09-lobby.md). The owner answered its open points that day: a lobby attempt with nothing to join keeps the search waiting; an end by CS2 closed, a protected match, the token or Steam stops it; leaving a match for the menu makes it quiet until the next casual match. The pins and the keeper went. Tests: the lobby's rules in `core/src/lobby/tests.rs`, scenarios through the app in `core/src/app/tests.rs`, the page in `ui/src/tests/lobby.test.ts`. The journal of 0.9 and 1.0 has no lobby, so there are no replay tests over recorded data yet. Unverified in game: see 09, "Unverified in game".
     - Stage 9 built on 2026-11-28: the tutorial's eleven steps (07 §5), the lobby's controls telling the core nothing while it runs. Tests: `ui/src/tests/tutorial.test.ts`.
     - The end-to-end run of the PR #16 checklist, updated for the lobby's block and the eleven steps, passed 3 of 3 on 2026-11-28 on a hidden build of `28d7dc9` (`npm run e2e`, msedgedriver 158.0.4370.45 for WebView2 158, fetched from Microsoft at the owner's word).
+    - The owner built 1.0.0 with the signing key on 2026-11-28 at `222e029`, the first build with the redesign and the lobby. The setup weighs 3.57 MiB; `scripts/release-files.mjs` checked its signature against the config's key and version, and wrote and checked the three release files. Not published; for the in-game checks.
 
 ## In-game checks along the way
 
