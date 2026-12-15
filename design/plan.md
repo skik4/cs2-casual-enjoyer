@@ -76,9 +76,10 @@ Stages 1 to 6 change the look and the wording only. Stages 7 and 8 add behaviour
     - The state block: the title at 19, the link "Изменить карты" in the capital line, hidden on Настройки. The chips row goes for the lobby maps window.
     - One-line rows for friends, maps, servers and the profile's rows.
     - The current or last server moves to the footer, with its actions as links.
+    - The version and the logos move to the rail's foot. A version on offer turns the version green; the update's question, download, install and the user's check show in the footer in the CS2 state's place, and the server line drops its label meanwhile.
     - The tutorial: the arrow keys and Esc, drawn as caps; step 6 at the link; steps that opened the Account tab open Настройки.
-    - Tests: the rail's items, counts, selection and tooltips; the state block hidden on Настройки only; the maps window (ticks saved at once; Готово, Esc and a click outside close it; the focus back on the link); the footer's server line with Не Prime, Исключить and Вернуть; the tutorial's keys, Enter and Backspace taken no more; the page's colours in `sp.css`; the two button sizes.
+    - Tests: the rail's items, counts, selection and tooltips; the state block hidden on Настройки only; the maps window (ticks saved at once; Готово, Esc and a click outside close it; the focus back on the link); the footer's server line with Не Prime, Исключить and Вернуть; the green version and its tooltips per phase; the update's phases in the CS2 state's place with the label gone; a broken download putting the CS2 state back; the tutorial's keys, Enter and Backspace taken no more; the page's colours in `sp.css`; the two button sizes.
     - `tokens.json` gains `shade`, rgba(0, 0, 0, 0.5), with the stage: the dimmed window and the tooltip's shadow. The style test binds every colour token to a variable of the page, so the token waits for the code.
-    - Unverified in the real window (WebView2): the rail's drag region, the tooltips' timing, the maps window over the page.
+    - Unverified in the real window (WebView2): the rail's drag region, the tooltips' timing, the maps window over the page, the footer's fit with Windows' own font rendering.
 
 Texts move with their stage: each stage adds its keys of [texts.md](texts.md) to `en.ts` and `ru.ts`, removes the keys it ends, and keeps both locales with the same keys.

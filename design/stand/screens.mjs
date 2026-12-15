@@ -250,8 +250,15 @@ const RAIL = [
   ["servers", "map", "Серверы"],
   ["settings", "cog", "Настройки"],
 ];
-const rail = (on, counts, tip) =>
-  `<div class="rail">${RAIL.map(([k, ic, name]) => `<span class="ri ${k === on ? "on" : ""}">${I(ic)}${counts[k] ? `<span class="n">${counts[k]}</span>` : ""}${tip === k ? `<span class="tipbox">${name}</span>` : ""}</span>`).join("")}<span class="sp"></span><span class="wb">${I("help")}</span><span class="wb">RU</span></div>`;
+const logo = (f) => `<img class="soc" src="../${f}" alt="">`;
+// the version's tooltip per phase of an update (07 Updates, owner 2026-12-15)
+const VER_TIP = {
+  none: "Проверить обновления",
+  offer: "Доступно обновление 1.0.1",
+  failed: "Обновление 1.0.1 не скачалось, нажатие повторит загрузку",
+};
+const rail = (on, counts, tip, mark = "") =>
+  `<div class="rail">${RAIL.map(([k, ic, name]) => `<span class="ri ${k === on ? "on" : ""}">${I(ic)}${counts[k] ? `<span class="n">${counts[k]}</span>` : ""}${tip === k ? `<span class="tipbox">${name}</span>` : ""}</span>`).join("")}<span class="sp"></span><span class="wb">${I("help")}</span><span class="wb">RU</span><span class="hr"></span><span class="wb">${logo("steam-white.svg")}</span><span class="wb">${logo("github-mark-white.svg")}</span><span class="ver ${mark ? "up" : ""}">v1.0.0${tip === "version" ? `<span class="tipbox">${VER_TIP[mark || "none"]}</span>` : ""}</span></div>`;
 const bar = `<div class="bar"><span class="wb">${I("min")}</span><span class="wb">${I("close")}</span></div>`;
 const GSI = {
   active: ["", "CS2 на связи"],
@@ -269,15 +276,16 @@ const PLACE = {
   last: ["Последний сервер", "Anubis, 4 : 2"],
   notPrime: ["Текущий сервер", "Dust II, 1 : 4", true],
   excluded: ["Последний сервер", "Mirage, 2 : 5", false, true],
+  long: ["Последний сервер", "Ancient, 10 : 12"],
 };
-const placeLine = (k) => {
+// the label gives way while the update's text stands in the CS2 state's place
+const placeLine = (k, labelled = true) => {
   const [label, where, notPrime, excluded] = PLACE[k];
-  return `<span class="plc"><span>${label}</span><span class="v">${where}</span><span class="check">${cb(notPrime)}Не Prime</span><span class="lk">${excluded ? "Вернуть" : "Исключить"}</span></span>`;
+  return `<span class="plc">${labelled ? `<span class="lbl">${label}</span>` : ""}<span class="v">${where}</span><span class="check">${cb(notPrime)}Не Prime</span><span class="lk">${excluded ? "Вернуть" : "Исключить"}</span></span>`;
 };
-const social =
-  '<img class="soc" src="../steam-white.svg" alt=""><img class="soc" src="../github-mark-white.svg" alt="">';
+// the footer: the CS2 state, or the update's text in its place, then the current or last server
 const footer = (g = "active", place = "", upd = "") =>
-  `<div class="foot"><span class="dot ${GSI[g][0]}"></span><span>${GSI[g][1]}</span>${place ? placeLine(place) : ""}<span class="r">${upd}<span>v1.0.0</span>${social}</span></div>`;
+  `<div class="foot">${upd || `<span class="dot ${GSI[g][0]}"></span><span>${GSI[g][1]}</span>`}${place ? placeLine(place, !upd) : ""}</div>`;
 
 const COUNTS = { friends: 10, servers: 6 };
 // the state block shows on Друзья and Серверы, never on Настройки
@@ -292,8 +300,10 @@ const win = ({
   extra = "",
   counts = COUNTS,
   tip = "",
+  mark = "",
+  upd = "",
 }) =>
-  `<div class="W">${rail(page, counts, tip)}<div class="page">${bar}<div class="pg">${notice}${st ? state(st) : ""}${head}${body}</div>${footer(gsi, place)}</div>${extra}</div>`;
+  `<div class="W">${rail(page, counts, tip, mark)}<div class="page">${bar}<div class="pg">${notice}${st ? state(st) : ""}${head}${body}</div>${footer(gsi, place, upd)}</div>${extra}</div>`;
 const filter = `<span class="field">${I("search", "width:13px;height:13px")}Фильтр по нику</span>`;
 const head = (name, count = "", tool = "") =>
   `<div class="ph"><span class="pn">${name}${count ? `<i>${count}</i>` : ""}</span><span class="r">${tool}</span></div>`;
@@ -690,10 +700,10 @@ const ft = (g, place = "", upd = "") =>
   `<div class="W foot-only"><div class="rail"></div><div class="page">${footer(g, place, upd)}</div></div>`;
 add(
   "15-launch-footer",
-  "Запуск CS2, подвал, обновления",
+  "Запуск CS2 и подвал",
   sheet(
-    "Запуск CS2, подвал и обновления",
-    "Запуск CS2 показан в блоке состояния, без окна поверх страницы. Подвал: связь с CS2 и текущий или последний сервер слева, обновления, версия и ссылки справа.",
+    "Запуск CS2 и подвал",
+    "Запуск CS2 показан в блоке состояния, без окна поверх страницы. Подвал: связь с CS2, затем текущий или последний сервер. Версия и ссылки внизу боковой панели; обновления на экране 19.",
     lab("Запуск перед подключением") +
       frag(state(C.offer)) +
       lab("Запуск из подвала", "«Запустить CS2» рядом с «Ожидание CS2»") +
@@ -712,37 +722,8 @@ add(
       ft("active", "currentDust") +
       ft("active", "notPrime") +
       ft("waiting", "last") +
-      ft("active", "excluded") +
-      lab(
-        "Обновления",
-        "вместе со строкой сервера в 850 px не помещаются: вопрос открыт"
-      ) +
-      ft("active", "", "<span>Проверка обновлений…</span>") +
-      ft(
-        "active",
-        "",
-        '<span class="hi">Доступно обновление 1.0.1</span><span class="lk">Установить</span>'
-      ) +
-      ft(
-        "active",
-        "",
-        '<span class="hi">Установить 1.0.1? Приложение перезапустится</span><span class="lk">Да</span><span class="lk">Нет</span>'
-      ) +
-      ft(
-        "active",
-        "",
-        '<span>Загрузка 1.0.1</span><span class="pb"><i style="width:40%"></i></span><span>12 из 30 МБ</span>'
-      ) +
-      ft(
-        "active",
-        "",
-        "<span>1.0.1 загружено, установка после подключения</span>"
-      ) +
-      ft(
-        "active",
-        "",
-        '<span>Не удалось загрузить 1.0.1</span><span class="lk">Повторить</span>'
-      )
+      ft("waiting", "long") +
+      ft("active", "excluded")
   )
 );
 
@@ -769,6 +750,59 @@ add(
   "18-tooltip",
   "Подсказка на боковой панели",
   friendsWin(L.idle, F({ sasha: SAME }), { tip: "settings" })
+);
+
+// updates: the bottom of the window, the green version at the rail's foot, the phases in the CS2 state's place
+const crop = (o) =>
+  `<div class="crop"><div class="in">${friendsWin(L.idle, F({ sasha: SAME }), { gsi: "waiting", place: "long", ...o })}</div></div>`;
+const nt = (html, ok = false) =>
+  `<span class="nt ${ok ? "ok" : ""}">${html}</span>`;
+const pb = (w, g = "") =>
+  `<span class="pb ${g}"><i style="width:${w}%"></i></span>`;
+add(
+  "19-updates",
+  "Обновления",
+  sheet(
+    "Обновления",
+    "Наличие обновления только окрашивает версию внизу боковой панели в зелёный. Нажатие на неё задаёт вопрос; вопрос, загрузка, установка и проверка стоят в подвале на месте связи с CS2, а у строки сервера на это время нет подписи.",
+    lab("Нет обновления", "подсказка версии") +
+      crop({ tip: "version" }) +
+      lab("Доступно обновление", "в подвале ничего") +
+      crop({ mark: "offer", tip: "version" }) +
+      lab("Нажатие на версию", "клавиатура на «Нет»") +
+      crop({
+        mark: "offer",
+        upd: nt(
+          '<span class="hi">Установить 1.0.1? Приложение перезапустится</span><span class="lk">Да</span><span class="lk">Нет</span>'
+        ),
+      }) +
+      lab("Загрузка") +
+      crop({
+        mark: "offer",
+        upd: nt(
+          `<span>Скачивается обновление 1.0.1</span>${pb(40)}<span>12 из 30 МБ</span>`
+        ),
+      }) +
+      lab("«Да» во время подключения", "до конца подключения") +
+      crop({
+        mark: "offer",
+        upd: nt("<span>1.0.1 скачано, установится после подключения</span>"),
+      }) +
+      lab("Установка", "затем перезапуск") +
+      crop({
+        mark: "offer",
+        upd: nt(
+          `<span>Установка обновления 1.0.1 и перезапуск…</span>${pb(100, "g")}`,
+          true
+        ),
+      }) +
+      lab("Загрузка оборвалась", "подвал снова показывает CS2") +
+      crop({ mark: "failed", tip: "version" }) +
+      lab("Нажатие на версию без обновления") +
+      crop({ upd: nt("<span>Проверка обновлений…</span>") }) +
+      lab("Ответ проверки", "5 секунд") +
+      crop({ upd: nt("<span>Обновлений нет</span>") })
+  )
 );
 
 // the pages, the style, the logos and the fonts (Steam's Motiva Sans from the app's own assets) go into OUT

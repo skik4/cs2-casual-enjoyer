@@ -26,8 +26,18 @@ The side rail of 2026-12-15 changed the window's frame, the state block, the row
   - Настройки: a cog (`cog`).
 - The count: 10.5 bold `text-2`, at the icon's top right (28 from the item's left, 2 from its top). No count while there is nothing to count.
 - The active page: its icon in `text`, and a bar 3 x 22, radius 2, in `blue` at the window's left edge, centred on the item.
-- At the rail's foot, 12 above the window's edge, 8 apart: the tutorial (the drawn question mark, 16 square) and the language (RU / EN, 11.5 bold), the 32 x 32 window buttons of the title bar before. The page items are tabs, not buttons, so 07 V3 and V4 keep two sizes.
-- Each item names itself in a tooltip on hover and on keyboard focus: Друзья, Серверы, Настройки, Показать обучение, Сменить язык.
+- At the rail's foot, 12 above the window's edge, top to bottom:
+  - the tutorial (the drawn question mark, 16 square) and the language (RU / EN, 11.5 bold), the 32 x 32 window buttons of the title bar before, 8 apart;
+  - a 24 x 1 `hair` line, 6 above and below;
+  - Steam's and GitHub's logo links, 32 x 32 window buttons with the logo 18 square, grey, white on hover, as 1.0 draws them in the footer today;
+  - the version, "v1.0.0" at 11 in `text-3`, 4 below the logos: a button that checks for updates (07 U3, U16), or with a version on offer, opens the install's question.
+- The page items are tabs, not buttons, so 07 V3 and V4 keep two sizes.
+- **An update on offer** (owner, 2026-12-15): the version turns `green`, 11 bold, and that is the only sign. The footer shows nothing until the version is clicked. The same holds once a version is downloaded but not installing, and after a download broke off.
+- Each item names itself in a tooltip on hover and on keyboard focus: Друзья, Серверы, Настройки, Показать обучение, Сменить язык; the logos keep their titles of today (`index.footerSteamProfileTitle`, `index.footerGithubProfileTitle`) as tooltips. The version's tooltip:
+  - nothing on offer: Проверить обновления;
+  - a version on offer: Доступно обновление 1.0.1;
+  - downloaded, not installing: Обновление 1.0.1 скачано;
+  - after a broken download: Обновление 1.0.1 не скачалось, нажатие повторит загрузку.
 
 ## Tooltip (`.tipbox`)
 
@@ -227,12 +237,16 @@ The Account tab of variant 1 became Настройки on 2026-12-15, and took t
   - the map and score in `text`, cut with an ellipsis when the room runs out;
   - the check box "Не Prime";
   - the link "Исключить", or "Вернуть" once excluded (13 medium `blue`), each with its tooltip.
-- Right: the update notice, then v1.0.0, then Steam's and GitHub's logo links, 14 apart: 18 square, grey, white on hover, as 1.0 draws them.
-- Update notice:
-  - links in `blue`;
-  - the question in `text`;
-  - the download bar 90 x 4 (`hair` track, `blue` fill) and "12 из 30 МБ".
-- **Open (2026-12-15):** at 850 the server line and an update notice do not fit together; "Доступно обновление 1.0.1 · Установить" alone overflows it by about 180. The renders draw the update notices without the server line until the owner decides.
+- Nothing at the right: the version and the logos live at the rail's foot (owner, 2026-12-15). With them in the footer, the line lacked 5 to 25 px in Russian while CS2 is not running ("Ожидание CS2 · Запустить CS2", "Последний сервер Ancient, 10 : 12"), measured in Edge at 850.
+- **The update's text** (owner, 2026-12-15) takes the CS2 state's place, dot and all, while the user's own steps run:
+  - the question after a click on the version: "Установить 1.0.1? Приложение перезапустится" in `text`, then Да and Нет as links;
+  - the download: "Скачивается обновление 1.0.1", the bar 90 x 4 (`hair` track, `blue` fill), "12 из 30 МБ";
+  - a Yes while a join runs: "1.0.1 скачано, установится после подключения", for as long as the join runs;
+  - the install: "Установка обновления 1.0.1 и перезапуск…" and the bar, both `green`;
+  - the user's check: "Проверка обновлений…", then "Обновлений нет" or "Не удалось проверить обновления" for 5 s (07 U16).
+- Meanwhile the server line drops its label ("Текущий сервер", "Последний сервер"); the map, the score, "Не Prime" and the link stay. With the label, the question lacked 146 px and the wait 163 in Russian.
+- A download that broke off puts the CS2 state back at once; the version stays green, and its click downloads again without asking (07 U7).
+- The CS2 state is hidden while the update's text shows: for seconds during the question, the download and the install, and for the whole join after a Yes during one.
 
 ## Tutorial card (`.pop`)
 

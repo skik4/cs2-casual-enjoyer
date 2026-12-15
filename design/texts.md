@@ -367,6 +367,20 @@ The mock-ups of 12-15 said that with no map any casual server would do; 09 LB-1 
 
 The keys of "State block: the current or last server" stay; the line moves to the footer and Исключить and Вернуть become links.
 
+### Updates
+
+The version at the rail's foot carries the offer; the other phases show in the footer in the CS2 state's place (owner, 2026-12-15).
+
+| Key                                                     | English                                                | Russian                                                      | Notes                                                      |
+| ------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------ | ---------------------------------------------------------- |
+| `update.available`                                      | Update {version} available                             | Доступно обновление {version}                                | kept; now the green version's tooltip                      |
+| `update.ready`                                          | Update {version} downloaded                            | Обновление {version} скачано                                 | kept; now the green version's tooltip                      |
+| `update.failedTitle`                                    | Update {version} did not download; a click tries again | Обновление {version} не скачалось, нажатие повторит загрузку | new: the green version's tooltip; replaces `update.failed` |
+| `update.confirm`                                        | Install {version}? The app restarts                    | Установить {version}? Приложение перезапустится              | changed: shorter, to fit beside the server line            |
+| `update.waiting`                                        | {version} downloaded, installs after the join          | {version} скачано, установится после подключения             | changed: shorter, to fit beside the server line            |
+| `update.checkTitle`                                     | Check for updates                                      | Проверить обновления                                         | kept; the version's tooltip while nothing is on offer      |
+| `update.install`, `update.installTitle`, `update.retry` |                                                        |                                                              | gone: the click on the version replaces the links          |
+
 ### Tutorial
 
 | Key                      | English                                                                                                                                              | Russian                                                                                                                                                  | Notes                                 |

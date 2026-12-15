@@ -49,6 +49,11 @@ Made by the owner over four rounds of variants on 2026-12-15, before the 1.0 rel
   - The sentence no longer repeats the current server (`lobby.waitingElsewhere`), since the footer shows it.
   - The block shows on Друзья and Серверы, and not on Настройки, which then fits the window whole.
 - **The current or last server in the footer.** After the CS2 state, behind a hairline: the label, the map and score, "Не Prime" and the link "Исключить" (a link, where 04 §7.7 had a long button). Rejected: a line under the steps (one row more in the block) and a line under the sentence.
+- **The version and the logos at the rail's foot; the update in the CS2 state's place.** Measured in Edge at 850: with the version and logos at the right, the footer lacked 5 to 25 px in Russian while CS2 is not running, before any update, and no update text fit beside the server line.
+  - A version on offer turns the version green; nothing else shows. A click on it asks the install's question.
+  - The question, the download, the install and the user's check show where the CS2 state was, and the server line drops its label meanwhile. Two Russian texts get shorter so they fit.
+  - A download that broke off puts the CS2 state back; the version stays green, and its click tries again.
+  - Rejected: the server line giving way to the notice (Исключить and Не Prime gone for as long as an offer stands), a line above the footer (the list 24 shorter while it shows), and short texts beside the server line (the map cut in four phases of eight). The owner chose the green version over a green dot beside it.
 - **One-line rows.** A friend row is 40 high: avatar 28, the name, then the map and score in grey right after it ("Дима Mirage · 5 : 6"), and the reason word after that. The in-lobby square and the long Join stay at the right. Map and server rows follow the same shape. Rejected: the map and score as columns (aligned, but the name gets a fixed width) and a square Join with an icon.
 - **Balance.** The content runs from 20 after the rail to 64 before the window's right edge, so the heavy right column of buttons does not press against the edge.
 - **The tutorial walks with the arrow keys:** left back, right next, Esc skip, drawn as key caps. Enter and Backspace came from 0.4.5 with no recorded reason (07 §5).
@@ -73,10 +78,11 @@ Redrawn on 2026-12-15 for the side rail. Every screen of the window has the rail
 | [12-empty](screens/12-empty.png)                 | No friends in casual                                                                                                                |
 | [13-notices](screens/13-notices.png)             | Notices: errors, warnings, info                                                                                                     |
 | [14-launch](screens/14-launch.png)               | CS2 not running when a join starts                                                                                                  |
-| [15-launch-footer](screens/15-launch-footer.png) | Every phase of the CS2 launch; the footer's CS2, server and update states                                                           |
+| [15-launch-footer](screens/15-launch-footer.png) | Every phase of the CS2 launch; the footer's CS2 states and the server line, long map and score included                             |
 | [16-tutorial](screens/16-tutorial.png)           | A tutorial step, with the arrow keys                                                                                                |
 | [17-icons](screens/17-icons.png)                 | The drawn icons                                                                                                                     |
 | [18-tooltip](screens/18-tooltip.png)             | A rail item's tooltip on hover                                                                                                      |
+| [19-updates](screens/19-updates.png)             | The bottom of the window in each phase of an update: the green version and its tooltips, the phases in the CS2 state's place        |
 
 People, avatars, scores, the SteamID and the map that left the rotation in the renders are invented.
 

@@ -252,6 +252,13 @@ What the owner's redesign of 2026-12-15 changes in `docs/spec/`, for stage 10 of
   - Step 11 names the question mark at the rail's foot.
   - T8: Enter on the last step no longer finishes; the right arrow does.
 - **§6:** the current or last server joins the footer's channels.
+- **Updates** (owner, 2026-12-15):
+  - "What the user sees": the version sits at the rail's foot, under Steam's and GitHub's logo links, which move there from the footer. An update no longer shows "to the left of the version".
+  - The table: `available`, `ready` and `failed` show no text; the version turns green, and its tooltip carries the phase ("Update {v} available", "Update {v} downloaded", "Update {v} did not download; a click tries again"). The Install and Retry links go: a click on the version asks (`available`, `ready`) or downloads again (`failed`, U7).
+  - `confirm`, `downloading`, the wait for a join (U10, 1.0), `installing`, `checking`, `latest` and `checkFailed` show in the footer in the CS2 state's place, and the server line drops its label meanwhile.
+  - Texts: `confirm` becomes "Install {v}? The app restarts" / «Установить {v}? Приложение перезапустится»; the wait becomes "{v} downloaded, installs after the join" / «{v} скачано, установится после подключения».
+  - U14: No or Escape goes back to the green version, with the keyboard on it.
+  - The version's tooltip is "Check for updates" only while nothing is on offer.
 
 ### 09 Lobby
 

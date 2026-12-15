@@ -79,6 +79,30 @@ button {
 .W .rail .wb + .wb {
   margin-top: 4px;
 }
+/* the rail's foot after the language: a hairline, the logo links, the version */
+.W .rail .hr {
+  width: 24px;
+  height: 1px;
+  background: var(--hair);
+  margin: 6px 0;
+  flex: none;
+}
+.W .rail .ver {
+  font-size: 11px;
+  color: var(--t3);
+  margin-top: 4px;
+  flex: none;
+  position: relative;
+}
+/* a version on offer: the version turns green, the only sign */
+.W .rail .ver.up {
+  color: var(--green);
+  font-weight: 700;
+}
+.W .rail .ver .tipbox {
+  left: 44px;
+  font-weight: 400;
+}
 .W .ri {
   width: 40px;
   height: 40px;
@@ -174,12 +198,18 @@ button {
   color: var(--t2);
   white-space: nowrap;
 }
-.W .foot .r {
-  margin-left: auto;
+/* the update's text, in the CS2 state's place (owner, 2026-12-15) */
+.W .foot .nt {
   display: inline-flex;
   align-items: center;
-  gap: 14px;
+  gap: 8px;
   flex: none;
+}
+.W .foot .nt.ok > span:first-child {
+  color: var(--green);
+}
+.W .foot .pb.g i {
+  background: var(--green);
 }
 .W .foot .lk {
   color: var(--blue);
@@ -210,6 +240,9 @@ button {
   padding-left: 18px;
   border-left: 1px solid var(--hair);
   min-width: 0;
+}
+.W .foot .plc .lbl {
+  flex: none;
 }
 .W .foot .plc .v {
   color: var(--t1);
@@ -976,6 +1009,24 @@ button {
 }
 .S .W.foot-only .rail {
   padding: 0;
+}
+/* the bottom 200 of a whole window */
+.S .crop {
+  height: 200px;
+  overflow: hidden;
+  margin: 0 -70px;
+}
+.S .crop .in {
+  margin-top: -700px;
+}
+.S .crop .W {
+  width: 850px;
+  height: 900px;
+  overflow: hidden;
+}
+.S .crop .W .pg {
+  padding: 8px 64px 0 20px;
+  overflow: hidden;
 }
 .S .icons {
   display: flex;
