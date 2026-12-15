@@ -23,7 +23,7 @@ export interface Reason {
  * search, its reason in the tooltip (09 LB-9).
  */
 export interface RowLook {
-  button: "join" | "cancel" | "off" | "blocked";
+  button: "join" | "cancel" | "off" | "blocked" | "return";
   reason: Reason | null;
 }
 
@@ -71,6 +71,11 @@ export function lobbyServer(): Reason {
   return { text: t("rows.lobbyServer"), here: true };
 }
 
+/** "исключён": the user excluded the server from map joins for the run (04 §7.7). */
+export function excluded(): Reason {
+  return { text: t("rows.excluded"), here: false };
+}
+
 /** "матч завершён": the server is about to load another map (04 §10.5). */
 export function matchOver(): Reason {
   return { text: t("join.matchOver"), here: false };
@@ -100,12 +105,13 @@ export function rowLook(
  * the lobby's search with the reason in its tooltip (09 LB-9).
  */
 export function buttonLook(look: RowLook): ButtonLook {
-  if (look.button === "cancel") {
+  if (look.button === "cancel" || look.button === "return") {
+    const cancel = look.button === "cancel";
     return {
-      text: t("common.cancel"),
+      text: t(cancel ? "common.cancel" : "common.return"),
       className: "action-btn cancel-btn",
       disabled: false,
-      title: "",
+      title: cancel ? "" : t("place.returnTitle"),
     };
   }
   return {

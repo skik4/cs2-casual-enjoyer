@@ -71,7 +71,10 @@ mod tests {
     use std::collections::BTreeMap;
     use std::fs;
 
-    use casual_core::map_store::{FriendList, FriendsOfFriends, PoolEntry, PoolFriends};
+    use casual_core::map_store::{
+        FriendList, FriendsOfFriends, NotPrimeMark, PoolEntry, PoolFriends,
+    };
+    use casual_core::steam::presence::GameServerId;
     use casual_core::steam_id::SteamId64;
     use casual_core::time::UnixMs;
     use serde_json::json;
@@ -85,6 +88,11 @@ mod tests {
 
     fn ids(count: u64, from: u64) -> Vec<SteamId64> {
         (0..count).map(|i| id(from + i)).collect()
+    }
+
+    /// An official server's id: anonymous, account type 4.
+    fn server(n: u64) -> GameServerId {
+        GameServerId::parse(&(90_071_992_547_409_920 + n).to_string()).unwrap()
     }
 
     fn loaded(dir: &TestDir) -> MapStoreFile {
@@ -156,6 +164,24 @@ mod tests {
                         FriendList {
                             at: now,
                             ids: ids(200, 500_000 + i * 200),
+                        },
+                    )
+                })
+                .collect(),
+            // The not-Prime marks have no cap (04 §8.6); a thousand servers marked, with
+            // ten players each, still fit beside every list at its limit.
+            not_prime_servers: (0..1000)
+                .map(|i| (server(i), now))
+                .collect::<BTreeMap<_, _>>(),
+            not_prime: ids(10_000, 600_000)
+                .into_iter()
+                .enumerate()
+                .map(|(i, player)| {
+                    (
+                        player,
+                        NotPrimeMark {
+                            at: now,
+                            servers: [server(i as u64 / 10)].into(),
                         },
                     )
                 })

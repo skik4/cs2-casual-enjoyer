@@ -11,6 +11,7 @@ export const ru: Messages = {
     close: "Закрыть",
     cancel: "Отменить",
     join: "Подключиться",
+    return: "Вернуть",
     previous: "Назад",
     next: "Дальше",
     finish: "Готово",
@@ -170,6 +171,20 @@ export const ru: Messages = {
     currentMap: "текущая карта",
     lobbyServer: "сервер лобби",
     notInCasual: "вне casual",
+    excluded: "исключён",
+    notPrime: "не Prime",
+  },
+
+  place: {
+    current: "Текущий сервер",
+    last: "Последний сервер",
+    notPrime: "Не Prime",
+    notPrimeTitle:
+      "Сервер запоминается как не Prime, а игроки пула без знака Prime, замеченные на нём, получают пометку",
+    exclude: "Исключить",
+    excludeTitle:
+      "Подключение по карте и поиск лобби пропускают этот сервер до перезапуска приложения",
+    returnTitle: "Подключение по карте и поиск лобби снова берут этот сервер",
   },
 
   settings: {

@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::finder::MapFinder;
 use super::labels::MapNames;
-use crate::join::{JoinId, MapSource, PrimeRules};
+use crate::join::{JoinId, MapSource, PassOver, PrimeRules};
 use crate::location::Location;
 use crate::steam::presence::GameServerId;
 use crate::steam_id::SteamId64;
@@ -158,6 +158,32 @@ impl MapSource for MapTargets<'_> {
         })
     }
 
+    fn passes_over(&self, join: &JoinId) -> PassOver {
+        match join {
+            // The servers the finder counts not Prime, from every player it shows on them;
+            // the marked players for a candidate who moves meanwhile (04 §8.6).
+            JoinId::Map(_) | JoinId::LobbyMaps => PassOver {
+                excluded: self.finder.excluded().clone(),
+                not_prime_servers: self
+                    .finder
+                    .store
+                    .not_prime_servers
+                    .keys()
+                    .copied()
+                    .chain(
+                        self.finder
+                            .current_servers(self.location)
+                            .iter()
+                            .filter(|server| self.finder.counts_not_prime(server))
+                            .map(|server| server.server_id),
+                    )
+                    .collect(),
+                not_prime_players: self.finder.store.not_prime.keys().copied().collect(),
+            },
+            _ => PassOver::default(),
+        }
+    }
+
     fn verdict(&self, _: &JoinId, server: GameServerId) -> Option<Value> {
         self.finder
             .prime_check(server, self.has_key)
@@ -211,5 +237,35 @@ mod tests {
             targets.servers(&JoinId::LobbyMaps),
             Vec::<GameServerId>::new()
         );
+    }
+
+    // spec: 04 §7.7, 04 §8.6, 09 LB-4
+    #[test]
+    fn map_joins_and_lobby_maps_pass_over_excluded_and_marked_servers_and_the_lobby_server_does_not()
+     {
+        let mut finder = MapFinder::new(MapStore::default(), UnixMs(0));
+        finder.exclude(server(1), true);
+        finder.mark_not_prime(server(2), &[id(5)], true, UnixMs(0));
+        let lobby = LobbyTarget::default();
+        let location = Location::default();
+        let picked = HashMap::new();
+        let names = MapNames::default();
+        let targets = MapTargets {
+            finder: &finder,
+            lobby: &lobby,
+            location: &location,
+            picked: &picked,
+            has_key: false,
+            names: &names,
+        };
+        for join in [JoinId::Map("de_dust2".to_owned()), JoinId::LobbyMaps] {
+            let pass_over = targets.passes_over(&join);
+            assert!(pass_over.excluded.contains(&server(1)), "{join}");
+            assert!(pass_over.not_prime_servers.contains(&server(2)), "{join}");
+            assert!(pass_over.not_prime_players.contains(&id(5)), "{join}");
+        }
+        for join in [JoinId::LobbyServer, JoinId::Server(server(1))] {
+            assert_eq!(targets.passes_over(&join), PassOver::default(), "{join}");
+        }
     }
 }

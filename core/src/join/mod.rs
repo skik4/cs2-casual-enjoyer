@@ -11,7 +11,7 @@
 mod journal;
 mod target;
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 
 use serde_json::Value;
@@ -186,6 +186,23 @@ pub trait MapSource {
     fn prime(&self, join: &JoinId) -> Option<PrimeRules>;
     /// The friend check's verdict of a server, for the journal only.
     fn verdict(&self, join: &JoinId, server: GameServerId) -> Option<Value>;
+    /// What a map attempt passes over even when a candidate moved onto it: the excluded
+    /// servers, and the marks "not Prime" that count while "Prime only" is on (04 §7.7,
+    /// §8.6). Nothing for any other attempt.
+    fn passes_over(&self, _join: &JoinId) -> PassOver {
+        PassOver::default()
+    }
+}
+
+/// The servers and players a map attempt passes over (04 §7.7, §8.6).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PassOver {
+    /// Excluded servers, skipped whatever "Prime only" says.
+    pub excluded: BTreeSet<GameServerId>,
+    /// Servers marked not Prime, skipped while "Prime only" is on.
+    pub not_prime_servers: BTreeSet<GameServerId>,
+    /// Players marked not Prime: a server they play on is skipped while "Prime only" is on.
+    pub not_prime_players: BTreeSet<SteamId64>,
 }
 
 /// A map source with nothing in it, for a core with no map finder yet.

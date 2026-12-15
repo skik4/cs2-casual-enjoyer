@@ -6,7 +6,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import page from "../../index.html?raw";
 import { App } from "../app";
-import type { JoinStatus, JoinView, MapRow, ServerRow } from "../contract";
+import type {
+  JoinStatus,
+  JoinView,
+  MapRow,
+  ServerRow,
+  Snapshot,
+} from "../contract";
 import { setLanguage } from "../i18n";
 import { FakeShell, ID, friend, snapshot } from "./fixtures";
 
@@ -70,6 +76,8 @@ function server(over: Partial<ServerRow> = {}): ServerRow {
     check: null,
     friends: [],
     lobbyServer: false,
+    excluded: false,
+    notPrime: false,
     join: null,
     ...over,
   };
@@ -456,6 +464,91 @@ describe("the state block", () => {
     expect(drawn().sentence, "no score yet: the map alone").toBe(
       "Connecting to the server: Dust II."
     );
+  });
+
+  // spec: 04 §7.7, 04 §8.6
+  it("shows the current or last server with Not Prime and Exclude server, or Return", () => {
+    const line = () => block().querySelector<HTMLElement>(".state-place");
+    const button = (action: string) =>
+      block().querySelector<HTMLButtonElement>(
+        `.state-place button[data-action=${action}]`
+      );
+    const withPlace = (place: Snapshot["maps"]["place"]) => {
+      const base = snapshot({ friends: [KOLYA] });
+      return { ...base, maps: { ...base.maps, place } };
+    };
+    shell.push(withPlace(null));
+    expect(line()?.classList.contains("hidden")).toBe(true);
+    const current = {
+      kind: "current" as const,
+      server: "90071992547409921",
+      label: "Dust II",
+      score: [3, 1] as [number, number],
+      excluded: false,
+      notPrime: false,
+    };
+    shell.push(withPlace(current));
+    expect(line()?.classList.contains("hidden")).toBe(false);
+    expect(line()?.getAttribute("aria-live"), "the score is not read out").toBe(
+      "off"
+    );
+    expect(line()?.querySelector(".state-place-cap")?.textContent).toBe(
+      "Current server"
+    );
+    expect(line()?.querySelector(".state-place-name")?.textContent).toBe(
+      "Dust II, 3 : 1"
+    );
+    expect(button("notPrime")?.getAttribute("aria-checked")).toBe("false");
+    expect(button("notPrime")?.textContent.trim()).toBe("Not Prime");
+    expect(button("exclude")?.textContent).toBe("Exclude");
+    button("exclude")?.click();
+    button("notPrime")?.click();
+    expect(shell.sent.slice(-2)).toEqual([
+      { type: "excludeServer", server: current.server, on: true },
+      { type: "notPrime", server: current.server, on: true },
+    ]);
+    shell.push(
+      withPlace({
+        ...current,
+        kind: "last",
+        score: null,
+        excluded: true,
+        notPrime: true,
+      })
+    );
+    expect(line()?.querySelector(".state-place-cap")?.textContent).toBe(
+      "Last server"
+    );
+    expect(line()?.querySelector(".state-place-name")?.textContent).toBe(
+      "Dust II"
+    );
+    expect(button("notPrime")?.getAttribute("aria-checked")).toBe("true");
+    expect(button("exclude")?.textContent).toBe("Return");
+    expect(button("exclude")?.title).toBe(
+      "Map joins and the lobby's search take this server again"
+    );
+    button("exclude")?.click();
+    button("notPrime")?.click();
+    expect(shell.sent.slice(-2)).toEqual([
+      { type: "excludeServer", server: current.server, on: false },
+      { type: "notPrime", server: current.server, on: false },
+    ]);
+    document.querySelector<HTMLElement>("#language-btn")?.click();
+    expect(line()?.querySelector(".state-place-cap")?.textContent).toBe(
+      "Последний сервер"
+    );
+    expect(button("notPrime")?.textContent.trim()).toBe("Не Prime");
+    expect(button("exclude")?.textContent).toBe("Вернуть");
+    const base = withPlace(current);
+    shell.push({
+      ...base,
+      language: "ru",
+      launch: { phase: "launching", forJoin: false },
+    });
+    expect(
+      line()?.classList.contains("hidden"),
+      "the launch has no such line"
+    ).toBe(true);
   });
 
   // spec: 03 §11

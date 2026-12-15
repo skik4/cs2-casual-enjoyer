@@ -46,6 +46,9 @@ What the app does now. It is always there; before the first friends list loads, 
   | no token               | Начать поиск, off                  |
 
 - Titles may carry a drawn icon before them, 22 square: the spinner while CS2 launches, the warning sign when it failed.
+- **Added 2026-12-15 (04 §7.7, §8.6):** under the steps, while a current or last server exists and no CS2 launch shows, one line (`.state-place`), 16 between its parts:
+  - at the left, the capital line's style ("Текущий сервер" or "Последний сервер"), then the map and its score, 13.5 `text`, cut with an ellipsis;
+  - at the right, the check box "Не Prime", then one long grey button: "Исключить", or "Вернуть" once excluded.
 
 ## Steps (`.steps`)
 

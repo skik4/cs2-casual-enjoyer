@@ -16,6 +16,7 @@ import type {
   JoinView,
   LaunchView,
   MapRow,
+  PlaceView,
   Shell,
   Snapshot,
 } from "../contract";
@@ -80,6 +81,11 @@ export function joinName(join: JoinView, snapshot: Snapshot): string {
 /** "Dust II, 2 : 2", or the map alone while its score is not known. */
 function place(map: string, score: string | null): string {
   return score ? `${map}, ${score}` : map;
+}
+
+/** The current or last server's map and score: "Dust II, 3 : 1" (04 §7.7). */
+export function placeName(view: PlaceView): string {
+  return place(view.label, view.score ? scoreText(view.score) : null);
 }
 
 /** The map row a map join aims at (04 §11.1). */
@@ -180,7 +186,14 @@ export function launchLook(view: LaunchView): LaunchLook {
   }
 }
 
-type Action = "cancel" | "close" | "launch" | "lobbyStart" | "lobbyStop";
+type Action =
+  | "cancel"
+  | "close"
+  | "launch"
+  | "lobbyStart"
+  | "lobbyStop"
+  | "notPrime"
+  | "exclude";
 
 export class StateBlock {
   private snapshot: Snapshot | null = null;
@@ -217,6 +230,24 @@ export class StateBlock {
         case "lobbyStop":
           this.shell.send({ type: "lobbyStop" });
           break;
+        case "notPrime":
+        case "exclude": {
+          const shown = launch ? null : (this.snapshot?.maps.place ?? null);
+          if (!shown) break;
+          if (button.dataset.action === "notPrime")
+            this.shell.send({
+              type: "notPrime",
+              server: shown.server,
+              on: !shown.notPrime,
+            });
+          else
+            this.shell.send({
+              type: "excludeServer",
+              server: shown.server,
+              on: !shown.excluded,
+            });
+          break;
+        }
       }
     });
   }
@@ -264,7 +295,7 @@ export class StateBlock {
   /** The block's first enabled button, in its order: Close before Launch CS2. */
   private firstButton(): HTMLButtonElement | null {
     return this.block.querySelector<HTMLButtonElement>(
-      "button[data-action]:not(.hidden):not([disabled])"
+      ".state-buttons button[data-action]:not(.hidden):not([disabled])"
     );
   }
 
@@ -284,6 +315,41 @@ export class StateBlock {
     else if (snapshot.account.panel === "setup")
       this.drawLobby("noToken", noTokenLook());
     else this.drawLobby("lobby", lobbyLook(snapshot.lobby));
+    this.drawPlace(launch ? null : snapshot.maps.place);
+  }
+
+  /**
+   * The current or last server under the steps (04 §7.7, §8.6): the capital line, the map
+   * and its score, the check box "Not Prime", and Exclude or Return. The launch, which has
+   * no steps, has no such line either.
+   */
+  private drawPlace(view: PlaceView | null): void {
+    const line = this.block.querySelector<HTMLElement>(".state-place");
+    if (!line) return;
+    show(line, view !== null);
+    if (!view) return;
+    setText(
+      line.querySelector(".state-place-cap"),
+      t(view.kind === "current" ? "place.current" : "place.last")
+    );
+    setText(line.querySelector(".state-place-name"), placeName(view));
+    const check = this.button("notPrime");
+    if (check) {
+      const on = String(view.notPrime);
+      if (check.getAttribute("aria-checked") !== on)
+        check.setAttribute("aria-checked", on);
+      setText(check.querySelector(".state-place-check"), t("place.notPrime"));
+      const title = t("place.notPrimeTitle");
+      if (check.title !== title) check.title = title;
+    }
+    const exclude = this.button("exclude");
+    if (exclude) {
+      setText(exclude, t(view.excluded ? "common.return" : "place.exclude"));
+      const title = t(
+        view.excluded ? "place.returnTitle" : "place.excludeTitle"
+      );
+      if (exclude.title !== title) exclude.title = title;
+    }
   }
 
   /** The lobby, or the account that cannot work yet (09 LB-3; 02 AP-1). */

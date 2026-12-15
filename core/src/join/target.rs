@@ -1,6 +1,6 @@
 //! What one snapshot says of the user and of the target (03 §4.1, §4.4, §7).
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use serde_json::{Value, json};
 
@@ -147,8 +147,29 @@ pub(super) fn maps(
     } else {
         user_presence.server_id
     };
+    // Excluded servers, and with "Prime only" those counted not Prime, even when a
+    // candidate moved onto them (04 §7.7, §8.6).
+    let pass_over = source.passes_over(join);
+    let not_prime_here: BTreeSet<GameServerId> = if prime_only {
+        on_map
+            .iter()
+            .filter(|(id, _)| pass_over.not_prime_players.contains(id))
+            .filter_map(|(_, player)| player.server_id)
+            .collect()
+    } else {
+        BTreeSet::new()
+    };
+    let passed = |server: Option<GameServerId>| {
+        server.is_some_and(|server| {
+            pass_over.excluded.contains(&server)
+                || (prime_only
+                    && (pass_over.not_prime_servers.contains(&server)
+                        || not_prime_here.contains(&server)))
+        })
+    };
     let running: Vec<&(SteamId64, Presence)> = on_map
         .iter()
+        .filter(|(_, player)| !passed(player.server_id))
         .filter(|(_, player)| !prime_only || prime_on_server.contains_key(&player.server_id))
         .filter(|(_, player)| !player.score.as_deref().is_some_and(is_match_over))
         .collect();

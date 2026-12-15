@@ -879,6 +879,180 @@ fn a_server_row_names_the_friends_in_casual_on_it() {
     );
 }
 
+/// A player on an official casual server with no sign of Prime.
+fn without_prime(map: &str, server: &str) -> Option<SteamAccount> {
+    on_official(map, server).map(|account| SteamAccount {
+        rich_presence: RichPresence::parse(&format!(
+            r##""connect" "{CONNECT}" "game:state" "game" "game:mode" "casual" "game:map" "{map}" "game:score" "[ 3 : 1 ]" "game:server" "kv" "steam_display" "#display_GameKnownMapScore" "game:xptrail" "0""##
+        )),
+        ..account
+    })
+}
+
+/// CS2 in a casual match on `map`, the CTs and the Ts at `score`.
+fn scored_post(user: u64, map: &str, score: [u64; 2]) -> GsiPost {
+    GsiPost::read(&json!({
+        "provider": { "steamid": id(user).to_string() },
+        "map": {
+            "name": map, "mode": "casual", "phase": "live", "round": 4,
+            "team_ct": { "score": score[0] }, "team_t": { "score": score[1] },
+        },
+        "player": { "activity": "playing", "steamid": id(user).to_string() },
+    }))
+    .unwrap()
+}
+
+/// Answers the map finder's round among `effects`.
+fn answer_round(
+    test: &mut Test,
+    effects: &[Effect],
+    answer: BTreeMap<SteamId64, Option<SteamAccount>>,
+) {
+    let Some((request, _)) = asks(effects)
+        .into_iter()
+        .find(|(request, _)| matches!(request, PresenceRequest::Maps(_)))
+    else {
+        panic!("a round");
+    };
+    test.input(Input::Presence { request, answer });
+}
+
+// spec: 04 §7.7, 04 §8.6
+#[test]
+fn the_last_server_is_the_one_the_user_left_and_excluding_it_skips_it_in_the_search() {
+    const OTHER: &str = "90071992547409922";
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_open());
+    for n in [10, 11, 12, 13] {
+        test.app.finder.store.pool.insert(
+            id(n),
+            crate::map_store::PoolEntry {
+                last_seen: at(0),
+                map: String::new(),
+            },
+        );
+    }
+    test.input(Input::Gsi {
+        post: scored_post(1, "de_dust2", [3, 1]),
+        lines: Vec::new(),
+    });
+    test.input(Input::Presence {
+        request: PresenceRequest::Friends,
+        answer: BTreeMap::from([
+            (id(1), on_official("de_dust2", SERVER)),
+            (id(2), out_of_cs2()),
+        ]),
+    });
+    let effects = test.input(Input::SetView(View::Maps));
+    answer_round(
+        &mut test,
+        &effects,
+        BTreeMap::from([
+            (id(10), without_prime("de_dust2", SERVER)),
+            (id(12), on_official("de_dust2", SERVER)),
+            (id(13), without_prime("de_dust2", SERVER)),
+            (id(11), on_official("de_dust2", OTHER)),
+        ]),
+    );
+    let place = test.snapshot().maps.place.expect("the current server");
+    assert_eq!((place.kind, place.server.as_str()), ("current", SERVER));
+    assert_eq!(
+        place.score,
+        Some([3, 1]),
+        "CS2's score, as the lobby's block"
+    );
+    test.input(Input::Gsi {
+        post: menu_post(1),
+        lines: Vec::new(),
+    });
+    let place = test.snapshot().maps.place.expect("the last server");
+    assert_eq!((place.kind, place.server.as_str()), ("last", SERVER));
+    assert!(!place.excluded && !place.not_prime);
+    let server = GameServerId::parse(SERVER).unwrap();
+    test.input(Input::ExcludeServer { server, on: true });
+    let maps = test.snapshot().maps;
+    assert!(maps.place.expect("the last server").excluded);
+    let row = maps
+        .maps
+        .iter()
+        .flat_map(|map| &map.rows)
+        .find(|row| row.server == SERVER)
+        .expect("its row stays");
+    assert!(row.excluded);
+    assert_eq!(
+        test.app
+            .finder
+            .candidates_for_maps(&["de_dust2".to_owned()], &test.app.location(test.now)),
+        vec![id(11)]
+    );
+    // The players move on; one of them shows a sign of Prime somewhere since.
+    let effects = test.run_until(31_000);
+    answer_round(
+        &mut test,
+        &effects,
+        BTreeMap::from([
+            (id(10), without_prime("de_dust2", OTHER)),
+            (id(13), without_prime("de_dust2", OTHER)),
+        ]),
+    );
+    test.app.finder.store.prime.insert(id(13), test.now);
+    test.input(Input::NotPrime { server, on: true });
+    assert!(
+        test.snapshot()
+            .maps
+            .place
+            .expect("the last server")
+            .not_prime
+    );
+    let marked: Vec<SteamId64> = test.app.finder.store.not_prime.keys().copied().collect();
+    assert_eq!(
+        marked,
+        vec![id(10)],
+        "the players the last server kept, but not one with a sign of Prime, then or since"
+    );
+    test.input(Input::ExcludeServer { server, on: false });
+    assert!(
+        !test
+            .snapshot()
+            .maps
+            .place
+            .expect("the last server")
+            .excluded
+    );
+}
+
+// spec: 04 §7.7
+#[test]
+fn while_steam_still_shows_the_user_on_another_map_the_current_server_waits_for_steam() {
+    const OTHER: &str = "90071992547409922";
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_open());
+    test.input(Input::Gsi {
+        post: scored_post(1, "de_dust2", [3, 1]),
+        lines: Vec::new(),
+    });
+    test.input(Input::Presence {
+        request: PresenceRequest::Friends,
+        answer: BTreeMap::from([(id(1), on_official("de_dust2", SERVER))]),
+    });
+    // CS2 is on Mirage at another server already; Steam still shows Dust II.
+    test.input(Input::Gsi {
+        post: scored_post(1, "de_mirage", [0, 0]),
+        lines: Vec::new(),
+    });
+    let place = test.snapshot().maps.place.expect("the current server");
+    assert_eq!(
+        (place.kind, place.server.as_str(), place.score),
+        ("current", SERVER, Some([3, 1])),
+        "nothing changes until Steam catches up"
+    );
+    test.input(Input::Presence {
+        request: PresenceRequest::Friends,
+        answer: BTreeMap::from([(id(1), on_official("de_mirage", OTHER))]),
+    });
+    let place = test.snapshot().maps.place.expect("the current server");
+    assert_eq!((place.kind, place.server.as_str()), ("current", OTHER));
+    assert_eq!(place.score, Some([0, 0]));
+}
+
 /// The user in CS2's menu, as Steam shows them.
 fn user_in_menu() -> Option<SteamAccount> {
     Some(SteamAccount {

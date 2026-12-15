@@ -87,6 +87,10 @@ export interface ServerRow {
   friends: string[];
   /** The lobby server, while the lobby's search runs (09 LB-16). */
   lobbyServer: boolean;
+  /** Excluded from map joins for the run: its button is Return (04 §7.7). */
+  excluded: boolean;
+  /** Counts as not Prime: marked, or a player marked not Prime plays on it (04 §8.6). */
+  notPrime: boolean;
   join: JoinStatus | null;
 }
 
@@ -124,6 +128,18 @@ export interface MapsView {
   sources: Sources;
   mainIsKey: boolean;
   keySaved: boolean;
+  /** The current server, else the last one, for the state block's line (04 §7.7). */
+  place: PlaceView | null;
+}
+
+/** The current or last server under the state block's steps (04 §7.7, §8.6). */
+export interface PlaceView {
+  kind: "current" | "last";
+  server: string;
+  label: string;
+  score: [number, number] | null;
+  excluded: boolean;
+  notPrime: boolean;
 }
 
 /** A place the lobby's block names: a map's name and its score (09 LB-3). */
@@ -252,6 +268,8 @@ export type PageInput =
   | { type: "clearPoolFriends" }
   | { type: "clearFof" }
   | { type: "setListKey"; key: string | null }
+  | { type: "excludeServer"; server: string; on: boolean }
+  | { type: "notPrime"; server: string; on: boolean }
   | { type: "focused"; focused: boolean }
   | { type: "checkForUpdate" }
   | { type: "installUpdate" };

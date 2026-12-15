@@ -45,6 +45,8 @@ pub struct MapsView {
     pub main_is_key: bool,
     /// A key is saved for the lists.
     pub key_saved: bool,
+    /// The current server, else the last one, for the state block's line (04 §7.7).
+    pub place: Option<super::places::PlaceView>,
 }
 
 /// A map row (04 §10.4).
@@ -70,6 +72,10 @@ pub struct MapRow {
 /// A server row (04 §10.5).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each flag is a fact of its own that picks the row's word or button"
+)]
 pub struct ServerRow {
     /// The server's id.
     pub server: String,
@@ -89,6 +95,10 @@ pub struct ServerRow {
     pub friends: Vec<String>,
     /// The lobby server, while the lobby's search runs (09 LB-16).
     pub lobby_server: bool,
+    /// Excluded from map joins for the run: its button is Return (04 §7.7).
+    pub excluded: bool,
+    /// Counts as not Prime: marked, or a marked player plays on it (04 §8.6).
+    pub not_prime: bool,
     /// The server's join.
     pub join: Option<JoinStatus>,
 }
@@ -177,6 +187,8 @@ fn server_row(
             .map(|check| check.to_json()),
         friends: friends.get(&server.server_id).cloned().unwrap_or_default(),
         lobby_server: lobby_server == Some(server.server_id),
+        excluded: app.finder.is_excluded(server.server_id),
+        not_prime: app.finder.counts_not_prime(server),
         join: status(app, &JoinId::Server(server.server_id)),
     }
 }
@@ -242,6 +254,7 @@ impl App {
             },
             main_is_key: matches!(self.account.credential(), Some(Credential::Key(_))),
             key_saved: self.settings.fof_api_key.is_some(),
+            place: self.place_view(),
         }
     }
 }

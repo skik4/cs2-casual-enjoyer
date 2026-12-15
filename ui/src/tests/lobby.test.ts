@@ -55,7 +55,9 @@ function drawn() {
     sentence: text(".state-sentence"),
     classes: steps.map((step) => step.className),
     buttons: [
-      ...block.querySelectorAll<HTMLButtonElement>("button[data-action]"),
+      ...block.querySelectorAll<HTMLButtonElement>(
+        ".state-buttons button[data-action]"
+      ),
     ]
       .filter(visible)
       .map(
@@ -103,7 +105,9 @@ describe("the lobby's block", () => {
       classes: ["step", "step", "step"],
       buttons: ["Start search"],
     });
-    expect(element("#state-block").querySelector("[role=checkbox]")).toBeNull();
+    expect(
+      element("#state-block").querySelector(".state-top [role=checkbox]")
+    ).toBeNull();
     element("#state-block button[data-action=lobbyStart]").click();
     expect(shell.sent.at(-1)).toEqual({ type: "lobbyStart" });
     // Without members, the lone sentence; without a map, or beside a plain join, Start is
@@ -360,9 +364,12 @@ describe("the Account tab's settings", () => {
     ]);
     for (const box of document.querySelectorAll("#settings .setting-row"))
       expect(box.getAttribute("role")).toBe("checkbox");
-    // Neither the Servers tab nor the state block keeps a check box.
+    // Neither the Servers tab nor the state block keeps the lobby's check box; the
+    // block's "Not Prime" belongs to the current or last server (04 §8.6).
     expect(document.querySelector(".view-tools [role=checkbox]")).toBeNull();
-    expect(document.querySelector("#state-block [role=checkbox]")).toBeNull();
+    expect(
+      document.querySelector("#state-block .state-top [role=checkbox]")
+    ).toBeNull();
   });
 
   // spec: 02 AP-8, 09 LB-8

@@ -5,7 +5,7 @@
 //! list reads, and writes the store when told.
 
 use std::collections::hash_map::DefaultHasher;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 
 use serde_json::{Map, Value};
@@ -16,7 +16,7 @@ use super::servers::{self, MapEntry, Server, build_servers, compare_servers};
 use crate::gsi_state::UserState;
 use crate::join::Record;
 use crate::location::Location;
-use crate::map_store::{MapStore, PoolEntry};
+use crate::map_store::{MapStore, NotPrimeMark, PoolEntry};
 use crate::steam::presence::{Account, GameServerId, Presence};
 use crate::steam_id::SteamId64;
 use crate::time::UnixMs;
@@ -138,6 +138,8 @@ pub struct MapFinder {
     status_since: HashMap<SteamId64, (String, UnixMs)>,
     servers: Vec<Server>,
     prime_only: bool,
+    /// Servers the user excluded from map joins, for the run (04 §7.7).
+    excluded: BTreeSet<GameServerId>,
     candidate_offset: usize,
     polling: bool,
     next_round_at: Option<UnixMs>,
@@ -587,6 +589,108 @@ impl MapFinder {
         self.prime_only
     }
 
+    /// Excludes a server from map joins for the run, or returns it (04 §7.7).
+    pub fn exclude(&mut self, server: GameServerId, on: bool) -> Vec<MapCommand> {
+        let changed = if on {
+            self.excluded.insert(server)
+        } else {
+            self.excluded.remove(&server)
+        };
+        if changed {
+            vec![MapCommand::Changed]
+        } else {
+            Vec::new()
+        }
+    }
+
+    /// Whether the user excluded the server for the run (04 §7.7).
+    #[must_use]
+    pub fn is_excluded(&self, server: GameServerId) -> bool {
+        self.excluded.contains(&server)
+    }
+
+    /// The excluded servers (04 §7.7).
+    #[must_use]
+    pub const fn excluded(&self) -> &BTreeSet<GameServerId> {
+        &self.excluded
+    }
+
+    /// Marks a server not Prime for good with the players without Prime seen on it, or takes
+    /// the server's mark off, and with it the players' marks that came from it alone
+    /// (04 §8.6).
+    pub fn mark_not_prime(
+        &mut self,
+        server: GameServerId,
+        players: &[SteamId64],
+        on: bool,
+        now: UnixMs,
+    ) -> Vec<MapCommand> {
+        if on {
+            self.store.not_prime_servers.insert(server, now);
+            for id in players {
+                self.store
+                    .not_prime
+                    .entry(*id)
+                    .or_insert_with(|| NotPrimeMark {
+                        at: now,
+                        servers: BTreeSet::new(),
+                    })
+                    .servers
+                    .insert(server);
+            }
+        } else {
+            self.store.not_prime_servers.remove(&server);
+            for mark in self.store.not_prime.values_mut() {
+                mark.servers.remove(&server);
+            }
+            self.store
+                .not_prime
+                .retain(|_, mark| !mark.servers.is_empty());
+        }
+        self.schedule_save(now);
+        vec![MapCommand::Changed]
+    }
+
+    /// Whether the user marked the server not Prime (04 §8.6).
+    #[must_use]
+    pub fn marked_not_prime(&self, server: GameServerId) -> bool {
+        self.store.not_prime_servers.contains_key(&server)
+    }
+
+    /// Whether a server counts as not Prime: marked, or a marked player plays on it
+    /// (04 §8.6).
+    #[must_use]
+    pub fn counts_not_prime(&self, server: &Server) -> bool {
+        self.marked_not_prime(server.server_id)
+            || server
+                .players
+                .iter()
+                .any(|player| self.store.not_prime.contains_key(&player.steamid))
+    }
+
+    /// The pool players the finder shows on a server who count for nothing as Prime: the
+    /// ones a mark "not Prime" takes along (04 §7.7, §8.6).
+    #[must_use]
+    pub fn players_without_prime(
+        &self,
+        server: GameServerId,
+        location: &Location,
+    ) -> Vec<SteamId64> {
+        self.current_servers(location)
+            .iter()
+            .filter(|known| known.server_id == server)
+            .flat_map(|known| known.players.iter())
+            .filter(|player| !player.prime && self.store.pool.contains_key(&player.steamid))
+            .map(|player| player.steamid)
+            .collect()
+    }
+
+    /// Whether a map join may take the server: joinable, and not excluded (04 §7.5, §7.7).
+    #[must_use]
+    pub fn map_joinable(&self, server: &Server, location: &Location) -> bool {
+        joinable(server, location) && !self.excluded.contains(&server.server_id)
+    }
+
     /// The last round's state, for the status line.
     #[must_use]
     pub const fn round_status(&self) -> RoundStatus {
@@ -624,12 +728,14 @@ impl MapFinder {
     }
 
     /// The servers shown: all, or with "Prime only" those with a player who counts as Prime
-    /// (04 §8.4).
+    /// and not counted not Prime (04 §8.4, §8.6).
     #[must_use]
     pub fn shown_servers(&self, location: &Location) -> Vec<Server> {
         self.current_servers(location)
             .into_iter()
-            .filter(|server| !self.prime_only || server.prime_players > 0)
+            .filter(|server| {
+                !self.prime_only || (server.prime_players > 0 && !self.counts_not_prime(server))
+            })
             .collect()
     }
 
@@ -638,7 +744,7 @@ impl MapFinder {
     pub fn maps(&self, location: &Location, names: &MapNames) -> Vec<MapEntry> {
         servers::maps(
             &self.shown_servers(location),
-            |server| joinable(server, location),
+            |server| self.map_joinable(server, location),
             |map| names.label(map),
         )
     }
@@ -662,7 +768,7 @@ impl MapFinder {
         let mut servers: Vec<Server> = self
             .shown_servers(location)
             .into_iter()
-            .filter(|server| maps.contains(&server.map) && joinable(server, location))
+            .filter(|server| maps.contains(&server.map) && self.map_joinable(server, location))
             .collect();
         servers.sort_by(compare_servers);
         servers

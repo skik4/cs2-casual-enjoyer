@@ -79,6 +79,26 @@ function lobby(over = {}) {
 
 const DUST = { map: "Dust II", score: "3 : 1" };
 
+/** The lobby set up, with the user's current or last server on Dust II. */
+function withPlace(over) {
+  const base = snapshot({ ...RU, friends: friends(), lobby: lobby() });
+  return {
+    ...base,
+    maps: {
+      ...base.maps,
+      place: {
+        kind: "current",
+        server: "90071992547409921",
+        label: "Dust II",
+        score: null,
+        excluded: false,
+        notPrime: false,
+        ...over,
+      },
+    },
+  };
+}
+
 export const SCENES = {
   "01-idle": {
     snapshot: () => snapshot({ ...RU, friends: friends(), lobby: lobby() }),
@@ -180,6 +200,15 @@ export const SCENES = {
   },
   "12-empty": {
     snapshot: () => snapshot({ ...RU, lobby: lobby({ members: [] }) }),
+  },
+  // The current or last server under the steps (04 §7.7, §8.6), which the design's
+  // renders predate: no screen to compare with.
+  "18-current-server": {
+    snapshot: () => withPlace({ kind: "current", score: [7, 5] }),
+  },
+  "19-last-server": {
+    snapshot: () =>
+      withPlace({ kind: "last", score: null, excluded: true, notPrime: true }),
   },
   "16-tutorial": {
     snapshot: () => snapshot({ ...RU, friends: friends(), lobby: lobby() }),

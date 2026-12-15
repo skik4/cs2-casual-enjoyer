@@ -3,10 +3,11 @@
 //! 1.0 reads and writes 0.9's file in 0.9's shape, so going back to 0.9 keeps the pool.
 //! Fields a later version adds are kept as they are.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value, json};
 
+use crate::steam::presence::GameServerId;
 use crate::steam_id::SteamId64;
 use crate::time::UnixMs;
 
@@ -54,6 +55,15 @@ pub struct FriendList {
     pub ids: Vec<SteamId64>,
 }
 
+/// A player marked not Prime, and the servers the mark came from (04 §8.6).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NotPrimeMark {
+    /// When the mark was first set.
+    pub at: UnixMs,
+    /// The servers marked not Prime that the player was seen on; never empty.
+    pub servers: BTreeSet<GameServerId>,
+}
+
 /// The map finder's store.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MapStore {
@@ -67,6 +77,10 @@ pub struct MapStore {
     pub prime: BTreeMap<SteamId64, UnixMs>,
     /// The friend check's lists, read longest ago first (04 §8.5).
     pub friend_lists: Vec<(SteamId64, FriendList)>,
+    /// Servers the user marked not Prime, and when (04 §8.6). Kept for good.
+    pub not_prime_servers: BTreeMap<GameServerId, UnixMs>,
+    /// Players marked not Prime, from a server so marked (04 §8.6). Kept for good.
+    pub not_prime: BTreeMap<SteamId64, NotPrimeMark>,
     /// Fields of a later version, kept as they are.
     pub other: Map<String, Value>,
 }
@@ -127,12 +141,43 @@ impl MapStore {
                 })
                 .collect();
         friend_lists.sort_by_key(|(_, list)| list.at);
+        let not_prime_servers = object
+            .remove("notPrimeServers")
+            .as_ref()
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+            .filter_map(|(key, at)| Some((GameServerId::parse(key)?, millis(at)?)))
+            .collect();
+        let not_prime = entries(object.remove("notPrime").as_ref())
+            .filter_map(|(id, mark)| {
+                let servers: BTreeSet<GameServerId> = mark
+                    .get("servers")?
+                    .as_array()?
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .filter_map(GameServerId::parse)
+                    .collect();
+                if servers.is_empty() {
+                    return None;
+                }
+                Some((
+                    id,
+                    NotPrimeMark {
+                        at: millis(mark.get("at")?)?,
+                        servers,
+                    },
+                ))
+            })
+            .collect();
         Self {
             pool,
             pool_friends: pool_friends.unwrap_or_default(),
             fof: fof.unwrap_or_default(),
             prime,
             friend_lists,
+            not_prime_servers,
+            not_prime,
             other: object,
         }
     }
@@ -186,6 +231,41 @@ impl MapStore {
                     .collect(),
             ),
         );
+        // Written only when there is one, so 0.9's file keeps 0.9's shape (04 §13.1).
+        if !self.not_prime_servers.is_empty() {
+            object.insert(
+                "notPrimeServers".into(),
+                Value::Object(
+                    self.not_prime_servers
+                        .iter()
+                        .map(|(server, at)| (server.to_string(), json!(at.0)))
+                        .collect(),
+                ),
+            );
+        }
+        if !self.not_prime.is_empty() {
+            object.insert(
+                "notPrime".into(),
+                Value::Object(
+                    self.not_prime
+                        .iter()
+                        .map(|(id, mark)| {
+                            (
+                                id.to_string(),
+                                json!({
+                                    "at": mark.at.0,
+                                    "servers": mark
+                                        .servers
+                                        .iter()
+                                        .map(ToString::to_string)
+                                        .collect::<Vec<_>>(),
+                                }),
+                            )
+                        })
+                        .collect(),
+                ),
+            );
+        }
         object
     }
 }
@@ -303,6 +383,39 @@ mod tests {
         assert_eq!(store.fof.ids[0], id(0));
         assert_eq!(store.pool_friends.ids.len(), POOL_FRIENDS_MAX_IDS);
         assert_eq!(store.pool_friends.ids[0], id(10_001));
+    }
+
+    // spec: 04 §8.6, 04 §13.1
+    #[test]
+    fn the_not_prime_marks_are_read_and_written_back() {
+        let server = "90071996842377221";
+        let written = object(json!({
+            "version": 1,
+            "pool": {},
+            "poolFriends": { "ids": [], "crawled": {} },
+            "fof": { "ids": [], "fetchedAt": 0, "friendsCount": 0 },
+            "prime": {},
+            "friendLists": {},
+            "notPrimeServers": { server: 400 },
+            "notPrime": { id(1).to_string(): { "at": 400, "servers": [server] } },
+        }));
+        let store = MapStore::from_json(written.clone());
+        let server = GameServerId::parse(server).unwrap();
+        assert_eq!(store.not_prime_servers[&server], UnixMs(400));
+        assert!(store.not_prime[&id(1)].servers.contains(&server));
+        assert_eq!(store.to_json(), written);
+        let none = MapStore::from_json(object(json!({ "notPrime": {
+            id(2).to_string(): { "at": 1 },
+            id(3).to_string(): { "at": 1, "servers": ["x"] },
+        } })));
+        assert!(
+            none.not_prime.is_empty(),
+            "a mark without a server is left out"
+        );
+        assert!(
+            !none.to_json().contains_key("notPrime"),
+            "nothing marked writes no key"
+        );
     }
 
     #[test]

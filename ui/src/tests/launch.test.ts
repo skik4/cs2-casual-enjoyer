@@ -49,7 +49,9 @@ function drawn() {
     title: text(".state-title"),
     sentence: text(".state-sentence"),
     buttons: [
-      ...block.querySelectorAll<HTMLButtonElement>("button[data-action]"),
+      ...block.querySelectorAll<HTMLButtonElement>(
+        ".state-buttons button[data-action]"
+      ),
     ]
       .filter(visible)
       .map(

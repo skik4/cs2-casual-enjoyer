@@ -132,6 +132,30 @@
               <span class="step"></span>
               <span class="step"></span>
             </div>
+            <!-- The current or last server (04 §7.7, §8.6): its map and score, "Not Prime"
+                 and Exclude or Return. Its score changes every round, so the live region
+                 does not read it out. -->
+            <div class="state-place hidden" aria-live="off">
+              <span class="state-place-text">
+                <span class="state-place-cap"></span>
+                <span class="state-place-name"></span>
+              </span>
+              <button
+                type="button"
+                class="check-box"
+                role="checkbox"
+                aria-checked="false"
+                data-action="notPrime"
+              >
+                <span class="check-box-mark" aria-hidden="true"></span>
+                <span class="state-place-check"></span>
+              </button>
+              <button
+                type="button"
+                class="action-btn cancel-btn"
+                data-action="exclude"
+              ></button>
+            </div>
           </div>
 
           <!-- The lobby's maps (09 LB-1, LB-14): a chip per casual map -->

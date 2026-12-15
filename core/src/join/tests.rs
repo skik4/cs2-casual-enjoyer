@@ -184,6 +184,7 @@ pub(super) struct TestMaps {
     pub prime: Option<PrimeRules>,
     pub verdicts: BTreeMap<GameServerId, Value>,
     pub by_join: std::collections::HashMap<JoinId, JoinMaps>,
+    pub pass_over: PassOver,
 }
 
 impl MapSource for TestMaps {
@@ -214,6 +215,12 @@ impl MapSource for TestMaps {
     }
     fn verdict(&self, _: &JoinId, server: GameServerId) -> Option<Value> {
         self.verdicts.get(&server).cloned()
+    }
+    fn passes_over(&self, join: &JoinId) -> PassOver {
+        match join {
+            JoinId::Map(_) | JoinId::LobbyMaps => self.pass_over.clone(),
+            _ => PassOver::default(),
+        }
     }
 }
 

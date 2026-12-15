@@ -227,6 +227,8 @@ describe("the page", () => {
       check: null,
       friends: [],
       lobbyServer: false,
+      excluded: false,
+      notPrime: false,
       join: null,
     };
     shell.push(

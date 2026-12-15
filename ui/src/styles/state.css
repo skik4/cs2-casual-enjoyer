@@ -23,7 +23,8 @@
   gap: 6px;
 }
 
-.state-cap {
+.state-cap,
+.state-place-cap {
   font-size: 11.5px;
   font-weight: var(--font-weight-bold);
   letter-spacing: 1.2px;
@@ -82,6 +83,32 @@
 .state-buttons {
   display: flex;
   gap: 8px;
+}
+
+/* The current or last server under the steps (04 §7.7, §8.6): the capital
+   line and the map with its score at the left; "Not Prime" and Exclude or
+   Return at the right, 16 apart */
+.state-place {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.state-place-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.state-place-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  color: var(--text);
 }
 
 /* Three equal steps, each a 2 high track over its name. Not reached: the

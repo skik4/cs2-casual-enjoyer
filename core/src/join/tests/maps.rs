@@ -417,6 +417,101 @@ fn with_prime_only_off_signs_of_prime_are_only_counted() {
     assert_eq!(prime, Some(json!({ "only": false, "players": 1 })));
 }
 
+// spec: 04 §7.7
+#[test]
+fn a_map_attempt_passes_over_an_excluded_server_a_candidate_moved_onto() {
+    let mut sim = sim_with(
+        user_on(None, "", ""),
+        official("de_dust2", "[ 1 : 1 ]", Some(CONNECT), FRIEND_SERVER, false),
+        official(
+            "de_dust2",
+            "[ 2 : 1 ]",
+            Some(CONNECT_B),
+            FRIEND_B_SERVER,
+            false,
+        ),
+    );
+    sim.maps.pass_over.excluded.insert(server(FRIEND_SERVER));
+    sim.start(dust2());
+    assert_eq!(sim.urls(), vec![url(PLAYER_B, CONNECT_B)]);
+    let chosen = JoinId::Server(server(FRIEND_SERVER));
+    let mut sim = sim_with(
+        user_on(None, "", ""),
+        official("de_dust2", "[ 1 : 1 ]", Some(CONNECT), FRIEND_SERVER, false),
+        None,
+    );
+    sim.maps.pass_over.excluded.insert(server(FRIEND_SERVER));
+    sim.start(chosen);
+    assert_eq!(
+        sim.urls(),
+        vec![url(PLAYER_A, CONNECT)],
+        "a server join is no map join"
+    );
+}
+
+// spec: 04 §8.6
+#[test]
+fn with_prime_only_a_map_attempt_passes_over_a_server_with_a_player_marked_not_prime() {
+    let candidates = || {
+        (
+            official("de_dust2", "[ 1 : 1 ]", Some(CONNECT), FRIEND_SERVER, true),
+            official(
+                "de_dust2",
+                "[ 2 : 1 ]",
+                Some(CONNECT_B),
+                FRIEND_B_SERVER,
+                true,
+            ),
+        )
+    };
+    let (a, b) = candidates();
+    let mut sim = sim_with(user_on(None, "", ""), a, b);
+    sim.maps.prime = Some(PrimeRules {
+        only: true,
+        checks: false,
+    });
+    sim.maps.pass_over.not_prime_players.insert(id(PLAYER_A));
+    sim.start(dust2());
+    assert_eq!(
+        sim.urls(),
+        vec![url(PLAYER_B, CONNECT_B)],
+        "a marked player's server goes, though the player shows a sign"
+    );
+    let (a, b) = candidates();
+    let mut sim = sim_with(user_on(None, "", ""), a, b);
+    sim.maps.prime = Some(PrimeRules {
+        only: true,
+        checks: false,
+    });
+    sim.maps
+        .pass_over
+        .not_prime_servers
+        .insert(server(FRIEND_SERVER));
+    sim.start(dust2());
+    assert_eq!(
+        sim.urls(),
+        vec![url(PLAYER_B, CONNECT_B)],
+        "a marked server goes"
+    );
+    let (a, b) = candidates();
+    let mut sim = sim_with(user_on(None, "", ""), a, b);
+    sim.maps.prime = Some(PrimeRules {
+        only: false,
+        checks: false,
+    });
+    sim.maps.pass_over.not_prime_players.insert(id(PLAYER_A));
+    sim.maps
+        .pass_over
+        .not_prime_servers
+        .insert(server(FRIEND_SERVER));
+    sim.start(dust2());
+    assert_eq!(
+        sim.urls(),
+        vec![url(PLAYER_A, CONNECT)],
+        "without Prime only the marks change nothing"
+    );
+}
+
 // spec: 03 §7, 04 §8
 #[test]
 fn a_server_join_is_joined_whatever_prime_only_says() {

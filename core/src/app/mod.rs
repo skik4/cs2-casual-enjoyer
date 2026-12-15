@@ -10,6 +10,7 @@ mod friends;
 mod joining;
 mod lobby;
 mod maps_view;
+mod places;
 mod snapshot;
 
 use std::collections::HashMap;
@@ -125,6 +126,20 @@ pub enum Input {
     ClearFof,
     /// The key that reads lists, saved or deleted (04 §9.3).
     SetListKey(Option<String>),
+    /// "Exclude server" (on) or "Return" (off), for the run (04 §7.7).
+    ExcludeServer {
+        /// The server.
+        server: GameServerId,
+        /// Excluded.
+        on: bool,
+    },
+    /// The check box "Not Prime" on the current or last server (04 §8.6).
+    NotPrime {
+        /// The server.
+        server: GameServerId,
+        /// Marked.
+        on: bool,
+    },
     /// The window was minimized or restored, as the window system tells it (02 AR-7).
     Minimized(bool),
     /// The window got or lost the focus (04 §6.2).
@@ -301,6 +316,8 @@ pub struct App {
     next_number: u64,
     load: Option<(u64, Credentials)>,
     updater: Updater,
+    /// The current and the last server (04 §7.7).
+    places: places::Places,
 }
 
 /// What the map finder's context is made of, owned, so the finder can be borrowed beside it.
@@ -362,6 +379,7 @@ impl App {
             notification: None,
             steam_id_fill: None,
             cs2_check: None,
+            places: places::Places::default(),
             next_number: 0,
             load: None,
             updater: Updater::new(false, now).0,
@@ -426,6 +444,8 @@ impl App {
             | Input::ClearPoolFriends
             | Input::ClearFof
             | Input::SetListKey(_)) => self.maps_input(now, maps, &mut out),
+            Input::ExcludeServer { server, on } => self.exclude_server(server, on, &mut out),
+            Input::NotPrime { server, on } => self.mark_not_prime(now, server, on, &mut out),
             Input::Minimized(minimized) => self.minimized(now, minimized, &mut out),
             Input::Focused(focused) => self.focused = focused,
             Input::Presence { request, answer } => self.presence(now, request, &answer, &mut out),
@@ -474,6 +494,7 @@ impl App {
             | Input::UpdateDownloadFailed
             | Input::UpdateInstallFailed) => self.update_input(update, &mut out),
         }
+        self.track_places(now);
         self.lobby_step(now, &mut out);
         self.update_polling(now, &mut out);
         self.update_waits(&mut out);
@@ -593,6 +614,7 @@ impl App {
         }
         self.launch_tick(now, &mut out);
         out.extend(self.updater.wake(now).into_iter().map(Effect::Update));
+        self.track_places(now);
         self.lobby_step(now, &mut out);
         self.update_polling(now, &mut out);
         self.update_waits(&mut out);

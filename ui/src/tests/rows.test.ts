@@ -207,6 +207,8 @@ function server(id: string, over: Partial<ServerRow> = {}): ServerRow {
     check: null,
     friends: [],
     lobbyServer: false,
+    excluded: false,
+    notPrime: false,
     join: null,
     ...over,
   };

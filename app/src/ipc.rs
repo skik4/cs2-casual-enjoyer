@@ -76,6 +76,10 @@ pub enum PageInput {
     ClearFof,
     /// Save or delete the key that reads lists (04 §9.3).
     SetListKey { key: Option<String> },
+    /// "Exclude server" or "Return" (04 §7.7).
+    ExcludeServer { server: String, on: bool },
+    /// The check box "Not Prime" (04 §8.6).
+    NotPrime { server: String, on: bool },
     /// The window's focus (04 §6.2).
     Focused { focused: bool },
     /// A click on the version: look for an update (07 U16).
@@ -172,6 +176,14 @@ pub fn to_input(page: PageInput) -> Option<Input> {
         PageInput::ClearPoolFriends => Input::ClearPoolFriends,
         PageInput::ClearFof => Input::ClearFof,
         PageInput::SetListKey { key } => Input::SetListKey(key),
+        PageInput::ExcludeServer { server, on } => Input::ExcludeServer {
+            server: GameServerId::parse(&server)?,
+            on,
+        },
+        PageInput::NotPrime { server, on } => Input::NotPrime {
+            server: GameServerId::parse(&server)?,
+            on,
+        },
         PageInput::Focused { focused } => Input::Focused(focused),
         PageInput::CheckForUpdate => Input::CheckForUpdate,
         PageInput::InstallUpdate => Input::InstallUpdate,
@@ -333,6 +345,20 @@ mod tests {
         ] {
             assert!(read(value.clone()).is_none(), "{value}");
         }
+    }
+
+    // spec: 07 C3, 04 §7.7, 04 §8.6
+    #[test]
+    fn the_page_names_exclude_server_and_not_prime() {
+        assert!(matches!(
+            read(json!({ "type": "excludeServer", "server": "90071992547409921", "on": true })),
+            Some(Input::ExcludeServer { on: true, .. })
+        ));
+        assert!(matches!(
+            read(json!({ "type": "notPrime", "server": "90071992547409921", "on": false })),
+            Some(Input::NotPrime { on: false, .. })
+        ));
+        assert!(read(json!({ "type": "excludeServer", "server": "x", "on": true })).is_none());
     }
 
     // spec: 07 L4, 02 AP-1

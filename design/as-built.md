@@ -103,3 +103,10 @@ Built on 2026-11-28 by the main session, checked on the stand's 16-tutorial agai
 - Matches: the card's width, "6 из 11" over its track, the title, the text, the keys line, the three buttons at the right, the target's outline.
 - As built: the card stands 10 px under its target, as 07 T3 places it, where the render had it lower; the made-up friend shows on steps 4 and 5 only, and the old step 9 cycle of his row went, since the steps are now the state block's.
 - Step 8 points at the check box; while the lobby has no members, and so no check box, the card centres.
+
+## Exclude server and Not Prime
+
+Built on 2026-12-15 by the main session, on the owner's decisions of that day (04 §7.7, §8.6). The design's renders predate it, so there is no screen to compare with.
+
+- The line under the state block's steps and the server rows' Return and "not Prime" are as `components.md` and `texts.md` now describe them.
+- The stand has two scenes for the line, `18-current-server` and `19-last-server`. They were not rendered on 2026-12-15: headless Edge 159 gave an empty page there, even for a bare data URL, so the line's look in a real window is unchecked.

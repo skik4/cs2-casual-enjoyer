@@ -73,6 +73,7 @@ export function snapshot(overrides: Partial<Snapshot> = {}): Snapshot {
       },
       mainIsKey: false,
       keySaved: false,
+      place: null,
     },
     lobby: {
       chips: [],

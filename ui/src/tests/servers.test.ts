@@ -42,6 +42,8 @@ function server(id: string, over: Partial<ServerRow> = {}): ServerRow {
     check: null,
     friends: [],
     lobbyServer: false,
+    excluded: false,
+    notPrime: false,
     join: null,
     ...over,
   };
@@ -313,6 +315,71 @@ describe("the Servers tab", () => {
     expect(row(el(".map-row[data-toggle-map=de_mirage]")).line).toBe(
       "9 серверов"
     );
+  });
+
+  // spec: 04 §7.7, 04 §8.6, 04 §10.5
+  it("gives an excluded server Return and the word excluded, and says not Prime in the Prime tag's place", () => {
+    const servers = [
+      server("90071992547409921", { excluded: true, primePlayers: 1 }),
+      server("90071992547409922", { notPrime: true, primePlayers: 1 }),
+      server("90071992547409923", { excluded: true, over: true }),
+      server("90071992547409924", { excluded: true, here: true }),
+    ];
+    shell.push(
+      withMaps({ maps: [map("de_dust2", "Dust II", { rows: servers })] })
+    );
+    open("de_dust2");
+    const rows = [...document.querySelectorAll(".map-servers .server-row")];
+    expect(rows.map((each) => row(each))).toEqual([
+      {
+        name: "Round 5 · 3 : 1",
+        line: "Prime·excluded",
+        off: false,
+        button: "Return",
+        disabled: false,
+      },
+      {
+        name: "Round 5 · 3 : 1",
+        line: "not Prime",
+        off: false,
+        button: "Join",
+        disabled: false,
+      },
+      {
+        name: "Final score 3 : 1",
+        line: "excluded",
+        off: false,
+        button: "Return",
+        disabled: false,
+      },
+      {
+        name: "Round 5 · 3 : 1",
+        line: "current server",
+        off: true,
+        button: "Join",
+        disabled: true,
+      },
+    ]);
+    expect(rows[0]?.querySelector("button")?.getAttribute("title")).toBe(
+      "Map joins and the lobby's search take this server again"
+    );
+    rows[0]?.querySelector<HTMLButtonElement>("button")?.click();
+    expect(shell.sent.at(-1)).toEqual({
+      type: "excludeServer",
+      server: "90071992547409921",
+      on: false,
+    });
+    shell.push(
+      withMaps(
+        { maps: [map("de_dust2", "Dust II", { rows: servers.slice(0, 2) })] },
+        "ru"
+      )
+    );
+    const ru = [...document.querySelectorAll(".map-servers .server-row")];
+    expect(ru.map((each) => [row(each).line, row(each).button])).toEqual([
+      ["Prime·исключён", "Вернуть"],
+      ["не Prime", "Подключиться"],
+    ]);
   });
 
   // spec: 04 §10.5, 04 §8.3, 04 §10.6

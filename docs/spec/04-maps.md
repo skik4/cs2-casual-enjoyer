@@ -560,6 +560,7 @@ Rules (`src/game/map-finder.js:677-679`):
 
 - A server is joinable unless its match is over or it is the user's own server.
 - Servers that are not joinable stay listed, with Join disabled and a reason. **Decision (owner, 2026-11-03):** show but block, don't hide.
+- **1.0:** for map joins and the lobby's `lobby-maps`, an excluded server (7.7) is not joinable either.
 
 Tests: `map-finder.test.js:213` "offer nothing to join", `map-finder-view.test.js:95` "a map's servers say what is going on there", `:111` "the user's own server and map are marked and cannot be joined".
 
@@ -579,6 +580,34 @@ Tests: `map-finder.test.js:213` "offer nothing to join", `map-finder-view.test.j
   - A server picked by hand is taken whatever "Prime only" says (8.4).
 
 Tests: `map-finder.test.js:88` "compareServers puts a free slot first, then the freshest match", `:167` "compareServers puts finished matches last", `:968` "candidates come best server first across the maps, running matches only".
+
+### 7.7 New in 1.0: the current and last server, and excluded servers
+
+Owner, 2026-12-15: a half-empty map the user left should not catch the next search, and a non-Prime server should not catch the next Prime search (8.6).
+
+- **The current server** is the user's own server (7.4) while CS2 shows the user in a casual match ([05](05-cs2-gsi-and-local-steam.md) §9).
+  - **Sources.** CS2 says whether the user is in a casual match, and gives the map and score, as the lobby's block takes them ([09](09-lobby.md) LB-3). Steam says which server it is.
+  - **While Steam lags.** Steam's copy of the user lags behind CS2. So while Steam shows another map than CS2, or no server, the server is not known yet, and the current and last server stay as they were until Steam catches up. A server loading its next map stays the same server; its new map shows once Steam has it.
+- **The last server** is the latest current server of the run once the user is on no server or on another one. It lasts the run.
+- **What each keeps:**
+  - its id;
+  - its map;
+  - its score while known; another map drops the old map's score;
+  - the pool players the finder showed on it without a sign of Prime, as 8.2 counts it, all of them while the user was there. The last server keeps them as they were when the user left.
+- **Back on the last server**, the user is on it again with what it kept: it is the current server, not both, and the players seen add up over every stay.
+- **Exclusion:**
+  - **Taking a server out.** "Exclude" ("Исключить") on the current or the last server puts its id in the excluded servers. They last the run only, and nothing saves them.
+  - **No move.** Excluding the current server never moves the user: they play on or leave as they choose.
+  - **What skips them:** map joins (11.1) and the lobby's `lobby-maps` ([09](09-lobby.md) LB-4). An excluded server is no candidate, and the map list does not count it as joinable. An attempt also passes over it when a candidate it already had moved onto it.
+  - **What does not:** a friend's join, the lobby's `lobby-server`, and a server row's own Join. The lobby server where members play keeps the user going to them.
+  - **Undo.** "Return" ("Вернуть") takes the server back out of the excluded servers. It is in place of "Exclude" on the current or last server, and in place of Join on the server's row (10.5).
+- **Where it shows:** a line in the state block, under the steps, while a current or last server exists:
+  - at the left, "Current server" ("Текущий сервер") or "Last server" ("Последний сервер"), then the map's name and the score;
+  - at the right, the check box "Not Prime" ("Не Prime", 8.6) and the long button "Exclude" or "Return", each with a tooltip saying what it does.
+  - The line is not read out as the live region's change: its score changes every round.
+  - The CS2 launch, which has no steps, has no such line either.
+  - The current server wins over the last one.
+- _Test_: `core/src/maps/finder/tests.rs` "an excluded server is no candidate for a map join, and Return brings it back"; `core/src/app/tests.rs` "the last server is the one the user left, and excluding it skips it in the search", "while Steam still shows the user on another map, the current server waits for Steam"; `core/src/app/places.rs` "the current server becomes the last when the user leaves or moves", "back on the last server the user is on it again with what it kept"; `core/src/join/tests/maps.rs` "a map attempt passes over an excluded server a candidate moved onto"; `ui/src/tests/state.test.ts` "shows the current or last server with Not Prime and Exclude server, or Return"; `ui/src/tests/servers.test.ts` "gives an excluded server Return and the word excluded, and says not Prime in the Prime tag's place".
 
 ## 8. Prime
 
@@ -645,7 +674,7 @@ What the user sees: a check box "Prime only" ("Только Prime"), drawn the w
 
 Rules:
 
-- With it on (`src/game/map-finder.js:461-466`, `:663-668`), these keep to servers where at least one known player counts as Prime:
+- With it on (`src/game/map-finder.js:461-466`, `:663-668`), these keep to servers where at least one known player counts as Prime and that are not marked not Prime (8.6, 1.0):
   - the map list and each map's servers;
   - the map joins;
   - the pinned-maps join.
@@ -772,6 +801,27 @@ Tests:
 - `:1466` "a closed list read in the last day is not read again and costs none of the budget";
 - `:1503`, `:1546`;
 - `map-finder-view.test.js:491` "each tag says what the check found, and a friend without Prime dims it to Prime?", `:518` "without a key the tags say the friends could not be checked", `:529` "the tags speak Russian too".
+
+### 8.6 New in 1.0: marked not Prime
+
+Owner, 2026-12-15.
+
+- **The check box.** "Not Prime" ("Не Prime") on the current or the last server (7.7).
+- **Turning it on:**
+  - **The server** is kept for good as not Prime: the store's `notPrimeServers` (13.1).
+  - **The pool players** the current or last server keeps without a sign of Prime (7.7), and those the finder shows on it now, are marked not Prime for good: the store's `notPrime`, each with every marked server it came from.
+  - **Players with a sign of Prime**, now or remembered (8.2), are left as they are, a sign seen after the user left included. The owner wanted them kept: they may be Prime players who joined a friend's non-Prime match.
+  - **The pool keeps them all.** A mark changes no source.
+- **Turning it off** takes the server out of `notPrimeServers`, and out of each player's mark. A player keeps the mark while another marked server is in it.
+- **With "Prime only" on** (8.4), a server counts as not Prime when it is marked, or when a player marked not Prime plays on it, even beside a player with a sign of Prime. Such a server is left out as a server without a Prime player is:
+  - from the list;
+  - from map joins, which also pass over it during an attempt;
+  - from the lobby's `lobby-maps`.
+- **With "Prime only" off**, the row of a server that counts as not Prime says "not Prime" ("не Prime") in its second line, where the Prime tag goes, and nothing else changes.
+- **Why the server:** the owner's experience is that a server that played a Prime match never loads a non-Prime map after it, so Prime belongs to the server. Unverified beyond that.
+- **Why the players:** a player in a non-Prime match is either not Prime, or Prime and in it through a friend. Either way they lead Prime searches astray. Without a sign they already count for nothing under "Prime only". So the mark matters where they go next: wherever such a player plays, the server counts as not Prime.
+- **How this fits the 2026-11-04 decision.** That decision, that a friend check is a mark and never excludes (8.4), concerns the friend check of 8.5. This is the user's own mark (owner, 2026-12-15).
+- _Test_: `core/src/maps/finder/tests.rs` "a server marked not Prime, or one with a marked player, is left out with Prime only, and turning the mark off undoes both", "a player marked from two servers keeps the mark while one of them stays marked"; `core/src/maps/targets.rs` "map joins and lobby maps pass over excluded and marked servers and the lobby server does not"; `core/src/map_store.rs` tests "the not-Prime marks are read and written back"; `core/src/join/tests/maps.rs` "with Prime only a map attempt passes over a server with a player marked not Prime".
 
 ## 9. Friends lists and the API key
 
@@ -1029,6 +1079,11 @@ The button: disabled on the user's server and when the match is over; "Wait for 
 - Join off with the reason as the second line's last word, after the Prime tag and a middle dot:
   - a finished match: "match over" ("матч завершён"), in the line's grey. It comes first, as 0.9.7's label did: the server is about to load another map;
   - the user's own server, or the server's join showing that it landed: "current server" ("текущий сервер"), in Steam's online blue.
+  - **1.0, 2026-12-15:** an excluded server (7.7) says "excluded" ("исключён") in the line's grey. Its button is Return ("Вернуть"), in place of Join; it is not off.
+    - A finished match and the lobby's search change none of that: Return joins nothing, and once the server is neither the current nor the last, its row has the only Return.
+    - The user's own server, or one its join landed on, keeps "current server" and Join off; the state block's line has its Return.
+    - A server the list no longer shows has no Return until it shows again.
+  - **1.0, 2026-12-15:** with "Prime only" off, a server that counts as not Prime (8.6) says "not Prime" ("не Prime") where the Prime tag goes.
 - The words "free slot" and "no free slot" go, and so does the server's free slot in the snapshot. The row's title is in the secondary grey while its Join is off.
 - _Test_: `ui/src/tests/rows.test.ts` "have Join, Cancel while running, and Join off on the user's map and server and a finished match", "say it in Russian, the pinned row too".
 - The rows sit under their map, 30 in, level with the map's name. The title is 14.5 medium: "Round R · X : Y" ("Раунд R · X : Y"), "No score yet" ("Счёта пока нет") or "Final score X : Y" ("Итог X : Y").
@@ -1267,6 +1322,10 @@ The file is `%APPDATA%\cs2-casual-enjoyer\map-finder.json` (`src/main/main.js:17
 }
 ```
 
+- **1.0, 2026-12-15 (8.6):** two more keys, kept for good, and read and written back like the rest:
+  - `"notPrimeServers": { "<server SteamID64>": <ms marked> }`;
+  - `"notPrime": { "<SteamID64>": { "at": <ms first marked>, "servers": ["<server SteamID64>", ...] } }`.
+  - They have no cap, since the owner keeps them for good. A thousand servers marked, with ten players each, still fit under `STORE_MAX_BYTES` beside every list at its limit. _Test_: `adapters/src/map_store_file.rs` "a store with every list at its limit still fits".
 - `poolFriends.ids` are ordered oldest first.
 - `friendLists` are ordered oldest read first. A closed list is `ids: []`.
 - The pool entry's `map` and `fof.friendsCount` are written but nothing reads them (14).

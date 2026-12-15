@@ -520,6 +520,147 @@ fn prime_only_keeps_the_list_and_map_joins_to_servers_with_a_sign_but_not_a_serv
     );
 }
 
+// spec: 04 §7.5, 04 §7.7
+#[test]
+fn an_excluded_server_is_no_candidate_for_a_map_join_and_return_brings_it_back() {
+    let mut test = Test::new();
+    test.friends = vec![id(10), id(11)];
+    test.accounts.insert(
+        id(10),
+        official("de_dust2", "[ 1 : 1 ]", true, SERVER_A, false),
+    );
+    test.accounts.insert(
+        id(11),
+        official("de_dust2", "[ 2 : 1 ]", true, SERVER_B, false),
+    );
+    test.round();
+    let maps = vec!["de_dust2".to_owned()];
+    assert_eq!(
+        test.finder.exclude(server(SERVER_A), true),
+        vec![MapCommand::Changed]
+    );
+    assert!(test.finder.is_excluded(server(SERVER_A)));
+    assert_eq!(
+        test.finder.candidates_for_maps(&maps, &test.location),
+        vec![id(11)]
+    );
+    assert_eq!(
+        test.finder.shown_servers(&test.location).len(),
+        2,
+        "the list keeps it, with Return in place of Join"
+    );
+    assert_eq!(
+        test.finder
+            .candidates_for_server("de_dust2", server(SERVER_A), &test.location),
+        vec![id(10)],
+        "a server join is not a map join"
+    );
+    let names = MapNames::default();
+    assert_eq!(test.finder.maps(&test.location, &names)[0].free_servers, 1);
+    test.finder.exclude(server(SERVER_A), false);
+    assert_eq!(
+        test.finder.candidates_for_maps(&maps, &test.location).len(),
+        2
+    );
+}
+
+// spec: 04 §8.6
+#[test]
+fn a_server_marked_not_prime_or_one_with_a_marked_player_is_left_out_with_prime_only_and_turning_the_mark_off_undoes_both()
+ {
+    let mut test = Test::new();
+    test.friends = vec![id(10), id(11), id(12)];
+    for n in 10..13 {
+        test.finder.store.pool.insert(
+            id(n),
+            PoolEntry {
+                last_seen: test.now,
+                map: String::new(),
+            },
+        );
+    }
+    // Server A: a player with a sign and one without.
+    test.accounts.insert(
+        id(10),
+        official("de_dust2", "[ 1 : 1 ]", true, SERVER_A, true),
+    );
+    test.accounts.insert(
+        id(11),
+        official("de_dust2", "[ 1 : 1 ]", true, SERVER_A, false),
+    );
+    // Server B: a player with a sign.
+    test.accounts.insert(
+        id(12),
+        official("de_dust2", "[ 3 : 1 ]", true, SERVER_B, true),
+    );
+    test.round();
+    test.finder.set_prime_only(true);
+    let maps = vec!["de_dust2".to_owned()];
+    assert_eq!(test.finder.shown_servers(&test.location).len(), 2);
+    let players = test
+        .finder
+        .players_without_prime(server(SERVER_A), &test.location);
+    assert_eq!(
+        players,
+        vec![id(11)],
+        "the player with a sign is left alone"
+    );
+    test.finder
+        .mark_not_prime(server(SERVER_A), &players, true, test.now);
+    assert!(test.finder.marked_not_prime(server(SERVER_A)));
+    assert!(!test.finder.store.not_prime.contains_key(&id(10)));
+    assert_eq!(
+        test.finder.candidates_for_maps(&maps, &test.location),
+        vec![id(12)],
+        "a marked server goes, though a player with a sign is on it"
+    );
+    // The marked player moves to server B, beside a player with a sign.
+    test.accounts.insert(
+        id(11),
+        official("de_dust2", "[ 3 : 1 ]", true, SERVER_B, false),
+    );
+    test.now = at(30_000);
+    test.round();
+    assert!(
+        test.finder
+            .candidates_for_maps(&maps, &test.location)
+            .is_empty(),
+        "a server with a marked player counts as not Prime"
+    );
+    test.finder.set_prime_only(false);
+    assert_eq!(
+        test.finder.candidates_for_maps(&maps, &test.location).len(),
+        3,
+        "without Prime only a mark changes nothing"
+    );
+    test.finder.set_prime_only(true);
+    test.finder
+        .mark_not_prime(server(SERVER_A), &[], false, test.now);
+    assert!(test.finder.store.not_prime.is_empty());
+    assert!(test.finder.store.not_prime_servers.is_empty());
+    assert_eq!(
+        test.finder.candidates_for_maps(&maps, &test.location).len(),
+        3,
+        "turning the mark off undoes both"
+    );
+}
+
+// spec: 04 §8.6
+#[test]
+fn a_player_marked_from_two_servers_keeps_the_mark_while_one_of_them_stays_marked() {
+    let mut test = Test::new();
+    test.finder
+        .mark_not_prime(server(SERVER_A), &[id(11)], true, test.now);
+    test.finder
+        .mark_not_prime(server(SERVER_B), &[id(11)], true, test.now);
+    test.finder
+        .mark_not_prime(server(SERVER_B), &[], false, test.now);
+    assert!(test.finder.store.not_prime.contains_key(&id(11)));
+    test.finder
+        .mark_not_prime(server(SERVER_A), &[], false, test.now);
+    assert!(test.finder.store.not_prime.is_empty());
+}
+
 /// A Prime player on server A, with a friends list.
 fn prime_on_a(test: &mut Test, list: Result<Vec<SteamId64>, SteamError>) {
     test.friends = vec![id(10)];

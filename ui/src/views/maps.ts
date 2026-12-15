@@ -18,6 +18,7 @@ import {
   buttonLook,
   currentMap,
   currentServer,
+  excluded,
   matchOver,
   rowLook,
   secondLine,
@@ -81,8 +82,11 @@ export function mapLook(map: MapRow, searching = false): RowLook {
 /**
  * A server row's look (04 §10.5): Join off on a finished match, "матч завершён", and on
  * the user's own server, "текущий сервер". A finished match says so first, as 0.9.7's
- * label did: the server is about to load another map. Off too while the lobby's search
- * runs (09 LB-9).
+ * label did: the server is about to load another map. An excluded server has Return in
+ * place of Join, "исключён" (04 §7.7), a finished match and the lobby's search
+ * notwithstanding, since Return joins nothing and may be the only one left once the server
+ * is neither the current nor the last. The user's own server keeps "текущий сервер": the
+ * state block's line has its Return. Off too while the lobby's search runs (09 LB-9).
  */
 export function serverLook(server: ServerRow, searching = false): RowLook {
   const blocked = server.over
@@ -90,7 +94,11 @@ export function serverLook(server: ServerRow, searching = false): RowLook {
     : server.here
       ? currentServer()
       : null;
-  return rowLook(server.join, blocked, currentServer(), searching);
+  const look = rowLook(server.join, blocked, currentServer(), searching);
+  const ownServer = server.here || server.join === "joined";
+  if (server.excluded && look.button !== "cancel" && !ownServer)
+    return { button: "return", reason: excluded() };
+  return look;
 }
 
 /** The friends on a server, by name as the Friends tab orders them (02 FL-2). */
@@ -115,6 +123,7 @@ function joinButton(look: RowLook, data: Record<string, string>): HTMLElement {
     disabled: drawn.disabled,
     title: drawn.title || undefined,
     "data-running": look.button === "cancel" ? "1" : "0",
+    "data-return": look.button === "return" ? "1" : "0",
   };
   for (const [name, value] of Object.entries(data))
     props[`data-${name}`] = value;
@@ -138,6 +147,9 @@ function dotted(groups: Node[][]): Node[] {
 
 /** The gold Prime tag of a server row (04 §8.3): "Prime?" on the friend check's doubt. */
 function primeTag(server: ServerRow): HTMLElement | null {
+  // A server that counts as not Prime says so in the tag's place (04 §8.6).
+  if (server.notPrime)
+    return h("span", { class: "game-where" }, t("rows.notPrime"));
   if (server.primePlayers <= 0) return null;
   const doubt = server.check?.verdict === "friend";
   const found = server.check
@@ -372,6 +384,12 @@ export class MapsTab {
       const data = button.dataset;
       if (data.running === "1" && data.id) {
         this.shell.send({ type: "cancel", id: data.id });
+      } else if (data.return === "1" && data.server) {
+        this.shell.send({
+          type: "excludeServer",
+          server: data.server,
+          on: false,
+        });
       } else if (data.kind === "map" && data.map) {
         this.shell.send({
           type: "join",

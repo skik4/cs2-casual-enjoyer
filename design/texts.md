@@ -87,7 +87,29 @@ The title of a join is the friend's name or the map's name. `{map}, {score}` sta
 | `rows.currentMap`    | current map    | текущая карта  | Servers tab; replaces `join.onThisMap`      |
 | `join.matchOver`     | match over     | матч завершён  | kept                                        |
 
+Added 2026-12-15 (04 §7.7, §8.6):
+
+| Key             | English   | Russian  | Notes                                     |
+| --------------- | --------- | -------- | ----------------------------------------- |
+| `common.return` | Return    | Вернуть  | an excluded server's button, row and line |
+| `rows.excluded` | excluded  | исключён | an excluded server's row                  |
+| `rows.notPrime` | not Prime | не Prime | in the Prime tag's place, Prime only off  |
+
 Gone: `join.freeSlot`, `join.noSlot`, `join.waitButton`, `join.connecting`, `join.waitingForSlot`, `join.missing`, `join.joined`, `join.onPinnedMap` and the whole `joinBar` group. The state block says the status, and the rows no longer do.
+
+## State block: the current or last server
+
+Added 2026-12-15 (04 §7.7, §8.6). The line under the steps.
+
+| Key                   | English                                                                                                   | Russian                                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `place.current`       | Current server                                                                                            | Текущий сервер                                                                                       |
+| `place.last`          | Last server                                                                                               | Последний сервер                                                                                     |
+| `place.notPrime`      | Not Prime                                                                                                 | Не Prime                                                                                             |
+| `place.notPrimeTitle` | The server is remembered as not Prime, and the pool players seen on it without a sign of Prime are marked | Сервер запоминается как не Prime, а игроки пула без знака Prime, замеченные на нём, получают пометку |
+| `place.exclude`       | Exclude                                                                                                   | Исключить                                                                                            |
+| `place.excludeTitle`  | Map joins and the lobby's search skip this server until the app restarts                                  | Подключение по карте и поиск лобби пропускают этот сервер до перезапуска приложения                  |
+| `place.returnTitle`   | Map joins and the lobby's search take this server again                                                   | Подключение по карте и поиск лобби снова берут этот сервер                                           |
 
 ## Tabs and lists
 

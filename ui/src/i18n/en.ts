@@ -10,6 +10,7 @@ export const en = {
     close: "Close",
     cancel: "Cancel",
     join: "Join",
+    return: "Return",
     previous: "Back",
     next: "Next",
     finish: "Done",
@@ -188,6 +189,21 @@ export const en = {
     currentMap: "current map",
     lobbyServer: "lobby server",
     notInCasual: "not in casual",
+    excluded: "excluded",
+    notPrime: "not Prime",
+  },
+
+  // The current or last server under the state block's steps (04 §7.7, §8.6).
+  place: {
+    current: "Current server",
+    last: "Last server",
+    notPrime: "Not Prime",
+    notPrimeTitle:
+      "The server is remembered as not Prime, and the pool players seen on it without a sign of Prime are marked",
+    exclude: "Exclude",
+    excludeTitle:
+      "Map joins and the lobby's search skip this server until the app restarts",
+    returnTitle: "Map joins and the lobby's search take this server again",
   },
 
   // The state block's lobby texts (design/texts.md, "State block: the lobby"; 09 LB-3).
