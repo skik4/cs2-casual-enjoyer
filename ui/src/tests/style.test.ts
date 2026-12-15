@@ -812,6 +812,12 @@ describe("the Servers tab", () => {
     // "Change maps", 13 medium, 14 after the capital line.
     expect(rule(".state-cap-line").get("gap")).toBe("14px");
     expect(rule(".link-btn.state-maps-link").get("font-size")).toBe("13px");
+    // Off before the key or any map: the links' grey of a link that cannot be followed,
+    // no underline under the mouse, and no colour of the link's own to cover it.
+    expect(rule(".link-btn.state-maps-link").has("color")).toBe(false);
+    const off = rule(".link-btn:disabled:hover");
+    expect(off.get("color")).toBe("var(--text-3)");
+    expect(off.get("text-decoration")).toBe("none");
     for (const name of ["user-plus", "user-check", "users"]) {
       const svg = read(`ui/public/assets/icons-svg/${name}.svg`);
       for (const attribute of [

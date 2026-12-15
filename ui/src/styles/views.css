@@ -403,8 +403,10 @@
   text-align: left;
 }
 
-/* A link that cannot be followed, in the placeholders' grey */
-.link-btn:disabled {
+/* A link that cannot be followed, in the placeholders' grey, with no
+   underline under the mouse either */
+.link-btn:disabled,
+.link-btn:disabled:hover {
   color: var(--text-3);
   text-decoration: none;
   cursor: default;

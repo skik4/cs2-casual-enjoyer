@@ -259,6 +259,9 @@ export const en = {
     start: "Start search",
     stop: "Stop",
     editMaps: "Change maps",
+    mapsNeedFriends:
+      "The lobby's maps are chosen once the friends list has loaded.",
+    mapsUnknown: "Casual's maps are not known yet.",
     maps: "Lobby maps",
     mapsHint:
       "Only servers of the checked maps are searched. With no map checked, the search does not start.",

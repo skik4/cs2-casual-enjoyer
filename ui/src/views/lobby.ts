@@ -256,8 +256,9 @@ export class LobbyMaps {
   }
 
   /**
-   * Closes the window; the keyboard goes back to the link, or, when the link went with the
-   * lobby's state (a join, the CS2 launch, the setup), it leaves the hidden window.
+   * Closes the window; the keyboard goes back to the link, or, when the link went or turned
+   * off with the lobby's state (a join, the CS2 launch, the setup), it leaves the hidden
+   * window.
    */
   close(): void {
     if (!this.isOpen()) return;
@@ -266,7 +267,11 @@ export class LobbyMaps {
     show(this.window, false);
     const back = this.opener;
     this.opener = null;
-    if (back?.isConnected && !back.closest(".hidden")) back.focus();
+    const usable =
+      back?.isConnected &&
+      !back.closest(".hidden") &&
+      !(back instanceof HTMLButtonElement && back.disabled);
+    if (usable) back.focus();
     else if (inside) (document.activeElement as HTMLElement | null)?.blur();
   }
 

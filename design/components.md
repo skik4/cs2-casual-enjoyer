@@ -58,7 +58,7 @@ What the app does now. It shows on Друзья and Серверы. On Наст�
 - Left column, top to bottom, 5 apart:
   - the capital line, 11.5 bold, letter-spaced 1.2, upper-case, `text-2` ("Лобби · Dust II", "Подключение", "CS2");
     - in the lobby's states it is followed, 14 after, by the link "Изменить карты" (13 medium `blue`), which opens the lobby maps window;
-    - with no key yet there is no link;
+    - with no key yet the link is shown off, in `text-3`, its reason in its tooltip: "Карты лобби выбираются после загрузки списка друзей." (owner, 2026-12-15: show but block, so that the tutorial's step 6 points at it on a first start); so it is while no map is known yet, "Карты casual пока не известны.";
   - the title, 19 medium;
   - one sentence, 13.5 `text-2`, line height 1.5, on one line where it fits.
 - Right column (`.side`): one or two long buttons, aligned right. The check box "Ждать на другом сервере" is in Настройки only, as since 2026-11-29 (02 AP-8); the mock-ups of 12-15 drew it here by mistake.

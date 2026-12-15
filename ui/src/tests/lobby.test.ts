@@ -508,6 +508,22 @@ describe("the lobby's maps", () => {
 
   // spec: 09 LB-16
   it("closes with its link when a join, the CS2 launch or the setup takes the block", () => {
+    // The setup turns the link off: the window closes, the keyboard leaves it.
+    shell.push(withLobby({ chips: CHIPS }));
+    link().click();
+    expect(visible(document.getElementById("lobby-maps"))).toBe(true);
+    const base = snapshot();
+    shell.push(
+      withLobby(
+        { chips: CHIPS },
+        { account: { ...base.account, panel: "setup" } }
+      )
+    );
+    expect(visible(document.getElementById("lobby-maps"))).toBe(false);
+    expect(
+      document.getElementById("lobby-maps")?.contains(document.activeElement)
+    ).toBe(false);
+    // The launch takes the block: the window closes and the launch has the keyboard.
     shell.push(withLobby({ chips: CHIPS }));
     link().click();
     expect(visible(document.getElementById("lobby-maps"))).toBe(true);
@@ -537,12 +553,18 @@ describe("the lobby's maps", () => {
   });
 
   // spec: 09 LB-16
-  it("has Change maps only in the lobby's states, and no chips row", () => {
-    // Before any map is known there is nothing to choose from (09 LB-16).
+  it("has Change maps in the lobby's states, off with its reason before the key or any map, and no chips row", () => {
+    /** The link as the user meets it: shown, followed, and why not. */
+    const state = () => [visible(link()), !link().disabled, link().title];
+    // Before any map is known there is nothing to choose from: shown off (09 LB-16).
     shell.push(withLobby({ chips: [] }));
-    expect(visible(link()), "with no map to choose from").toBe(false);
+    expect(state(), "with no map to choose from").toEqual([
+      true,
+      false,
+      "Casual's maps are not known yet.",
+    ]);
     shell.push(withLobby({ chips: CHIPS }));
-    expect(visible(link())).toBe(true);
+    expect(state()).toEqual([true, true, ""]);
     expect(document.querySelector(".lobby-chips, .chip")).toBeNull();
     shell.push(withLobby({ chips: CHIPS, running: true }));
     expect(visible(link()), "while the search runs").toBe(true);
@@ -579,11 +601,27 @@ describe("the lobby's maps", () => {
         { account: { ...base.account, panel: "setup" } }
       )
     );
-    expect(visible(link()), "before the key").toBe(false);
+    expect(state(), "before the key").toEqual([
+      true,
+      false,
+      "The lobby's maps are chosen once the friends list has loaded.",
+    ]);
   });
 
   // spec: 09 LB-16, 07 I2
   it("speaks Russian in the window", () => {
+    shell.push(withLobby({ chips: [] }, { language: "ru" }));
+    expect(link().title).toBe("Карты casual пока не известны.");
+    const base = snapshot();
+    shell.push(
+      withLobby(
+        { chips: CHIPS },
+        { language: "ru", account: { ...base.account, panel: "setup" } }
+      )
+    );
+    expect(link().title).toBe(
+      "Карты лобби выбираются после загрузки списка друзей."
+    );
     shell.push(withLobby({ chips: CHIPS }, { language: "ru" }));
     expect(link().textContent).toBe("Изменить карты");
     link().click();

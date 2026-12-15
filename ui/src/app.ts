@@ -95,8 +95,8 @@ export class App {
     this.state.onEditMaps = (link) => {
       this.lobbyMaps.open(link);
     };
-    this.state.onMapsLink = (shown) => {
-      if (!shown) this.lobbyMaps.close();
+    this.state.onMapsLink = (usable) => {
+      if (!usable) this.lobbyMaps.close();
     };
     this.settings = new Settings(shell);
     this.gsi = new GsiStatus(shell);

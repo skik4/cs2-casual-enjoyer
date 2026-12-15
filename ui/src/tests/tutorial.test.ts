@@ -219,6 +219,29 @@ describe("the tutorial", () => {
     expect(app.currentView()).toBe("account");
   });
 
+  // spec: 07 §5, 09 LB-16
+  it("points step 6 at Change maps shown off on a first start, before the key", () => {
+    const base = snapshot();
+    shell.push(
+      snapshot({
+        lobby: LOBBY,
+        account: { ...base.account, panel: "setup" },
+        tutorialDone: false,
+      })
+    );
+    expect(counter()).toBe("1 of 11");
+    for (let step = 1; step < 6; step += 1) key("ArrowRight");
+    expect(counter()).toBe("6 of 11");
+    const target = document.querySelector<HTMLButtonElement>(
+      ".tutorial-highlight"
+    );
+    expect(target ? targetName(target) : null).toBe("editMaps");
+    expect(target?.disabled).toBe(true);
+    expect(target?.title).toBe(
+      "The lobby's maps are chosen once the friends list has loaded."
+    );
+  });
+
   // spec: 07 T5, 07 T6, 02 JC-3
   it("puts the made-up friend first on steps 4 and 5, where Join and the square go on and reach nobody", () => {
     shell.push(snapshot({ lobby: LOBBY }));

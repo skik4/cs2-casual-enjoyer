@@ -357,10 +357,8 @@ describe("the state block", () => {
       true,
     ]);
     expect(
-      block()
-        .querySelector("[data-action=editMaps]")
-        ?.classList.contains("hidden"),
-      "no Change maps before the key"
+      block().querySelector("[data-action=editMaps]")?.hasAttribute("disabled"),
+      "Change maps off before the key"
     ).toBe(true);
     document.querySelector<HTMLElement>("#language-btn")?.click();
     expect(drawn()).toMatchObject({
@@ -368,6 +366,10 @@ describe("the state block", () => {
       title: "Нужен ключ Steam API",
       sentence: "Лобби и подключение доступны после загрузки списка друзей.",
     });
+    // The link's reason follows the language (07 I2).
+    expect(
+      block().querySelector<HTMLButtonElement>("[data-action=editMaps]")?.title
+    ).toBe("Карты лобби выбираются после загрузки списка друзей.");
     document.querySelector<HTMLElement>("#language-btn")?.click();
     // A join or the CS2 launch takes the block first, its steps with it.
     shell.push({ ...setup, joins: [friendJoin("waiting")], friends: [KOLYA] });
