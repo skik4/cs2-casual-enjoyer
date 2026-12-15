@@ -527,7 +527,7 @@ describe("the notice", () => {
       "Steam's pages stopped showing the token in December 2026. The field still takes one"
     );
     expect(token.text).toContain(
-      "The key and the token are kept on this computer only. Every request goes to the official Steam Web API only."
+      "The key and the token are kept on this computer only, encrypted by Windows for this Windows user. Every request goes to the official Steam Web API only."
     );
     expect(help("steamId")).toMatchObject({
       line: "SteamID64: where to find it",

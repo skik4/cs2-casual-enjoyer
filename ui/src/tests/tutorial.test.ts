@@ -400,6 +400,42 @@ describe("the tutorial", () => {
     expect(document.activeElement).toBe(controls()[2]);
   });
 
+  // spec: 07 §5
+  it("walks a first key step by step and says where friends come from without a public list", () => {
+    shell.push(snapshot());
+    app.tutorial.start();
+    key("ArrowRight");
+    expect(counter()).toBe("2 of 11");
+    const content = () => document.querySelector(".tutorial-content");
+    const lines = () =>
+      (content()?.innerHTML ?? "")
+        .split("<br>")
+        .map((line) => line.replace(/<[^>]+>/g, ""));
+    expect(lines()).toEqual([
+      "The key is made once and does not expire.",
+      '1. "Open in Steam" opens the API key page in the Steam client.',
+      "2. Any name will do as the domain, such as localhost; the key is registered once the terms are accepted.",
+      "3. Steam may ask for a confirmation in the Steam Mobile app (Steam Guard).",
+      "4. Ctrl+A and Ctrl+C on the page with the key, then Ctrl+V in the field: the key is taken from the page.",
+      "The key is kept on this computer only, encrypted by Windows for this Windows user, and goes only to the official Steam Web API.",
+    ]);
+    expect(
+      [...(content()?.querySelectorAll("strong") ?? [])].map(
+        (bold) => bold.textContent
+      )
+    ).toEqual(["localhost", "Ctrl+A", "Ctrl+C", "Ctrl+V"]);
+    key("ArrowRight");
+    expect(lines()).toEqual([
+      '"Load friends" reads the friends list from Steam, with what each friend plays.',
+      "With a key, the friends list must be public at least while it loads; it can be made private again afterwards, until the next load.",
+      'Without a public list, friends are added under "Custom friends" below, by SteamID64 or profile link.',
+    ]);
+    document.querySelector<HTMLElement>("#language-btn")?.click();
+    expect(content()?.textContent).toContain(
+      "Без открытого списка друзья добавляются в разделе «Свои друзья» ниже, по SteamID64 или ссылке на профиль."
+    );
+  });
+
   // spec: 07 T9, 07 §5
   it("shows the current step again in the new language", () => {
     shell.push(snapshot());
@@ -407,7 +443,7 @@ describe("the tutorial", () => {
     document.querySelector<HTMLElement>("#language-btn")?.click();
     expect(counter()).toBe("1 из 11");
     expect(document.querySelector(".tutorial-content")?.textContent).toBe(
-      "Короткий обзор окна."
+      "Короткий обзор окна: откуда берутся друзья, как подключиться к другу и как лобби собирает участников на одном сервере."
     );
     // The keys' words and the arrows' names in Russian; step 11 names the rail's foot.
     expect(

@@ -99,7 +99,7 @@ export const en = {
       getApiKeyLinkText: "Open the API key page in Steam",
       getApiKeyLinkTitle: "Opens the API key page in the Steam client.",
       option1Body1:
-        "A key is registered there once, with **localhost** as its domain, after the terms are accepted. **Ctrl+A** and **Ctrl+C** on the page, then **Ctrl+V** in the field: the key is taken from the page.",
+        "A key is registered there once, after the terms are accepted; any name will do as its domain, such as **localhost**. **Ctrl+A** and **Ctrl+C** on the page, then **Ctrl+V** in the field: the key is taken from the page.",
       // 02 smell 28: the SteamID64 link opens the SteamID help, not the profile (SI-5)
       option1Body2:
         "A key does not name the account, so the **SteamID64** is taken from Steam on this computer. Another one is entered by hand: the «SteamID64» link next to its field explains where to find it.",
@@ -110,7 +110,8 @@ export const en = {
       option2Title: "Token",
       option2Body:
         "Steam's pages stopped showing the token in December 2026. The field still takes one: the SteamID is then read from it, and it lasts about 24 hours.",
-      note1: "The key and the token are kept on this computer only.",
+      note1:
+        "The key and the token are kept on this computer only, encrypted by Windows for this Windows user.",
       note2: "Every request goes to the official Steam Web API only.",
     },
   },
@@ -161,7 +162,8 @@ export const en = {
     // The setup's three steps
     step1: "The API key page in Steam",
     openInSteam: "Open in Steam",
-    step1Hint: "Once: a key is registered there with the domain localhost.",
+    step1Hint:
+      "Once: a key is registered there, with any name as its domain, such as localhost.",
     step2: "Everything on the page goes into this field",
     step2Hint: "Ctrl+A and Ctrl+C on the page, then Ctrl+V here.",
     step3: "SteamID",
@@ -570,24 +572,26 @@ export const en = {
     keyNext: "next",
     keySkip: "skip",
     step1Title: "Casual Enjoyer",
-    step1Content: "A short tour of the window.",
+    step1Content:
+      "A short tour of the window: where the friends come from, how to join a friend, and how a lobby gets its members onto one server.",
     step2Title: "Steam API key",
     step2Content:
-      "The API key page opens in Steam; everything on it goes into the field.",
+      'The key is made once and does not expire.\n1. "Open in Steam" opens the API key page in the Steam client.\n2. Any name will do as the domain, such as **localhost**; the key is registered once the terms are accepted.\n3. Steam may ask for a confirmation in the Steam Mobile app (Steam Guard).\n4. **Ctrl+A** and **Ctrl+C** on the page with the key, then **Ctrl+V** in the field: the key is taken from the page.\nThe key is kept on this computer only, encrypted by Windows for this Windows user, and goes only to the official Steam Web API.',
     step3Title: "Friends",
     step3Content:
-      '"Load friends" reads the friends list from Steam, with what each friend plays.',
+      '"Load friends" reads the friends list from Steam, with what each friend plays.\nWith a key, the friends list must be public at least while it loads; it can be made private again afterwards, until the next load.\nWithout a public list, friends are added under "Custom friends" below, by SteamID64 or profile link.',
     step4Title: "Join",
     step4Content:
-      'Friends in casual are listed here. "Join" goes to a friend\'s server and waits for a free slot by itself.',
+      "Friends in casual are listed here. \"Join\" goes to a friend's server and waits for a free slot by itself.\nA row that cannot be joined, such as the user's own server, stays in the list with Join off, its tooltip saying why.",
     step5Title: "The lobby",
-    step5Content: "The square button adds a friend to the lobby.",
+    step5Content:
+      "The square button adds a friend to the lobby, and a second click takes them out.\nThe lobby is the friends to end up on one server with.",
     step6Title: "Lobby maps",
     step6Content:
       "Only the checked maps are searched for a server. Lobby members end up on one server of one of these maps. The maps are chosen through “Change maps”.",
     step7Title: "Start search",
     step7Content:
-      "The lobby server is the server on a lobby map with the most lobby members.",
+      'The lobby server is the server on a lobby map with the most lobby members.\n"Start search" goes there; "Stop" ends the search.',
     step8Title: "Wait on another server",
     step8Content:
       "While the lobby server is full, play goes on on another server of the lobby maps, and the move happens once a slot opens. Without the check, the wait is in the menu.",
