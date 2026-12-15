@@ -28,8 +28,8 @@ export const ru: Messages = {
     updateFriendsButtonTitle: "Загрузить список друзей из Steam",
     updateFriendsButtonUpdating: "Загрузка…",
     friendFilterPlaceholder: "Фильтр по нику",
-    footerSteamProfileTitle: "Открыть профиль skik4 в Steam",
-    footerGithubProfileTitle: "Открыть GitHub профиль skik4",
+    footerSteamProfileTitle: "Открыть профиль автора в Steam",
+    footerGithubProfileTitle: "Открыть профиль автора на GitHub",
     hiddenH1Title: "Casual Enjoyer",
   },
 

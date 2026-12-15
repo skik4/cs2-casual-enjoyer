@@ -215,8 +215,8 @@ describe("the page", () => {
       "Settings",
       "Show Tutorial",
       "Switch Language",
-      "Open skik4's Steam profile",
-      "Open skik4's GitHub profile",
+      "Open the author's Steam profile",
+      "Open the author's GitHub profile",
     ]);
     // Keyboard focus shows it as well, and the language switch renames it at once.
     const settings = document.querySelector<HTMLElement>(

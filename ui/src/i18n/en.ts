@@ -28,8 +28,8 @@ export const en = {
     // The ellipsis sign, as `update.checking` writes it (the design session's review of stage 6)
     updateFriendsButtonUpdating: "Loading…",
     friendFilterPlaceholder: "Filter by nickname",
-    footerSteamProfileTitle: "Open skik4's Steam profile",
-    footerGithubProfileTitle: "Open skik4's GitHub profile",
+    footerSteamProfileTitle: "Open the author's Steam profile",
+    footerGithubProfileTitle: "Open the author's GitHub profile",
     hiddenH1Title: "Casual Enjoyer",
   },
 
