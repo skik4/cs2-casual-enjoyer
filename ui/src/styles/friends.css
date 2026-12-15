@@ -5,8 +5,9 @@
   position: relative;
 }
 
-/* Rows on the window's ground: 52 high, 4 apart, no box and no line
-   between them, as in Steam's friends list */
+/* Rows on the window's ground: one line, 40 high, 4 apart, no box and no
+   line between them, as in Steam's friends list (design/components.md,
+   "Friend row") */
 .friend {
   display: flex;
   align-items: center;
@@ -24,24 +25,28 @@
 /* The picture alone, with no frame: a row's state is in the state block
    and its button, never in a colour of the row (03 §11) */
 .friend-avatar {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   border-radius: var(--radius-control);
   object-fit: cover;
   background: var(--button-off);
 }
 
+/* The name, then 10 after it the row's line, on one line */
 .friend-info {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3px;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
 }
 
+/* The name, cut with an ellipsis past 230 */
 .personaname {
+  flex: none;
+  max-width: 230px;
   font-size: 14.5px;
   font-weight: var(--font-weight-medium);
   color: var(--text);
@@ -50,47 +55,82 @@
   text-overflow: ellipsis;
 }
 
+/* The player sources' rows and the key's keep two lines, 52 high: the name
+   over its line, 12.5 (design/components.md, "Settings page") */
+.friend.two-line {
+  height: var(--row-height-two);
+}
+
+.two-line .friend-info {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.two-line .game-line {
+  max-width: 100%;
+  font-size: 12.5px;
+}
+
 /* A row whose Join is off has its name in the secondary grey */
 .friend.off .personaname {
   color: var(--text-2);
 }
 
-/* The second line: where the friend plays, or what a map or server row
-   shows, then at most one word after a middle dot: why Join is off */
+/* The row's line after the name, 13 in the secondary grey: where the
+   friend plays, or what a map or server row shows, then at most one word
+   after a middle dot: why Join is off. It is cut when the room runs out */
 .game-line {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 6px;
   min-width: 0;
-  font-size: 12.5px;
+  overflow: hidden;
+  font-size: 13px;
   color: var(--text-2);
 }
 
+/* A friend's word follows where they play 10 after it, with no dot */
+.game-line.friend-line {
+  gap: 10px;
+}
+
+/* What the row shows: a block, so a long status or sentence ends in an
+   ellipsis where the room runs out, as the design's .meta does */
 .game-where {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: block;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.row-dot,
+/* "Mirage · 5 : 6": the dot 6 from each side, in the text's flow */
+.game-where .row-dot {
+  margin: 0 6px;
+}
+
 .row-reason {
   flex-shrink: 0;
   white-space: nowrap;
+}
+
+/* The middle dot in the third grey */
+.row-dot {
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: var(--text-3);
+}
+
+/* A friend's word, 12.5 */
+.friend-line .row-reason {
+  font-size: 12.5px;
 }
 
 /* The user's own place, in Steam's online blue: same server, current
    server, current map. Other reasons, as a finished match, stay grey */
 .row-reason.here {
   color: var(--online);
-}
-
-.game-map {
-  color: var(--text);
-  font-weight: var(--font-weight-normal);
 }
 
 .join-section {

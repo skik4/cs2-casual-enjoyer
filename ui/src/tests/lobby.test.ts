@@ -303,9 +303,9 @@ describe("the lobby's block", () => {
     expect(shell.sent.some((input) => input.type === "join")).toBe(false);
     // The names stay in the main colour, and the lobby server is still named.
     expect(document.querySelectorAll("#friends .friend.off").length).toBe(0);
-    expect(element("#friends .friend:last-child .game-line").textContent).toBe(
-      "Dust II3 : 1·lobby server"
-    );
+    expect(
+      element("#friends .friend:last-child .game-line .row-reason").textContent
+    ).toBe("lobby server");
 
     // Stopped: Join again.
     shell.push(withLobby({}, { friends: [friend({ name: "Kolya" })] }));
@@ -615,8 +615,12 @@ describe("a friend's row in the lobby", () => {
       "true",
       "In the lobby. Click to take out",
     ]);
-    const line = () => element("#friends .friend .game-line").textContent;
-    expect(line()).toBe("Dust II3 : 1·lobby server");
+    // The friend's word follows where they play with no dot (02 §13).
+    const line = () =>
+      [...element("#friends .friend .game-line").children]
+        .map((part) => part.textContent)
+        .join(" ");
+    expect(line()).toBe("Dust II·3 : 1 lobby server");
     square.click();
     expect(shell.sent.at(-1)).toEqual({ type: "lobbyMember", id: ID });
 
@@ -635,7 +639,7 @@ describe("a friend's row in the lobby", () => {
     );
     const join = button("#friends .friend [data-action=join]");
     expect(join.disabled).toBe(true);
-    expect(line()).toBe("Not in CS2·not in casual");
+    expect(line()).toBe("Not in CS2 not in casual");
 
     shell.push(snapshot({ friends: [friend()] }));
     element("#language-btn").click();

@@ -383,14 +383,16 @@
 
 /* The key: a row that says whether a key is saved, with its sentence and
    Change; its sentence may run to two lines */
-.key-row {
+/* After friends.css, so it wins over .friend.two-line's fixed 52 */
+.friend.key-row {
   height: auto;
-  min-height: var(--row-height);
+  min-height: var(--row-height-two);
 }
 
 .game-line.key-hint {
   display: block;
   line-height: 1.4;
+  white-space: normal;
 }
 
 /* The field across the row, then Save and Delete */

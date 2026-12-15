@@ -338,6 +338,52 @@ describe("the state block and the rows", () => {
     expect(rule(".friend.off .personaname").get("color")).toBe("var(--text-2)");
     expect(rule(".row-reason.here").get("color")).toBe("var(--online)");
   });
+
+  // spec: 02 §13, 04 §10.4, 04 §10.5, 07 V2
+  it("draws every list row on one line, 40 high, the name cut past 230 and the line after it", () => {
+    const page = tokens();
+    expect(page.get("--row-height")).toBe("40px");
+    expect(page.get("--row-height-two")).toBe("52px");
+    expect(page.get("--row-gap")).toBe("4px");
+    const row = rule(".friend");
+    expect(row.get("height")).toBe("var(--row-height)");
+    expect(row.get("gap")).toBe("14px");
+    const avatar = rule(".friend-avatar");
+    expect([avatar.get("width"), avatar.get("height")]).toEqual([
+      "28px",
+      "28px",
+    ]);
+    // The name, then 10 after it the line, on one baseline.
+    const info = rule(".friend-info");
+    expect(info.get("flex-direction")).toBeUndefined();
+    expect(info.get("align-items")).toBe("baseline");
+    expect(info.get("gap")).toBe("10px");
+    const name = rule(".personaname");
+    expect(name.get("font-size")).toBe("14.5px");
+    expect(name.get("max-width")).toBe("230px");
+    expect(name.get("text-overflow")).toBe("ellipsis");
+    // The line: 13 grey, the dots in the third grey, a friend's word 12.5 with no dot.
+    const line = rule(".game-line");
+    expect(line.get("font-size")).toBe("13px");
+    expect(line.get("color")).toBe("var(--text-2)");
+    expect(line.get("overflow")).toBe("hidden");
+    // What the row shows ends in an ellipsis where the room runs out.
+    const where = rule(".game-where");
+    expect(where.get("display")).toBe("block");
+    expect(where.get("text-overflow")).toBe("ellipsis");
+    expect(rule(".account-row .game-line").get("text-overflow")).toBe(
+      "ellipsis"
+    );
+    expect(rule(".row-dot").get("color")).toBe("var(--text-3)");
+    expect(rule(".game-line.friend-line").get("gap")).toBe("10px");
+    expect(rule(".friend-line .row-reason").get("font-size")).toBe("12.5px");
+    // The player sources' rows and the key's keep two lines, 52 high.
+    expect(rule(".friend.two-line").get("height")).toBe(
+      "var(--row-height-two)"
+    );
+    expect(rule(".two-line .friend-info").get("flex-direction")).toBe("column");
+    expect(rule(".two-line .game-line").get("font-size")).toBe("12.5px");
+  });
 });
 
 describe("the CS2 launch and the footer", () => {
@@ -789,16 +835,18 @@ describe("the Account tab", () => {
     return found[0]?.declarations ?? new Map<string, string>();
   }
 
-  // spec: 02 AP-6, 02 AP-7, 07 V7
-  it("draws the profile: a 56 picture, the name 20 medium, a 7 dot green, yellow or red before the line in grey", () => {
+  // spec: 02 AP-6, 02 AP-7, 02 §16, 07 V7
+  it("draws the profile: a 48 picture, the name 17 medium, a 7 dot green, yellow or red before the line in grey", () => {
     const avatar = rule(".account-avatar");
     expect([avatar.get("width"), avatar.get("height")]).toEqual([
-      "56px",
-      "56px",
+      "48px",
+      "48px",
     ]);
     expect(avatar.get("border-radius")).toBe("var(--radius-control)");
     const name = rule(".account-name");
-    expect(name.get("font-size")).toBe("20px");
+    expect(name.get("font-size")).toBe("17px");
+    // The profile 10 above the credential's row.
+    expect(rule(".account-profile").get("gap")).toBe("10px");
     expect(name.get("font-weight")).toBe("var(--font-weight-medium)");
     const status = rule(".account-status");
     expect(status.get("color")).toBe("var(--text-2)");

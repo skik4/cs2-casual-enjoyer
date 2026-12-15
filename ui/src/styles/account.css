@@ -3,12 +3,12 @@
    window's ground with no box of their own */
 
 /* ===== Profile ===== */
-/* The profile, 22 above the rows: the picture, the name over the token
+/* The profile, 10 above the rows: the picture, the name over the token
    line, and Refresh friends at the right */
 .account-profile {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 10px;
 }
 
 .profile {
@@ -17,18 +17,18 @@
   gap: 16px;
 }
 
-/* 56 square, nearly square corners; the name's first letter until Steam
+/* 48 square, nearly square corners; the name's first letter until Steam
    names a picture (02 AP-6) */
 .account-avatar {
-  width: 56px;
-  height: 56px;
+  width: 48px;
+  height: 48px;
   border-radius: var(--radius-control);
   display: grid;
   place-items: center;
   flex-shrink: 0;
   background: var(--button);
   color: var(--white);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: var(--font-weight-bold);
   overflow: hidden;
 }
@@ -49,7 +49,7 @@
 }
 
 .account-name {
-  font-size: 20px;
+  font-size: 17px;
   font-weight: var(--font-weight-medium);
   color: var(--text);
   white-space: nowrap;
@@ -90,11 +90,19 @@
   background: var(--red);
 }
 
-/* The token, the SteamID and the key: rows as the lists draw them, each
-   with its sentence and one long button or none */
+/* The credential and the SteamID: rows as the lists draw them, one line
+   each, the name then its sentence, with one long button or none */
 .account-rows {
   display: flex;
   flex-direction: column;
+}
+
+/* The sentence is the line's own text: a block, so it ends in an ellipsis
+   where the room runs out */
+.account-row .game-line {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* ===== Settings (02 AP-8) ===== */

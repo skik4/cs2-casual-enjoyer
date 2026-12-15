@@ -679,6 +679,26 @@ describe("the Servers tab", () => {
     );
   });
 
+  // spec: 07 V2, 02 §13
+  it("keeps the player sources' rows and the key's on two lines, the pool's question on one", () => {
+    shell.push(withMaps(sources({ pool: 1214, poolWithoutPrime: 312 })));
+    el("[data-source=pool][data-action=clear]").click();
+    expect(
+      [...document.querySelectorAll("#map-sources .source-row")].map((row) => [
+        row.getAttribute("data-source-row"),
+        row.classList.contains("two-line"),
+      ])
+    ).toEqual([
+      ["pool", true],
+      ["poolAsk", false],
+      ["poolFriends", true],
+      ["fof", true],
+    ]);
+    expect(el("#fof-key-section .key-row").classList.contains("two-line")).toBe(
+      true
+    );
+  });
+
   // spec: 04 §10.3
   it("asks before clearing the pool, in a row of its own: Everyone, Without Prime: N, Cancel", () => {
     shell.push(withMaps(sources({ pool: 1214, poolWithoutPrime: 312 })));

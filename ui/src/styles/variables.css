@@ -82,7 +82,8 @@
   --content-top: 8px;
   --zone-gap: 22px;
   /* List rows */
-  --row-height: 52px;
+  --row-height: 40px;
+  --row-height-two: 52px;
   --row-gap: 4px;
 
   /* ===== DIMENSIONS ===== */

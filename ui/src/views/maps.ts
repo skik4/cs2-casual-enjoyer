@@ -135,7 +135,7 @@ function rowClass(base: string, look: RowLook): string {
   return look.button === "off" ? `${base} off` : base;
 }
 
-/** The groups of a second line, a middle dot between two groups (design: "12 · Миша"). */
+/** The groups of a row's line, a middle dot between two groups (design: "12 · Миша"). */
 function dotted(groups: Node[][]): Node[] {
   const kept = groups.filter((group) => group.length > 0);
   return kept.flatMap((group, index) =>
@@ -338,7 +338,7 @@ export class MapsTab {
   }
 
   /**
-   * A server row (04 §10.5): its title, then the second line: "новый матч" under "Счёта
+   * A server row (04 §10.5): its title, then its line: "новый матч" after "Счёта
    * пока нет", the Prime tag, the friends on it, and why Join is off, a middle dot between.
    */
   private serverRow(map: MapRow, server: ServerRow): HTMLElement {
@@ -522,7 +522,7 @@ export class MapsTab {
   ): HTMLElement {
     return h(
       "div",
-      { class: "friend source-row", "data-source-row": source },
+      { class: "friend source-row two-line", "data-source-row": source },
       h(
         "div",
         { class: "friend-info" },

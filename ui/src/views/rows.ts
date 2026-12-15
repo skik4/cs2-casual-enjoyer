@@ -1,17 +1,18 @@
 // Friend rows (02 §13) and the one long button every joinable row has, friend, map and
 // server rows alike (03 §11, 04 §10.6; design/components.md, "Friend row"). A running join
 // shows Cancel and no word: its status is in the state block. A row that cannot be joined
-// shows Join off and says why as the last word of its second line. Every other row shows
+// shows Join off and says why as the last word of its line. Every other row shows
 // Join, which waits for a slot by itself. While the lobby's search runs, Join is off on
 // every row with its reason in the button's tooltip, and a row whose own join runs keeps
 // its Cancel (09 LB-9). A friend's row has the in-lobby square before its button
-// (09 LB-1), and ends its second line with "lobby server" on the lobby server (09 LB-16).
+// (09 LB-1), and ends its line with "lobby server" on the lobby server (09 LB-16). A row
+// is one line, 40 high: the name, then where the friend plays, then the word.
 
 import type { FriendRow, JoinStatus } from "../contract";
 import { h } from "../dom";
 import { t } from "../i18n";
 
-/** Why a row's Join is off: the last word of its second line. */
+/** Why a row's Join is off: the last word of its line. */
 export interface Reason {
   text: string;
   /** The user's own place, in Steam's online blue (07 V7): same server, current map. */
@@ -137,7 +138,7 @@ export function friendLook(row: FriendRow, searching = false): RowLook {
   return rowLook(row.join, blocked, sameServer(), searching);
 }
 
-/** The word a friend's second line ends with: why Join is off, else "lobby server". */
+/** The word a friend's line ends with: why Join is off, else "lobby server". */
 export function friendWord(row: FriendRow, look: RowLook): Reason | null {
   if (look.reason) return look.reason;
   const joinable = look.button === "join" || look.button === "blocked";
@@ -145,10 +146,15 @@ export function friendWord(row: FriendRow, look: RowLook): Reason | null {
 }
 
 /**
- * A second line: what the row shows, then the reason after a middle dot, if any. The word
+ * A row's line after its name: what the row shows, then the reason, if any, after a middle
+ * dot; a friend's word follows with no dot (design/components.md, "Friend row"). The word
  * is the user's place in Steam's online blue, or a plain fact in the line's grey.
  */
-export function secondLine(where: Node[], reason: Reason | null): Node[] {
+export function secondLine(
+  where: Node[],
+  reason: Reason | null,
+  dotted = true
+): Node[] {
   if (!reason) return where;
   const word = h(
     "span",
@@ -156,6 +162,7 @@ export function secondLine(where: Node[], reason: Reason | null): Node[] {
     reason.text
   );
   if (where.length === 0) return [word];
+  if (!dotted) return [...where, word];
   return [
     ...where,
     h("span", { class: "row-dot", "aria-hidden": "true" }, "·"),
@@ -170,7 +177,13 @@ function whereNodes(row: FriendRow): Node[] {
         "span",
         { class: "game-where" },
         h("span", { class: "game-map" }, row.map),
-        row.score ? h("span", { class: "game-score" }, row.score) : null
+        // "Mirage · 5 : 6": the map and the score a middle dot apart.
+        ...(row.score
+          ? [
+              h("span", { class: "row-dot", "aria-hidden": "true" }, "·"),
+              h("span", { class: "game-score" }, row.score),
+            ]
+          : [])
       ),
     ];
   }
@@ -214,7 +227,7 @@ export function friendElement(row: FriendRow, searching = false): HTMLElement {
       "div",
       { class: "friend-info" },
       h("span", { class: "personaname" }),
-      h("span", { class: "game-line" })
+      h("span", { class: "game-line friend-line" })
     ),
     h(
       "div",
@@ -247,7 +260,7 @@ export function updateFriendElement(
   if (name && name.textContent !== row.name) name.textContent = row.name;
   const line = element.querySelector(".game-line");
   const word = friendWord(row, look);
-  const nodes = secondLine(whereNodes(row), word);
+  const nodes = secondLine(whereNodes(row), word, false);
   // The line is redrawn only when what it says changed, the word's colour included.
   const text = JSON.stringify([
     nodes.map((node) => node.textContent),

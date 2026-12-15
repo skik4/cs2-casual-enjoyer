@@ -24,14 +24,28 @@ function mount(): { shell: FakeShell; app: App } {
   return { shell, app };
 }
 
-/** A row as the user reads it: its name's look, its second line, its button. */
+/**
+ * A row's line as the user reads it: a middle dot between its parts, or, for a friend's
+ * word that follows with no dot, a space.
+ */
+function lineText(row: Element): string {
+  let text = "";
+  for (const part of row.querySelector(".game-line")?.children ?? []) {
+    if (text && !text.endsWith("·") && !part.classList.contains("row-dot"))
+      text += " ";
+    text += part.textContent;
+  }
+  return text;
+}
+
+/** A row as the user reads it: its name's look, its line, its button. */
 function read(row: Element | null) {
   if (!row) throw new Error("no row");
   const button = row.querySelector<HTMLButtonElement>("button[data-running]");
   const reason = row.querySelector(".row-reason");
   return {
     off: row.classList.contains("off"),
-    line: row.querySelector(".game-line")?.textContent ?? "",
+    line: lineText(row),
     reason: reason?.textContent ?? null,
     here: reason?.classList.contains("here") ?? null,
     button: button?.textContent ?? null,
@@ -67,12 +81,12 @@ describe("a friend's row", () => {
     return read(document.querySelector("#friends .friend"));
   }
 
-  // spec: 02 §14, 02 RW-7, 02 RW-6, 03 §11
+  // spec: 02 §13, 02 §14, 02 RW-7, 02 RW-6, 03 §11
   it("has one button: Join, Cancel while its join runs, Join off with the reason", () => {
     expect(draw(friend())).toEqual({
       ...JOIN,
       off: false,
-      line: "Dust II3 : 1",
+      line: "Dust II·3 : 1",
       reason: null,
       here: null,
     });
@@ -80,7 +94,7 @@ describe("a friend's row", () => {
       expect(draw(friend({ join: status })), status).toEqual({
         ...CANCEL,
         off: false,
-        line: "Dust II3 : 1",
+        line: "Dust II·3 : 1",
         reason: null,
         here: null,
       });
@@ -88,14 +102,14 @@ describe("a friend's row", () => {
     expect(draw(friend({ join: "joined" })), "joined").toEqual({
       ...OFF,
       off: true,
-      line: "Dust II3 : 1·same server",
+      line: "Dust II·3 : 1 same server",
       reason: "same server",
       here: true,
     });
     expect(draw(friend({ here: true })), "the user's server").toEqual({
       ...OFF,
       off: true,
-      line: "Dust II3 : 1·same server",
+      line: "Dust II·3 : 1 same server",
       reason: "same server",
       here: true,
     });
