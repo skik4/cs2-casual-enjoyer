@@ -576,7 +576,7 @@ describe("the Servers tab", () => {
     expect(sourceRows()).toEqual([
       {
         name: "Pool",
-        line: "players from casual matches in the last two weeks",
+        line: "players from casual matches in the last month",
         count: "1,214",
         buttons: [["Clear", false]],
       },
@@ -616,7 +616,7 @@ describe("the Servers tab", () => {
     expect(sourceRows()).toEqual([
       {
         name: "Пул",
-        line: "игроки из матчей casual за последние две недели",
+        line: "игроки из матчей casual за последний месяц",
         count: "1 214",
         buttons: [["Очистить", false]],
       },

@@ -372,7 +372,7 @@ export const en = {
     // Each source's name, and what it is as its second line
     source: {
       pool: "Pool",
-      poolTitle: "players from casual matches in the last two weeks",
+      poolTitle: "players from casual matches in the last month",
       poolFriends: "Friends of pool players",
       poolFriendsTitle: "from public friends lists",
       fof: "Friends of friends",

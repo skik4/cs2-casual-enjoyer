@@ -348,7 +348,9 @@ fn friends_on_official_servers_feed_the_list_but_never_join_the_pool() {
 
 // spec: 04 §4.4
 #[test]
-fn a_pool_player_seen_again_stays_another_two_weeks_and_old_ones_go() {
+fn a_pool_player_seen_again_stays_another_month_and_old_ones_go() {
+    // A month, 30 days (owner, 2026-12-15; 0.9 kept two weeks).
+    assert_eq!(POOL_TTL_MS, 30 * 24 * 60 * 60 * 1000);
     let mut test = Test::new();
     test.finder.store.pool.insert(
         id(20),

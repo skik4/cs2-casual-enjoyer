@@ -341,7 +341,7 @@ export const ru: Messages = {
     keyTitle: "Ключ Steam Web API",
     source: {
       pool: "Пул",
-      poolTitle: "игроки из матчей casual за последние две недели",
+      poolTitle: "игроки из матчей casual за последний месяц",
       poolFriends: "Друзья игроков пула",
       poolFriendsTitle: "из открытых списков друзей",
       fof: "Друзья друзей",

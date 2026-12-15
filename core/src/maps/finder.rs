@@ -30,7 +30,7 @@ pub const MAX_IDS_PER_ROUND: usize = 3000;
 
 /// A pool player not seen on an official casual server this long is dropped: 0.9.7's 14
 /// days, with no recorded reason (04 §4.4).
-pub const POOL_TTL_MS: i64 = 14 * 24 * 60 * 60 * 1000;
+pub const POOL_TTL_MS: i64 = 30 * 24 * 60 * 60 * 1000;
 
 /// The pool's bound; the most recently seen stay (04 §4.4).
 pub const POOL_MAX: usize = 5000;
@@ -496,7 +496,7 @@ impl MapFinder {
         added
     }
 
-    /// A pool player seen on an official server again stays another 14 days (04 §4.4).
+    /// A pool player seen on an official server again stays another 30 days (04 §4.4).
     fn keep_pool_seen(&mut self, players: &[(SteamId64, Presence)], now: UnixMs) {
         for (id, player) in players.iter().filter(|(_, player)| player.official) {
             if let Some(entry) = self.store.pool.get_mut(id) {
