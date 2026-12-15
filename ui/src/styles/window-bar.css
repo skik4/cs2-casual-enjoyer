@@ -1,34 +1,23 @@
-/* Window Bar Component: 40 high, on the window's ground, the app's name at
-   the left and the four window buttons at the right (design, "Title bar") */
+/* The title bar (07 §1; design/components.md, "Title bar"): 40 high, on
+   the window's ground, over the page only; no name, the taskbar names the
+   window. Minimise and close at the right, 8 from the window's edge */
 
 .window-bar {
-  width: 100vw;
+  position: fixed;
+  top: 0;
+  left: var(--rail-width);
+  right: 0;
   min-width: 0;
   height: var(--height-window-bar);
   background: var(--ground);
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 0 8px 0 24px;
+  justify-content: flex-end;
+  padding: 0 8px 0 var(--content-left);
   box-sizing: border-box;
   -webkit-app-region: drag;
   user-select: none;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
   z-index: var(--z-window-bar);
-}
-
-.window-bar-title {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 13px;
-  font-weight: var(--font-weight-normal);
-  color: var(--text-2);
-  white-space: nowrap;
-  pointer-events: none;
-  user-select: none;
 }
 
 .window-bar-btns {

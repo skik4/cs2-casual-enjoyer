@@ -1,0 +1,104 @@
+// The side rail's tooltips (07 L7; design/components.md, "Side rail" and "Tooltip"): each
+// item names itself on hover and on keyboard focus, in Steam's button grey beside the
+// rail. The page items, the tutorial, the language and the logos have no words of their
+// own, so the same name is their accessible name; the version keeps its number as its name,
+// and its tooltip says what a click does.
+
+import { byId } from "../dom";
+import { t } from "../i18n";
+
+/** A rail element's tooltip: a text set by the page, else its key in the current language. */
+export function tipText(element: HTMLElement): string {
+  return element.dataset.tipText ?? t(element.dataset.tip ?? "");
+}
+
+/** Whether the keyboard put the focus there, not a click. */
+function byKeyboard(element: HTMLElement): boolean {
+  try {
+    return element.matches(":focus-visible");
+  } catch {
+    // A page without the selector: the focus counts as the keyboard's.
+    return true;
+  }
+}
+
+export class RailTips {
+  private readonly tip = byId("rail-tip");
+  private readonly items: HTMLElement[];
+  /** The element whose tooltip shows, if any. */
+  private shown: HTMLElement | null = null;
+
+  constructor() {
+    const rail = this.tip.parentElement;
+    this.items = rail
+      ? [...rail.querySelectorAll<HTMLElement>("[data-tip], [data-tip-text]")]
+      : [];
+    for (const item of this.items) {
+      item.addEventListener("mouseenter", () => {
+        this.show(item);
+      });
+      item.addEventListener("focus", () => {
+        this.show(item);
+      });
+      item.addEventListener("mouseleave", () => {
+        this.hide(item);
+      });
+      item.addEventListener("blur", () => {
+        this.hide(item);
+      });
+    }
+  }
+
+  /** Every item's name, and the tooltip on screen, in the current language. */
+  draw(): void {
+    for (const item of this.items) {
+      if (item.id === "app-version") continue;
+      const name = tipText(item);
+      if (item.getAttribute("aria-label") !== name)
+        item.setAttribute("aria-label", name);
+    }
+    if (this.shown) this.place(this.shown);
+  }
+
+  /** Shows the item's tooltip; one with no text, the version of a development run, has none. */
+  private show(item: HTMLElement): void {
+    if (!tipText(item)) return;
+    if (this.shown && this.shown !== item)
+      this.shown.removeAttribute("aria-describedby");
+    this.shown = item;
+    this.place(item);
+    item.setAttribute("aria-describedby", "rail-tip");
+    this.tip.classList.remove("hidden");
+  }
+
+  /**
+   * Hides the tooltip, unless another item took it meanwhile; the mouse leaving an item
+   * gives the tooltip back to the item the keyboard is on.
+   */
+  private hide(item: HTMLElement): void {
+    item.removeAttribute("aria-describedby");
+    if (this.shown !== item) return;
+    this.shown = null;
+    this.tip.classList.add("hidden");
+    const focused = document.activeElement;
+    if (
+      focused instanceof HTMLElement &&
+      focused !== item &&
+      this.items.includes(focused) &&
+      byKeyboard(focused)
+    )
+      this.show(focused);
+  }
+
+  /** The tooltip's text, centred on the item's height; gone with its text. */
+  private place(item: HTMLElement): void {
+    const text = tipText(item);
+    if (!text) {
+      this.hide(item);
+      return;
+    }
+    if (this.tip.textContent !== text) this.tip.textContent = text;
+    const box = item.getBoundingClientRect();
+    this.tip.style.top = `${String(box.top + box.height / 2)}px`;
+  }
+}

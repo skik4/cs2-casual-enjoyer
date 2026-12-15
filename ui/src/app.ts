@@ -16,12 +16,14 @@ import { Lists } from "./views/lists";
 import { LobbyMaps } from "./views/lobby";
 import { MapsTab } from "./views/maps";
 import { Notifications } from "./views/notifications";
+import { FooterPlace } from "./views/place";
+import { RailTips } from "./views/rail";
 import { Settings } from "./views/settings";
 import { StateBlock } from "./views/state";
 import { Tutorial } from "./views/tutorial";
 import { UpdateNotice } from "./views/update";
 
-/** Every tab's view (07 L4): Friends, Servers, Account. */
+/** Every page (07 L4): Friends, Servers, Settings, the core's friends, maps and account. */
 const VIEW_IDS: Record<ViewName, string> = {
   friends: "friends-view",
   maps: "maps-view",
@@ -71,6 +73,8 @@ export class App {
   private readonly lobbyMaps: LobbyMaps;
   private readonly settings: Settings;
   private readonly gsi: GsiStatus;
+  private readonly place: FooterPlace;
+  private readonly tips: RailTips;
 
   constructor(private readonly shell: Shell) {
     this.notifications = new Notifications(
@@ -91,6 +95,14 @@ export class App {
     this.settings = new Settings(shell);
     this.gsi = new GsiStatus(shell);
     this.updates = new UpdateNotice(shell);
+    this.place = new FooterPlace(shell);
+    this.tips = new RailTips();
+    // The update's text takes the CS2 state's place, and the server line drops its
+    // label meanwhile (owner, 2026-12-15).
+    this.updates.onText = (shown) => {
+      show(byId("gsi-status"), !shown);
+      this.place.setLabelled(!shown);
+    };
     this.tutorial = new Tutorial(shell, this.lists, (view) => {
       this.showView(view);
     });
@@ -137,6 +149,8 @@ export class App {
   /** Starts following the core: the last snapshot, then each new one. */
   async start(): Promise<void> {
     translateStatic();
+    // The rail's items are named before the first snapshot too.
+    this.tips.draw();
     // Listening first, then asking: a snapshot sent in between reaches the listener, one
     // sent before is the one the shell answers with.
     await this.shell.onSnapshot((snapshot) => {
@@ -215,6 +229,8 @@ export class App {
     this.settings.update(snapshot);
     this.gsi.update(snapshot.gsi, snapshot.launchOfferBusy);
     this.updates.update(snapshot.update);
+    this.place.update(snapshot.maps.place);
+    this.tips.draw();
   }
 
   /** The language changed: everything on screen again in the new one (07 I2). */
@@ -229,6 +245,8 @@ export class App {
     this.lobbyMaps.draw(this.snapshot, true);
     this.tutorial.redraw();
     this.updates.draw();
+    this.place.draw();
+    this.tips.draw();
   }
 
   showView(view: ViewName): void {
@@ -240,11 +258,8 @@ export class App {
     }
     for (const [name, id] of Object.entries(VIEW_IDS))
       show(byId(id), name === view);
-    for (const tool of document.querySelectorAll<HTMLElement>(
-      "[data-tool-for]"
-    )) {
-      show(tool, tool.dataset.toolFor === view);
-    }
+    this.state.setPage(view);
+    this.lobbyMaps.setPage(view);
     this.notifications.refresh();
     this.shell.send({ type: "setView", view });
   }

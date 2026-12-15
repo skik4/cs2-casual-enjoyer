@@ -1,7 +1,9 @@
-// The footer's update notice (07 §10): the offer, the question, the download's bar, the
-// wait for the joins, the restart; and the version, a click on which looks for an update.
-// The core decides every phase; the page keeps only the question and the moment an answer
-// to the user's own check shows.
+// The update (07 §10; owner, 2026-12-15): the version at the rail's foot turns green while
+// a version is on offer, and its tooltip names the phase; a click on it asks the question,
+// downloads again after a broken download, or looks for an update. The question, the
+// download's bar, the wait for the joins, the restart and the answer to the user's own
+// check show in the footer in the CS2 state's place. The core decides every phase; the
+// page keeps only the question and the moment an answer to the user's own check shows.
 
 import type { Shell, UpdateView } from "../contract";
 import { byId, h, show } from "../dom";
@@ -32,18 +34,61 @@ export function percent(view: UpdateView): number {
   return Math.floor((view.transferred / view.total) * 100);
 }
 
+/** The phases with a version on offer: the version is green (owner, 2026-12-15). */
+const OFFERED = new Set<UpdateView["phase"]>([
+  "available",
+  "failed",
+  "downloading",
+  "waiting",
+  "ready",
+  "installing",
+]);
+
+/** The version's tooltip by phase: what a click on it does, or what is on offer. */
+export function versionTitle(view: UpdateView): string {
+  const version = view.version ?? "";
+  switch (view.phase) {
+    case "off":
+      return "";
+    case "available":
+    case "downloading":
+      return t("update.available", { version });
+    case "ready":
+    case "waiting":
+    case "installing":
+      return t("update.ready", { version });
+    case "failed":
+      return t("update.failedTitle", { version });
+    case "idle":
+      return t("update.checkTitle");
+    case "checking":
+      return t("update.checking");
+  }
+}
+
+/** The phases in which a click on the version does nothing: a check or a version on its way. */
+const BUSY = new Set<UpdateView["phase"]>([
+  "checking",
+  "downloading",
+  "waiting",
+  "installing",
+]);
+
 export class UpdateNotice {
   private view: UpdateView | null = null;
   private asking = false;
   private answer: { serial: number; value: string } | null = null;
   private answerSerial = 0;
   private answerTimer: ReturnType<typeof setTimeout> | null = null;
+  private text = false;
   private readonly element = byId("update-notice");
   private readonly version = byId<HTMLButtonElement>("app-version");
+  /** Told when the update's text comes or goes, so the footer gives way to it. */
+  onText: (shown: boolean) => void = () => undefined;
 
   constructor(private readonly shell: Shell) {
-    this.version.addEventListener("click", () => {
-      this.shell.send({ type: "checkForUpdate" });
+    this.version.addEventListener("click", (event) => {
+      this.clickVersion(event);
     });
     this.element.addEventListener("click", (event) => {
       const action = (event.target as HTMLElement).closest<HTMLElement>(
@@ -52,7 +97,7 @@ export class UpdateNotice {
       if (action) this.act(action, event);
     });
     this.element.addEventListener("keydown", (event) => {
-      // 07 U14: Escape answers No, with the keyboard back on Install.
+      // 07 U14: Escape answers No, with the keyboard back on the version.
       if (event.key === "Escape" && this.asking) this.unask();
     });
   }
@@ -80,16 +125,31 @@ export class UpdateNotice {
     }
   }
 
-  private act(action: string, event: Event): void {
-    if (action === "install") {
-      // 07 U7: a version downloaded asks again; Retry downloads with no question.
+  /**
+   * A click on the version: the question while a version is on offer or downloaded (07 U7,
+   * U14); a new download, with no question, after one broke off (U7); otherwise a check
+   * (U3, U16), but not while one runs or a version is on its way in.
+   */
+  private clickVersion(event: MouseEvent): void {
+    const phase = this.view?.phase;
+    if (phase === "available" || phase === "ready") {
+      // 07 U14: the second click of a double click asks no second time.
+      if (this.asking || event.detail > 1) return;
       this.asking = true;
       this.draw();
       this.element.querySelector<HTMLElement>("[data-action=no]")?.focus();
-    } else if (action === "retry") {
+    } else if (phase === "failed") {
+      // The second click of a double click starts no second download.
+      if (event.detail > 1) return;
       this.shell.send({ type: "installUpdate" });
-    } else if (action === "yes") {
-      // 07 U14: the second click of a double click on Install is no Yes.
+    } else if (phase === "idle") {
+      this.shell.send({ type: "checkForUpdate" });
+    }
+  }
+
+  private act(action: string, event: Event): void {
+    if (action === "yes") {
+      // 07 U14: the second click of a double click is no Yes.
       if ((event as MouseEvent).detail > 1) return;
       this.asking = false;
       this.shell.send({ type: "installUpdate" });
@@ -101,24 +161,25 @@ export class UpdateNotice {
   private unask(): void {
     this.asking = false;
     this.draw();
-    this.element.querySelector<HTMLElement>("[data-action=install]")?.focus();
+    this.version.focus();
   }
 
-  /** Draws the notice and the version, in the current language (07 U17). */
+  /** Draws the version and the footer's text, in the current language (07 U17). */
   draw(): void {
     const view = this.view;
     if (!view) return;
     this.version.disabled = view.phase === "off";
-    this.version.title = view.phase === "off" ? "" : t("update.checkTitle");
+    this.version.classList.toggle("offered", OFFERED.has(view.phase));
+    this.version.classList.toggle("busy", BUSY.has(view.phase));
+    this.version.dataset.tipText = versionTitle(view);
     const version = view.version ?? "";
-    const link = (action: string, text: string, title?: string) =>
+    const link = (action: string, text: string) =>
       h(
         "button",
         {
           type: "button",
           class: "link-btn update-notice-link",
           "data-action": action,
-          title,
         },
         text
       );
@@ -130,21 +191,6 @@ export class UpdateNotice {
         t("update.confirm", { version }),
         link("yes", t("update.yes")),
         link("no", t("update.no")),
-      ];
-    } else if (view.phase === "available") {
-      parts = [
-        t("update.available", { version }),
-        link("install", t("update.install"), t("update.installTitle")),
-      ];
-    } else if (view.phase === "ready") {
-      parts = [
-        t("update.ready", { version }),
-        link("install", t("update.install"), t("update.installTitle")),
-      ];
-    } else if (view.phase === "failed") {
-      parts = [
-        t("update.failed", { version }),
-        link("retry", t("update.retry")),
       ];
     } else if (view.phase === "downloading") {
       const fill = h("span", { class: "update-notice-fill" });
@@ -167,7 +213,7 @@ export class UpdateNotice {
       ];
     } else if (view.phase === "checking") {
       parts = [t("update.checking")];
-    } else if (this.answer) {
+    } else if (this.answer && view.phase === "idle") {
       phase = this.answer.value;
       parts = [
         t(
@@ -185,6 +231,11 @@ export class UpdateNotice {
           : part
       )
     );
-    show(this.element, parts.length > 0);
+    const text = parts.length > 0;
+    show(this.element, text);
+    if (text !== this.text) {
+      this.text = text;
+      this.onText(text);
+    }
   }
 }

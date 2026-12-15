@@ -326,7 +326,7 @@ describe("the lobby's block", () => {
   });
 });
 
-describe("the Account tab's settings", () => {
+describe("the search's settings", () => {
   /** The rows as the user reads them: label, sentence, checked. */
   function settings() {
     return [
@@ -342,8 +342,9 @@ describe("the Account tab's settings", () => {
   it("lists the three check boxes with their sentences, checked as the core says", () => {
     shell.push(withLobby());
     expect(element("#settings").closest("#account-view")).not.toBeNull();
-    expect(element("#settings .maps-section-head").textContent.trim()).toBe(
-      "Settings"
+    // Settings' section "Search" (owner, 2026-12-15).
+    expect(element("#settings .section-head").textContent.trim()).toBe(
+      "Search"
     );
     expect(settings()).toEqual([
       [
@@ -398,9 +399,7 @@ describe("the Account tab's settings", () => {
   // spec: 02 AP-8, 07 I2
   it("speaks Russian, impersonally", () => {
     shell.push(withLobby({}, { language: "ru" }));
-    expect(element("#settings .maps-section-head").textContent.trim()).toBe(
-      "Настройки"
-    );
+    expect(element("#settings .section-head").textContent.trim()).toBe("Поиск");
     expect(settings().map((row) => row[0])).toEqual([
       "Пауза в меню",
       "Только Prime",

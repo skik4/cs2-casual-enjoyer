@@ -149,8 +149,8 @@ describe("the Servers tab", () => {
     el(`.map-row[data-toggle-map=${code}] .friend-info`).click();
   }
 
-  // spec: 07 L4, 07 L5, 07 L6, 04 §10.1
-  it("is named Servers, counts its maps, and has no tool beside the tabs and the status line over its rows", () => {
+  // spec: 07 L4, 07 L5, 07 L6, 04 §10.1, 04 §10.3
+  it("is named Servers, counts its maps, with the status line in its head and the sources on Settings", () => {
     shell.push(
       withMaps({
         lastRoundAt: ROUND_AT,
@@ -160,35 +160,57 @@ describe("the Servers tab", () => {
     );
     app.showView("maps");
     const tab = el(".view-tab[data-view=maps]");
-    expect(tab.querySelector("span")?.textContent).toBe("Servers");
+    expect(tab.getAttribute("aria-label")).toBe("Servers");
     expect(text("#tab-count-maps")).toBe("2");
-    // "Prime only" left for the Account tab's settings (02 AP-8); the status line left the
-    // tab bar.
-    expect(document.querySelector("[data-tool-for=maps]")).toBeNull();
-    expect(el("#map-finder-status").closest(".view-tabs")).toBeNull();
+    expect(text("#page-count-maps")).toBe("2");
+    expect(text("#maps-name")).toBe("Servers");
+    // The status line is the page's tool, in its head (07 L6).
+    expect(el("#map-finder-status").closest(".page-head")).not.toBeNull();
     const view = el("#maps-view");
-    expect(view.firstElementChild?.id).toBe("map-finder-status");
-    expect(
-      [...view.children].map((child) => child.id || child.className)
-    ).toEqual([
-      "map-finder-status",
-      "maps-list",
-      "maps-empty",
-      "maps-section",
-      "fof-key-section",
+    expect([...view.querySelectorAll("[id]")].map((child) => child.id)).toEqual(
+      [
+        "maps-name",
+        "page-count-maps",
+        "map-finder-status",
+        "maps-list",
+        "maps-empty",
+      ]
+    );
+    // The sources and the key's rows are on Settings, under "Player sources".
+    const settings = el("#account-view");
+    expect(el("#map-sources").closest("#account-view")).toBe(settings);
+    expect(el("#fof-key-section").closest("#account-view")).toBe(settings);
+    const heads = () =>
+      [...settings.querySelectorAll(".section-head")].map((head) =>
+        head.textContent.trim()
+      );
+    expect(heads()).toEqual([
+      "Account",
+      "Search",
+      "Player sources",
+      "Steam Web API key",
     ]);
-    expect(
-      [...view.querySelectorAll(".maps-section-head")].map((head) =>
-        head.textContent.trim()
-      )
-    ).toEqual(["Player sources", "Steam Web API key"]);
     el("#language-btn").click();
-    expect(tab.querySelector("span")?.textContent).toBe("Серверы");
-    expect(
-      [...view.querySelectorAll(".maps-section-head")].map((head) =>
-        head.textContent.trim()
-      )
-    ).toEqual(["Источники игроков", "Ключ Steam Web API"]);
+    expect(text("#maps-name")).toBe("Серверы");
+    expect(heads()).toEqual([
+      "Аккаунт",
+      "Поиск",
+      "Источники игроков",
+      "Ключ Steam Web API",
+    ]);
+  });
+
+  // spec: 04 §10.3
+  it("gives the key's rows way to one line while the main key reads the lists", () => {
+    shell.push(withMaps({}));
+    expect(hidden("#fof-key-section")).toBe(false);
+    expect(hidden("#fof-main-key")).toBe(true);
+    shell.push(withMaps({ mainIsKey: true }));
+    expect(hidden("#fof-key-section")).toBe(true);
+    expect(hidden("#fof-main-key")).toBe(false);
+    expect(text("#fof-main-key")).toBe(
+      "The main API key reads the friends lists."
+    );
   });
 
   // spec: 04 §10.2, 07 I8
@@ -219,8 +241,8 @@ describe("the Servers tab", () => {
       ],
       [
         { hiddenByPrimeOnly: true, lastRoundAt: ROUND_AT },
-        "No server with a visible Prime player right now. The others are hidden by “Prime only” on the Account tab. Still searching.",
-        "Сейчас нет серверов, где виден игрок с Prime. Остальные скрыты галочкой «Только Prime» на вкладке «Аккаунт». Поиск продолжается.",
+        "No server with a visible Prime player right now. The others are hidden by “Prime only” in the settings. Still searching.",
+        "Сейчас нет серверов, где виден игрок с Prime. Остальные скрыты галочкой «Только Prime» в настройках. Поиск продолжается.",
       ],
       [
         { refreshing: true, lastRoundAt: ROUND_AT },
@@ -825,13 +847,13 @@ describe("the Servers tab", () => {
     expect(text("#fof-key-hint")).toBe(
       "No friends list could be read with this key. The key may be wrong."
     );
+    // With the main key, the key's rows give way to one line under the sources.
     shell.push(withMaps({ mainIsKey: true }));
-    expect(text("#fof-summary")).toBe("The main API key is used");
-    expect(text("#fof-key-hint")).toBe(
+    expect(hidden("#fof-key-section")).toBe(true);
+    expect(hidden("#fof-main-key")).toBe(false);
+    expect(text("#fof-main-key")).toBe(
       "The main API key reads the friends lists."
     );
-    expect(hidden("#fof-key-toggle")).toBe(true);
-    expect(hidden("#fof-key-details")).toBe(true);
     shell.push(withMaps({}, "ru"));
     expect(text("#fof-summary")).toBe("Ключ не задан");
     expect(text("#fof-key-hint")).toBe(

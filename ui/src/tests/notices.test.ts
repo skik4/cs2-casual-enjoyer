@@ -255,7 +255,7 @@ describe("the notice", () => {
       ...red,
       line: "SteamID64 needed",
       sentence: "An API key does not name the account.",
-      action: "Account (grey)",
+      action: "Settings (grey)",
     });
     expect(told(["joinBlocked.turnedDown"])).toEqual({
       ...red,
@@ -328,7 +328,7 @@ describe("the notice", () => {
         "Ввести ключ (join)",
       ],
       [["errors.keyRejected"], {}, "Steam отклонил ключ", "Ввести ключ (grey)"],
-      [["joinBlocked.steamId"], {}, "Нужен SteamID64", "Аккаунт (grey)"],
+      [["joinBlocked.steamId"], {}, "Нужен SteamID64", "Настройки (grey)"],
       [
         ["joinBlocked.turnedDown"],
         {},
@@ -381,7 +381,7 @@ describe("the notice", () => {
       ["joinBlocked.turnedDown", {}, "Enter key (join)", edit],
       // The panel has one field for a token or a key: Enter key takes the keyboard there.
       ["errors.keyRejected", {}, "Enter key (grey)", edit],
-      ["joinBlocked.steamId", {}, "Account (grey)", edit],
+      ["joinBlocked.steamId", {}, "Settings (grey)", edit],
     ];
     for (const [key, params, label, message] of cases) {
       (document.activeElement as HTMLElement | null)?.blur();
@@ -392,7 +392,7 @@ describe("the notice", () => {
       // The missing SteamID64's Account goes to that field; the rest to the token field.
       const field = key === "joinBlocked.steamId" ? "steam-id" : "auth";
       expect(document.activeElement?.id === field, key).toBe(message === edit);
-      // The account is the Account tab now (02 §16).
+      // The account is on Settings now (02 §16).
       if (message === edit) expect(app.currentView(), key).toBe("account");
       app.showView("friends");
     }

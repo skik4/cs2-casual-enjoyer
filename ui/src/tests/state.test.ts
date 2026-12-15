@@ -334,6 +334,11 @@ describe("the state block", () => {
       friendsLoaded: false,
     };
     shell.push(setup);
+    // The setup opens Settings, which has no state block; Friends shows it.
+    expect(drawn().shown).toBe(false);
+    document
+      .querySelector<HTMLElement>(".view-tab[data-view=friends]")
+      ?.click();
     expect(drawn()).toMatchObject({
       shown: true,
       cap: "Lobby",
@@ -466,17 +471,18 @@ describe("the state block", () => {
     );
   });
 
-  // spec: 04 §7.7, 04 §8.6
-  it("shows the current or last server with Not Prime and Exclude server, or Return", () => {
-    const line = () => block().querySelector<HTMLElement>(".state-place");
+  // spec: 04 §7.7, 04 §8.6, 07 L8
+  it("shows the current or last server in the footer with Not Prime and Exclude, or Return", () => {
+    const line = () => document.getElementById("footer-place");
     const button = (action: string) =>
-      block().querySelector<HTMLButtonElement>(
-        `.state-place button[data-action=${action}]`
+      document.querySelector<HTMLButtonElement>(
+        `#footer-place button[data-action=${action}]`
       );
     const withPlace = (place: Snapshot["maps"]["place"]) => {
       const base = snapshot({ friends: [KOLYA] });
       return { ...base, maps: { ...base.maps, place } };
     };
+    expect(block().querySelector(".state-place")).toBeNull();
     shell.push(withPlace(null));
     expect(line()?.classList.contains("hidden")).toBe(true);
     const current = {
@@ -489,17 +495,21 @@ describe("the state block", () => {
     };
     shell.push(withPlace(current));
     expect(line()?.classList.contains("hidden")).toBe(false);
-    expect(line()?.getAttribute("aria-live"), "the score is not read out").toBe(
-      "off"
+    // After the CS2 state, in the footer; no live region reads its score out.
+    expect(line()?.parentElement?.classList.contains("custom-footer-bar")).toBe(
+      true
     );
-    expect(line()?.querySelector(".state-place-cap")?.textContent).toBe(
+    expect(line()?.closest("[aria-live]")).toBeNull();
+    expect(line()?.querySelector(".footer-place-cap")?.textContent).toBe(
       "Current server"
     );
-    expect(line()?.querySelector(".state-place-name")?.textContent).toBe(
+    expect(line()?.querySelector(".footer-place-name")?.textContent).toBe(
       "Dust II, 3 : 1"
     );
     expect(button("notPrime")?.getAttribute("aria-checked")).toBe("false");
     expect(button("notPrime")?.textContent.trim()).toBe("Not Prime");
+    // Exclude and Return are links, as the footer's other actions are.
+    expect(button("exclude")?.classList.contains("link-btn")).toBe(true);
     expect(button("exclude")?.textContent).toBe("Exclude");
     button("exclude")?.click();
     button("notPrime")?.click();
@@ -516,10 +526,10 @@ describe("the state block", () => {
         notPrime: true,
       })
     );
-    expect(line()?.querySelector(".state-place-cap")?.textContent).toBe(
+    expect(line()?.querySelector(".footer-place-cap")?.textContent).toBe(
       "Last server"
     );
-    expect(line()?.querySelector(".state-place-name")?.textContent).toBe(
+    expect(line()?.querySelector(".footer-place-name")?.textContent).toBe(
       "Dust II"
     );
     expect(button("notPrime")?.getAttribute("aria-checked")).toBe("true");
@@ -534,21 +544,56 @@ describe("the state block", () => {
       { type: "notPrime", server: current.server, on: false },
     ]);
     document.querySelector<HTMLElement>("#language-btn")?.click();
-    expect(line()?.querySelector(".state-place-cap")?.textContent).toBe(
+    expect(line()?.querySelector(".footer-place-cap")?.textContent).toBe(
       "Последний сервер"
     );
     expect(button("notPrime")?.textContent.trim()).toBe("Не Prime");
     expect(button("exclude")?.textContent).toBe("Вернуть");
+    // The footer keeps it through a CS2 launch and on every page.
     const base = withPlace(current);
     shell.push({
       ...base,
       language: "ru",
       launch: { phase: "launching", forJoin: false },
     });
-    expect(
-      line()?.classList.contains("hidden"),
-      "the launch has no such line"
-    ).toBe(true);
+    document
+      .querySelector<HTMLElement>(".view-tab[data-view=account]")
+      ?.click();
+    expect(line()?.classList.contains("hidden")).toBe(false);
+  });
+
+  // spec: 07 L7
+  it("is not on Settings, but for the CS2 launch", () => {
+    const base = snapshot();
+    const lobby = {
+      ...base.lobby,
+      chips: [{ map: "de_dust2", label: "Dust II", on: true, gone: false }],
+    };
+    shell.push(snapshot({ friends: [KOLYA], lobby }));
+    const tab = (view: string) =>
+      document.querySelector<HTMLElement>(`.view-tab[data-view=${view}]`);
+    const chips = () =>
+      !document.getElementById("lobby-maps")?.classList.contains("hidden");
+    expect(drawn().shown).toBe(true);
+    expect(chips()).toBe(true);
+    tab("account")?.click();
+    expect(drawn().shown).toBe(false);
+    // Nor the lobby's chips: the page fits the window.
+    expect(chips()).toBe(false);
+    tab("maps")?.click();
+    expect(drawn().shown).toBe(true);
+    expect(chips()).toBe(true);
+    tab("account")?.click();
+    // The footer's Launch CS2 opens the launch from Settings too: the block shows it.
+    shell.push(
+      snapshot({
+        friends: [KOLYA],
+        launch: { phase: "offer", forJoin: false },
+      })
+    );
+    expect(drawn()).toMatchObject({ shown: true, cap: "CS2" });
+    shell.push(snapshot({ friends: [KOLYA] }));
+    expect(drawn().shown).toBe(false);
   });
 
   // spec: 03 §11

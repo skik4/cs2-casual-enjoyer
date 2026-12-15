@@ -249,8 +249,10 @@ export class MapsTab {
     const view = this.view;
     if (!view) return;
     byId("map-finder-status").textContent = statusText(view);
-    byId("tab-count-maps").textContent =
-      view.maps.length > 0 ? String(view.maps.length) : "";
+    // The count on the rail's item and in the page's head (07 L5).
+    const count = view.maps.length > 0 ? String(view.maps.length) : "";
+    byId("tab-count-maps").textContent = count;
+    byId("page-count-maps").textContent = count;
     const model = JSON.stringify([
       view.maps,
       [...this.expanded],
@@ -601,33 +603,32 @@ export class MapsTab {
   /**
    * The key (04 §9.3): a row that says whether a key is saved, with its sentence and
    * Change; the field with Save in Join's look and Delete under it, open with no key, on
-   * Change, or after a read with the key failed. Hidden with the main key as credential.
+   * Change, or after a read with the key failed. With the main key as credential, the
+   * key's rows give way to one line under the sources: that key reads the lists (04 §10.3;
+   * owner, 2026-12-15).
    */
   private drawKey(view: MapsView): void {
+    show(byId("fof-key-section"), !view.mainIsKey);
+    show(byId("fof-main-key"), view.mainIsKey);
+    if (view.mainIsKey) return;
     const failed = view.sources.fofRead.state === "error";
     byId("fof-summary").textContent = t(
-      view.mainIsKey
-        ? "mapFinder.keyMain"
-        : view.keySaved
-          ? "mapFinder.keySaved"
-          : "mapFinder.keyNotSet"
+      view.keySaved ? "mapFinder.keySaved" : "mapFinder.keyNotSet"
     );
     byId("fof-key-hint").textContent = this.keyInvalid
       ? t("mapFinder.fofKeyInvalid")
       : failed
         ? t("mapFinder.fofKeyError")
-        : view.mainIsKey
-          ? t("mapFinder.fofUsesMainKey")
-          : view.keySaved
-            ? t("mapFinder.fofKeySaved")
-            : view.sources.fof > 0
-              ? t("mapFinder.fofKeptWithoutKey", {
-                  count: formatCount(view.sources.fof),
-                })
-              : t("mapFinder.fofNeedsKey");
-    const open = !view.mainIsKey && (this.keyOpen || !view.keySaved || failed);
+        : view.keySaved
+          ? t("mapFinder.fofKeySaved")
+          : view.sources.fof > 0
+            ? t("mapFinder.fofKeptWithoutKey", {
+                count: formatCount(view.sources.fof),
+              })
+            : t("mapFinder.fofNeedsKey");
+    const open = this.keyOpen || !view.keySaved || failed;
     const toggle = byId("fof-key-toggle");
-    show(toggle, view.keySaved && !view.mainIsKey);
+    show(toggle, view.keySaved);
     toggle.setAttribute("aria-expanded", String(open));
     // A toggle says what its next click does: Hide while the field is open.
     toggle.textContent = t(open ? "mapFinder.hideKey" : "mapFinder.changeKey");

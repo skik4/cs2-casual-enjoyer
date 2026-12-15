@@ -1,4 +1,5 @@
-// The footer's update notice on a fake shell (07 §10).
+// The update on a fake shell (07 §10; owner, 2026-12-15): the green version at the rail's
+// foot and the update's text in the footer, in the CS2 state's place.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -22,7 +23,11 @@ function mount(): FakeShell {
   return shell;
 }
 
-function update(view: Partial<UpdateView>): ReturnType<typeof snapshot> {
+function update(
+  view: Partial<UpdateView>,
+  place = false
+): ReturnType<typeof snapshot> {
+  const base = snapshot();
   return snapshot({
     update: {
       phase: "idle",
@@ -32,16 +37,44 @@ function update(view: Partial<UpdateView>): ReturnType<typeof snapshot> {
       answer: null,
       ...view,
     },
+    maps: {
+      ...base.maps,
+      place: place
+        ? {
+            kind: "last",
+            server: "90071992547409921",
+            label: "Dust II",
+            score: [3, 1],
+            excluded: false,
+            notPrime: false,
+          }
+        : null,
+    },
   });
 }
 
 const notice = () =>
   document.getElementById("update-notice")?.textContent ?? "";
+const element = (selector: string): HTMLElement => {
+  const found = document.querySelector<HTMLElement>(selector);
+  if (!found) throw new Error(`${selector} is not on the page`);
+  return found;
+};
 const click = (selector: string) => {
-  document.querySelector<HTMLElement>(selector)?.click();
+  element(selector).click();
+};
+const hidden = (selector: string) =>
+  element(selector).classList.contains("hidden");
+const version = () => element("#app-version");
+/** The rail's tooltip for the version, as hover shows it. */
+const versionTip = (): string => {
+  version().dispatchEvent(new MouseEvent("mouseenter"));
+  const text = hidden("#rail-tip") ? "" : element("#rail-tip").textContent;
+  version().dispatchEvent(new MouseEvent("mouseleave"));
+  return text;
 };
 
-describe("the update notice", () => {
+describe("the update", () => {
   let shell: FakeShell;
 
   beforeEach(() => {
@@ -52,35 +85,74 @@ describe("the update notice", () => {
     vi.useRealTimers();
   });
 
+  // spec: 07 L9, 07 §10, 07 L7
+  it("turns the version green while a version is on offer, its tooltip naming the phase", () => {
+    shell.push(update({ phase: "idle" }));
+    expect(version().classList.contains("offered")).toBe(false);
+    expect(versionTip()).toBe("Check for updates");
+    shell.push(update({ phase: "available", version: "1.0.1" }));
+    expect(version().classList.contains("offered")).toBe(true);
+    expect(versionTip()).toBe("Update 1.0.1 available");
+    // The offer shows nothing in the footer until the version is clicked.
+    expect(notice()).toBe("");
+    expect(hidden("#gsi-status")).toBe(false);
+    shell.push(update({ phase: "ready", version: "1.0.1" }));
+    expect(versionTip()).toBe("Update 1.0.1 downloaded");
+    shell.push(update({ phase: "failed", version: "1.0.1" }));
+    expect(version().classList.contains("offered")).toBe(true);
+    expect(versionTip()).toBe(
+      "Update 1.0.1 did not download; a click tries again"
+    );
+  });
+
   // spec: 07 U7, 07 U14
   it("asks before it installs, with the keyboard on No, and Yes installs", () => {
     shell.push(update({ phase: "available", version: "1.0.1" }));
-    expect(notice()).toContain("Update 1.0.1 available");
-    click("[data-action=install]");
-    expect(notice()).toContain("Install update 1.0.1? The app restarts");
+    click("#app-version");
+    expect(notice()).toContain("Install 1.0.1? The app restarts");
     expect(document.activeElement?.getAttribute("data-action")).toBe("no");
     click("[data-action=no]");
-    expect(notice()).toContain("Update 1.0.1 available");
+    expect(notice()).toBe("");
+    expect(document.activeElement).toBe(version());
+    click("#app-version");
+    element("#update-notice").dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
+    );
+    expect(notice()).toBe("");
+    expect(document.activeElement).toBe(version());
     expect(shell.sent.some((input) => input.type === "installUpdate")).toBe(
       false
     );
-    click("[data-action=install]");
+    // The second click of a double click on the version asks no second time.
+    version().dispatchEvent(new MouseEvent("click", { detail: 2 }));
+    expect(notice()).toBe("");
+    click("#app-version");
     click("[data-action=yes]");
     expect(shell.sent.at(-1)).toEqual({ type: "installUpdate" });
   });
 
-  // spec: 07 U12, 07 U13
-  it("shows the download in MB once its size is known, and Retry after it broke off", () => {
+  // spec: 07 L10, 07 U12, 07 U13, 07 U7
+  it("shows the update's steps in the CS2 state's place, the server line without its label, and puts CS2 back when a download breaks off", () => {
+    shell.push(update({ phase: "available", version: "1.0.1" }, true));
+    expect(hidden(".footer-place-cap")).toBe(false);
+    click("#app-version");
+    expect(hidden("#gsi-status")).toBe(true);
+    expect(hidden(".footer-place-cap")).toBe(true);
+    expect(element(".footer-place-name").textContent).toBe("Dust II, 3 : 1");
     shell.push(
-      update({
-        phase: "downloading",
-        version: "1.0.1",
-        transferred: 2_097_152,
-        total: 8_388_608,
-      })
+      update(
+        {
+          phase: "downloading",
+          version: "1.0.1",
+          transferred: 2_097_152,
+          total: 8_388_608,
+        },
+        true
+      )
     );
     expect(notice()).toContain("Downloading update 1.0.1");
     expect(notice()).toContain("2 of 8 MB");
+    expect(hidden("#gsi-status")).toBe(true);
     expect(megabytes(116_098_843)).toBe("111");
     expect(
       percent({
@@ -91,18 +163,27 @@ describe("the update notice", () => {
         answer: null,
       })
     ).toBe(33);
-    shell.push(update({ phase: "failed", version: "1.0.1" }));
-    expect(notice()).toContain("Update 1.0.1 did not download");
-    click("[data-action=retry]");
+    shell.push(update({ phase: "failed", version: "1.0.1" }, true));
+    expect(notice()).toBe("");
+    expect(hidden("#gsi-status")).toBe(false);
+    expect(hidden(".footer-place-cap")).toBe(false);
+    // A click on the green version downloads again, with no question (07 U7).
+    click("#app-version");
     expect(shell.sent.at(-1)).toEqual({ type: "installUpdate" });
+    expect(notice()).toBe("");
+    // The second click of a double click starts no second download (07 U14).
+    const sent = shell.sent.length;
+    version().dispatchEvent(
+      new MouseEvent("click", { bubbles: true, detail: 2 })
+    );
+    expect(shell.sent).toHaveLength(sent);
   });
 
   // spec: 07 U10
   it("says a downloaded update installs once the join ends", () => {
     shell.push(update({ phase: "waiting", version: "1.0.1" }));
-    expect(notice()).toBe(
-      "Update 1.0.1 downloaded: it installs once the join ends"
-    );
+    expect(notice()).toBe("1.0.1 downloaded, installs after the join");
+    expect(hidden("#gsi-status")).toBe(true);
   });
 
   // spec: 07 U16, 07 U1
@@ -112,27 +193,38 @@ describe("the update notice", () => {
     expect(
       document.querySelector<HTMLButtonElement>("#app-version")?.disabled
     ).toBe(true);
+    expect(versionTip()).toBe("");
     shell.push(update({ phase: "idle" }));
     click("#app-version");
     expect(shell.sent.at(-1)).toEqual({ type: "checkForUpdate" });
     shell.push(update({ phase: "checking" }));
     expect(notice()).toBe("Checking for updates…");
+    expect(hidden("#gsi-status")).toBe(true);
+    // A second click meanwhile does nothing; the tooltip and the pointer say so.
+    expect(versionTip()).toBe("Checking for updates…");
+    expect(version().classList.contains("busy")).toBe(true);
+    const sent = shell.sent.length;
+    click("#app-version");
+    expect(shell.sent).toHaveLength(sent);
     shell.push(
       update({ phase: "idle", answer: { serial: 1, value: "latest" } })
     );
     expect(notice()).toBe("No updates available");
     vi.advanceTimersByTime(CHECK_ANSWER_MS);
     expect(notice()).toBe("");
+    expect(hidden("#gsi-status")).toBe(false);
   });
 
   // spec: 07 U17, 07 U15
   it("keeps its phase in the new language, and a question goes with its offer", () => {
     shell.push(update({ phase: "available", version: "1.0.1" }));
-    click("[data-action=install]");
+    click("#app-version");
     click("#language-btn");
-    expect(notice()).toContain("Установить обновление 1.0.1?");
+    expect(notice()).toContain("Установить 1.0.1? Приложение перезапустится");
+    expect(versionTip()).toBe("Доступно обновление 1.0.1");
     shell.push(update({ phase: "downloading", version: "1.0.1" }));
     shell.push(update({ phase: "available", version: "1.0.1" }));
-    expect(notice()).toContain("Доступно обновление 1.0.1");
+    expect(notice()).toBe("");
+    expect(hidden("#gsi-status")).toBe(false);
   });
 });

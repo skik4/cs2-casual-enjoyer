@@ -161,7 +161,12 @@ describe("the window's style", () => {
   // spec: 07 L2, 07 V2
   it("draws the title bar, the page and the footer on one ground, with no box on a row, bar or card", () => {
     expect(spelled(tokens().get("--ground") ?? "")).toBe("#25282e");
-    for (const part of [".window-bar", ".main-content", ".custom-footer-bar"]) {
+    for (const part of [
+      ".rail",
+      ".window-bar",
+      ".main-content",
+      ".custom-footer-bar",
+    ]) {
       const backgrounds = rulesFor(part)
         .map((rule) => rule.declarations.get("background"))
         .filter(Boolean);
@@ -178,10 +183,12 @@ describe("the window's style", () => {
       ".state-block",
       ".notice",
       ".notice-text",
-      ".view-tabs",
+      ".rail-items",
+      ".rail-foot",
+      ".page-head",
       ".maps-status",
-      ".maps-section",
-      ".maps-section-head",
+      ".settings-section",
+      ".section-head",
       ".map-row",
       ".server-row",
       ".map-sources",
@@ -396,35 +403,110 @@ describe("the CS2 launch and the footer", () => {
   });
 });
 
-describe("the title bar", () => {
+describe("the frame", () => {
+  /** The declarations of the one rule whose selector is `selector`. */
+  function rule(selector: string): Map<string, string> {
+    const found = rules().filter((each) => each.selectors.includes(selector));
+    expect(
+      found.map((each) => each.sheet),
+      selector
+    ).toHaveLength(1);
+    return found[0]?.declarations ?? new Map<string, string>();
+  }
+
   // spec: 07 W3, 07 V4, 07 V5
-  it("holds the name, then the language, the tutorial, minimise and close, each a square window button", () => {
+  it("holds minimise and close, each a square window button, and drags the window with the rail's top", () => {
     const parsed = new DOMParser().parseFromString(page, "text/html");
     const bar = parsed.querySelector(".window-bar");
     expect(bar?.hasAttribute("data-tauri-drag-region")).toBe(true);
-    expect(bar?.firstElementChild?.classList.contains("window-bar-title")).toBe(
-      true
-    );
+    // No name: the taskbar names the window (07 W5).
+    expect(bar?.textContent.trim()).toBe("");
     const buttons = [
       ...parsed.querySelectorAll<HTMLButtonElement>(".window-bar button"),
     ];
     expect(buttons.map((button) => button.id)).toEqual([
-      "language-btn",
-      "tutorial-btn",
       "window-minimize",
       "window-close",
     ]);
-    for (const button of buttons)
-      expect(button.classList.contains("window-btn"), button.id).toBe(true);
-    // The tutorial is a drawn question mark: its name is read out, not drawn.
-    const tutorial = parsed.getElementById("tutorial-btn");
-    expect(tutorial?.querySelector("img")).not.toBeNull();
+    const drag = parsed.querySelector(".rail .rail-drag");
+    expect(drag?.hasAttribute("data-tauri-drag-region")).toBe(true);
+    expect(rule(".rail-drag").get("height")).toBe("var(--height-window-bar)");
+    // The rail's foot: the tutorial and the language, the logos, all square window
+    // buttons; the tutorial a drawn question mark whose name is its tooltip's.
+    const foot = [
+      ...parsed.querySelectorAll<HTMLElement>(".rail-foot .window-btn"),
+    ];
     expect(
-      [...(tutorial?.querySelectorAll("[data-i18n]") ?? [])].map((element) =>
-        element.classList.contains("visually-hidden")
+      foot.map((button) => button.id || button.getAttribute("href"))
+    ).toEqual([
+      "tutorial-btn",
+      "language-btn",
+      "steam://openurl/https://steamcommunity.com/id/skik4",
+      "https://github.com/skik4",
+    ]);
+    expect(parsed.querySelector("#tutorial-btn img")).not.toBeNull();
+    for (const button of foot) expect(button.title, button.id).toBe("");
+  });
+
+  // spec: 07 L3, 07 L1
+  it("puts the content 20 after the rail and 64 before the edge at any width, its parts 22 apart", () => {
+    const page = tokens();
+    expect(page.get("--rail-width")).toBe("56px");
+    expect(page.get("--content-left")).toBe("20px");
+    expect(page.get("--content-right")).toBe("64px");
+    expect(page.get("--content-top")).toBe("8px");
+    expect(page.get("--zone-gap")).toBe("22px");
+    expect(rule(".container").get("padding")).toBe(
+      "var(--content-top) var(--content-right) 0 var(--content-left)"
+    );
+    expect(rule(".container").get("gap")).toBe("var(--zone-gap)");
+    // No column width and no wider column for a wider window.
+    expect(
+      rules().filter(
+        (each) =>
+          each.declarations.has("max-width") &&
+          each.selectors.some((selector) =>
+            /app-viewport|container/.test(selector)
+          )
       )
-    ).toEqual([true]);
-    expect(tutorial?.getAttribute("data-i18n-attr")).toBe("title");
+    ).toEqual([]);
+    expect(sheets["responsive.css"]).toBeUndefined();
+    expect(rule(".main-content").get("left")).toBe("var(--rail-width)");
+    expect(rule(".custom-footer-bar").get("padding")).toBe(
+      "0 var(--content-right) 0 var(--content-left)"
+    );
+    // The list scrolls under the head; Settings scrolls whole.
+    expect(rule(".page-list").get("overflow-y")).toBe("auto");
+    expect(rule(".settings-page").get("overflow-y")).toBe("auto");
+  });
+
+  // spec: 07 L4, 07 L5, 07 L7, 07 L9, 07 V5
+  it("draws the rail's items 40 square with 20 icons, the open one white with a blue bar, and the tooltip in Steam's button grey", () => {
+    const item = rule(".rail-item");
+    expect([item.get("width"), item.get("height")]).toEqual(["40px", "40px"]);
+    expect(item.get("color")).toBe("var(--text-2)");
+    const icon = rule(".rail-icon");
+    expect([icon.get("width"), icon.get("height")]).toEqual(["20px", "20px"]);
+    const bar = rule(".rail-item.active::before");
+    expect([bar.get("width"), bar.get("height")]).toEqual(["3px", "22px"]);
+    expect(bar.get("background")).toBe("var(--blue)");
+    const count = rule(".rail-item .tab-count");
+    expect(count.get("font-size")).toBe("10.5px");
+    expect(count.get("font-weight")).toBe("var(--font-weight-bold)");
+    const tip = rule(".tipbox");
+    expect(tip.get("background")).toBe("var(--button)");
+    expect(tip.get("font-size")).toBe("12.5px");
+    expect(tip.get("box-shadow")).toBe("0 2px 8px var(--shade)");
+    expect(spelled(tokens().get("--shade") ?? "")).toBe("rgba(0, 0, 0, 0.5)");
+    expect(spelled(tokens().get("--button") ?? "")).toBe("#3d4450");
+    const version = rule(".rail-version");
+    expect(version.get("font-size")).toBe("11px");
+    expect(version.get("color")).toBe("var(--text-3)");
+    expect(rule(".rail-version.offered").get("color")).toBe("var(--green)");
+    // The green stays under the mouse: the hover's grey would hide the offer.
+    expect(
+      rule(".rail-version.offered:hover:not(:disabled)").get("color")
+    ).toBe("var(--green)");
   });
 });
 
@@ -617,20 +699,21 @@ describe("the Servers tab", () => {
   });
 
   // spec: 04 §10.2, 04 §10.3
-  it("writes the status line 13.5 in grey, the heads 15 medium, the counts 15 right-aligned in 80 with tabular figures, and a read in grey with a blue arc", () => {
+  it("writes the status line 13 in grey, the heads 15 medium, the counts 13.5 grey right-aligned in 70 with tabular figures, and a read in grey with a blue arc", () => {
     const status = rule(".maps-status");
-    expect(status.get("font-size")).toBe("13.5px");
+    expect(status.get("font-size")).toBe("13px");
     expect(status.get("color")).toBe("var(--text-2)");
     expect(status.get("text-overflow")).toBe("ellipsis");
     expect(rule(".maps-status:empty").get("display")).toBe("none");
-    const head = rule(".maps-section-head");
+    const head = rule(".section-head");
     expect(head.get("font-size")).toBe("15px");
     expect(head.get("font-weight")).toBe("var(--font-weight-medium)");
     expect(head.get("color")).toBe("var(--text)");
     const count = rule(".source-count");
-    expect(count.get("width")).toBe("80px");
+    expect(count.get("width")).toBe("70px");
     expect(count.get("text-align")).toBe("right");
-    expect(count.get("font-size")).toBe("15px");
+    expect(count.get("font-size")).toBe("13.5px");
+    expect(count.get("color")).toBe("var(--text-2)");
     expect(count.get("font-variant-numeric")).toBe("tabular-nums");
     expect(rule(".source-reading").get("color")).toBe("var(--text-2)");
     expect(rule(".source-reading .loading-spinner").get("color")).toBe(

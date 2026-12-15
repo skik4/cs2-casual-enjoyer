@@ -15,7 +15,10 @@
 /* Layout components */
 @import url("./layout.css");
 
-/* Window bar component */
+/* The side rail and its tooltip */
+@import url("./rail.css");
+
+/* The title bar */
 @import url("./window-bar.css");
 
 /* Form components */
@@ -50,6 +53,3 @@
 
 /* Button components (existing unified buttons) */
 @import url("./unified-buttons.css");
-
-/* Responsive design */
-@import url("./responsive.css");

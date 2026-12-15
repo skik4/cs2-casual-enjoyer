@@ -101,8 +101,13 @@ describe("the page", () => {
     );
     click("#language-btn");
     expect(shell.sent.at(-1)).toEqual({ type: "setLanguage", language: "ru" });
+    expect(document.getElementById("maps-name")?.textContent.trim()).toBe(
+      "Серверы"
+    );
     expect(
-      document.querySelector(".view-tab[data-view=maps] span")?.textContent
+      document
+        .querySelector(".view-tab[data-view=maps]")
+        ?.getAttribute("aria-label")
     ).toBe("Серверы");
     expect(document.querySelector("#friends .game-text")?.textContent).toBe(
       "Не в CS2"
@@ -118,26 +123,21 @@ describe("the page", () => {
   });
 
   // spec: 07 L4, 07 L6, 04 §6.1, 07 L7
-  it("tells the core which tab is open, and shows each tab's tool with it alone", () => {
+  it("tells the core which page is open, with each page's tool in its own head", () => {
     app.showView("maps");
     expect(shell.sent.at(-1)).toEqual({ type: "setView", view: "maps" });
     expect(
       document.getElementById("maps-view")?.classList.contains("hidden")
     ).toBe(false);
+    // The nickname filter heads Friends, the status line Servers; Settings has none.
+    const tool = (id: string) =>
+      document.getElementById(id)?.closest(".page-head")?.parentElement?.id;
+    expect(tool("friend-filter-input")).toBe("friends-view");
+    expect(tool("map-finder-status")).toBe("maps-view");
     expect(
-      document
-        .getElementById("friend-filter-input")
-        ?.classList.contains("hidden")
-    ).toBe(true);
-    // "Prime only" left the tab bar for the Account tab's settings (02 AP-8).
-    expect(document.querySelector("[data-tool-for=maps]")).toBeNull();
-    app.showView("friends");
-    expect(
-      document
-        .getElementById("friend-filter-input")
-        ?.classList.contains("hidden")
-    ).toBe(false);
-    // The Account tab has no tool beside the tabs (design/components.md, "Tabs").
+      document.querySelector("#account-view .page-head .page-tool")
+    ).toBeNull();
+    expect(document.querySelector("[data-tool-for]")).toBeNull();
     click(".view-tab[data-view=account]");
     expect(shell.sent.at(-1)).toEqual({ type: "setView", view: "account" });
     expect(
@@ -146,36 +146,113 @@ describe("the page", () => {
       )
     ).toEqual(["false", "false", "true"]);
     expect(
-      [...document.querySelectorAll<HTMLElement>("[data-tool-for]")].filter(
-        (tool) => !tool.classList.contains("hidden")
-      )
-    ).toEqual([]);
+      document.querySelector(".view-tab.active")?.getAttribute("data-view")
+    ).toBe("account");
     expect(
       document.getElementById("account-view")?.classList.contains("hidden")
     ).toBe(false);
   });
 
-  // spec: 07 L4, 02 §15, 02 §16
-  it("has three tabs, Friends, Servers and Account, and no fake friends anywhere", () => {
+  // spec: 07 L4, 07 L5, 02 §15, 02 §16
+  it("has three pages on the rail, Friends, Servers and Settings, and no fake friends anywhere", () => {
+    shell.push(snapshot({ friends: [friend()] }));
     const tabs = [...document.querySelectorAll<HTMLElement>(".view-tab")].map(
-      (tab) => [tab.dataset.view, tab.querySelector("span")?.textContent]
+      (tab) => [
+        tab.dataset.view,
+        tab.getAttribute("aria-label"),
+        tab.querySelector(".rail-icon")?.getAttribute("data-icon"),
+        tab.querySelector(".tab-count")?.textContent ?? null,
+      ]
     );
-    // The Servers tab keeps the core's name for its view, "maps" (04 §6.1).
+    // The Servers page and Settings keep the core's names for their views, "maps" and
+    // "account" (04 §6.1); Settings has no count.
     expect(tabs).toEqual([
-      ["friends", "Friends"],
-      ["maps", "Servers"],
-      ["account", "Account"],
+      ["friends", "Friends", "friends", "1"],
+      ["maps", "Servers", "servers", ""],
+      ["account", "Settings", "settings", null],
     ]);
+    expect(document.getElementById("view-tabs")?.getAttribute("role")).toBe(
+      "tablist"
+    );
+    expect(document.getElementById("page-count-friends")?.textContent).toBe(
+      "1"
+    );
     expect(document.querySelectorAll(".app-view")).toHaveLength(3);
     // 0.9's account bar and panel above the tabs are gone (02 §16).
     expect(document.getElementById("account-bar")).toBeNull();
     expect(document.getElementById("account-panel")).toBeNull();
     expect(document.getElementById("account-edit-btn")).toBeNull();
-    shell.push(snapshot({ friends: [friend()] }));
     expect(
       document.querySelectorAll("#friends .friend button[data-action=join]")
     ).toHaveLength(1);
     expect(document.body.innerHTML).not.toMatch(/fake/i);
+  });
+
+  // spec: 07 L7, 07 L11
+  it("names each rail item in a tooltip on hover and on focus, and by its accessible name", () => {
+    shell.push(snapshot({ friends: [friend()] }));
+    const tip = () => {
+      const element = document.getElementById("rail-tip");
+      return element?.classList.contains("hidden")
+        ? null
+        : element?.textContent;
+    };
+    const items = [
+      ...document.querySelectorAll<HTMLElement>(".rail [data-tip]"),
+    ];
+    const names: (string | null | undefined)[] = [];
+    for (const item of items) {
+      item.dispatchEvent(new MouseEvent("mouseenter"));
+      names.push(tip());
+      expect(item.getAttribute("aria-label")).toBe(tip());
+      expect(item.getAttribute("aria-describedby")).toBe("rail-tip");
+      item.dispatchEvent(new MouseEvent("mouseleave"));
+      expect(tip()).toBeNull();
+    }
+    expect(names).toEqual([
+      "Friends",
+      "Servers",
+      "Settings",
+      "Show Tutorial",
+      "Switch Language",
+      "Open skik4's Steam profile",
+      "Open skik4's GitHub profile",
+    ]);
+    // Keyboard focus shows it as well, and the language switch renames it at once.
+    const settings = document.querySelector<HTMLElement>(
+      ".view-tab[data-view=account]"
+    );
+    settings?.focus();
+    expect(tip()).toBe("Settings");
+    click("#language-btn");
+    settings?.focus();
+    expect(tip()).toBe("Настройки");
+    settings?.blur();
+    expect(tip()).toBeNull();
+  });
+
+  // spec: 07 L1, 07 L3
+  it("puts each page's head over its list, which scrolls alone; Settings scrolls whole", () => {
+    for (const view of ["friends-view", "maps-view"]) {
+      const children = [...(document.getElementById(view)?.children ?? [])];
+      expect(
+        children.map((child) => child.className),
+        view
+      ).toEqual(["page-head", "page-list"]);
+    }
+    const settings = document.getElementById("account-view");
+    expect(settings?.classList.contains("settings-page")).toBe(true);
+    expect(settings?.querySelector(".page-list")).toBeNull();
+    // The page's parts follow the notice and the state block.
+    const container = document.querySelector(".container");
+    expect([...(container?.children ?? [])].map((child) => child.id)).toEqual([
+      "notifications",
+      "state-block",
+      "lobby-maps",
+      "friends-view",
+      "maps-view",
+      "account-view",
+    ]);
   });
 
   // spec: 02 FL-6, 09 LB-11

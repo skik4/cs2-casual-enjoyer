@@ -429,6 +429,14 @@ Texts: `views.fakeFriends`, `views.fakeFriendsEmpty`, `friends.addFakeFriend`, `
 
 One of the two shows above the join bar and the tabs (`index.html:77-165`). Since commit `15ef378` (2026-10-25), which replaced a credentials block that took a third of the window on every tab.
 
+**1.0, the side rail (owner, 2026-12-15; design/components.md, "Settings page"):** the Account tab becomes the **Settings page** ("Настройки"), with a cog on the rail ([07](07-ui-shell-security-and-updates.md) L4). Its head "Settings", then three sections, each under its head, 22 px apart:
+
+- "Account" ("Аккаунт"): the profile, the credential row and the SteamID row, or the setup in their place;
+- "Search" ("Поиск"): AP-8's three check boxes, as they are;
+- "Player sources" ("Источники игроков"): the sources block and the key's rows, moved from the Servers page ([04](04-maps.md) 10.3).
+
+The state block is not on Settings, so the page fits the window. Every start that needs the setup opens Settings, where the Account tab opened before (AP-1). A notice's or a blocked join's "Account" action reads "Settings" ("Настройки") and opens Settings (NT-2). _Test_: `ui/src/tests/account.test.ts` "puts the account, the search and the player sources on Settings, each under its head".
+
 **1.0, variant 1 (owner, 2026-11-26; design/components.md, "Account tab" and "Setup"; stage 6 of design/plan.md):** both become the **Account tab** ("Аккаунт"), the third after Friends and Servers, with no tool beside the tabs ([07](07-ui-shell-security-and-updates.md) L4, L6). Nothing of the account stays above the tabs. The tab shows:
 
 - the **profile**: the picture, 56 px; the name, 20 px medium; the token line after a 7 px drawn dot (AP-7); "Refresh friends" ("Обновить друзей"), a grey long button that runs the load of section 8;

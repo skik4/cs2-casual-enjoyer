@@ -98,12 +98,12 @@
 }
 
 /* ===== Settings (02 AP-8) ===== */
-/* The head as the Servers tab's sections have it, then one row per check box:
-   the box at the left, its label over its sentence, 14 apart */
+/* The Search section (design/components.md, "Settings page"): one row
+   per check box, 16 apart, the box at the left, its name over its sentence */
 .settings-rows {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .check-box.setting-row {
@@ -127,14 +127,14 @@
 }
 
 .setting-label {
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: var(--font-weight-medium);
   color: var(--text);
 }
 
 .setting-sub {
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--text-2);
 }
 

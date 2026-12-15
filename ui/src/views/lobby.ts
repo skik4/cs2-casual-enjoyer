@@ -3,7 +3,7 @@
 // the row of chips, one per casual map. Its check boxes are in the Account tab's settings
 // (02 AP-8).
 
-import type { LobbyView, Place, Shell, Snapshot } from "../contract";
+import type { LobbyView, Place, Shell, Snapshot, ViewName } from "../contract";
 import { byId, h, show } from "../dom";
 import { t } from "../i18n";
 import type { StepTone } from "./state";
@@ -175,6 +175,9 @@ export function noTokenLook(): LobbyLook {
 export class LobbyMaps {
   private readonly row = byId("lobby-maps");
   private drawn = "";
+  private snapshot: Snapshot | null = null;
+  /** Settings shows no chips, as it shows no state block (02 §16). */
+  private onSettings = false;
 
   constructor(private readonly shell: Shell) {
     this.row.addEventListener("click", (event) => {
@@ -191,8 +194,9 @@ export class LobbyMaps {
    * chip, before CS2's maps or any server is known.
    */
   draw(snapshot: Snapshot | null, force = false): void {
+    this.snapshot = snapshot;
     const lobby = snapshot?.lobby ?? null;
-    const shown = lobby !== null && lobby.chips.length > 0;
+    const shown = lobby !== null && lobby.chips.length > 0 && !this.onSettings;
     show(this.row, shown);
     if (!lobby || !shown) return;
     const model = JSON.stringify(lobby.chips);
@@ -219,5 +223,11 @@ export class LobbyMaps {
         )
       )
     );
+  }
+
+  /** The page changed: no chips on Settings. */
+  setPage(page: ViewName): void {
+    this.onSettings = page === "account";
+    this.draw(this.snapshot);
   }
 }

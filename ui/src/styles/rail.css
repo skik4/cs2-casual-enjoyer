@@ -1,0 +1,191 @@
+/* The side rail (07 L4, L7; design/components.md, "Side rail"): 56 wide
+   on the ground, the window's full height. From 52 down, one 40 square
+   item per page; at its foot the tutorial, the language, a hairline, the
+   author's links and the version. Its top 40 drags the window with the
+   title bar (07 W3) */
+
+.rail {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--rail-width);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 52px 0 12px;
+  box-sizing: border-box;
+  background: var(--ground);
+  user-select: none;
+  z-index: var(--z-window-bar);
+}
+
+.rail-drag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--height-window-bar);
+  -webkit-app-region: drag;
+}
+
+.rail-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* A page's item: its drawn icon 20 square in the secondary grey, white
+   while its page is open, with Steam's blue bar at the window's edge */
+.rail-item {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: color var(--anim-duration);
+}
+
+.rail-item:hover,
+.rail-item.active {
+  color: var(--text);
+}
+
+.rail-item.active::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 9px;
+  width: 3px;
+  height: 22px;
+  border-radius: var(--radius-control);
+  background: var(--blue);
+}
+
+/* The icons: the drawn files as masks over the item's colour */
+.rail-icon {
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask-position: center;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.rail-icon[data-icon="friends"] {
+  mask-image: url("/assets/icons-svg/users.svg");
+}
+
+.rail-icon[data-icon="servers"] {
+  mask-image: url("/assets/icons-svg/map.svg");
+}
+
+.rail-icon[data-icon="settings"] {
+  mask-image: url("/assets/icons-svg/cog.svg");
+}
+
+/* The count at the icon's top right, none while there is nothing to count */
+.rail-item .tab-count {
+  position: absolute;
+  left: 28px;
+  top: 2px;
+  font-size: 10.5px;
+  font-weight: var(--font-weight-bold);
+  color: var(--text-2);
+}
+
+.tab-count:empty {
+  display: none;
+}
+
+.rail-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* A 24 hairline after the language, 10 from the buttons on each side, as
+   the design's render spaces it */
+.rail-hair {
+  width: 24px;
+  height: 1px;
+  margin: 2px 0;
+  background: var(--hair);
+}
+
+/* Steam's and GitHub's logos, 18 square in the grey of the window's
+   signs, white on hover */
+.rail-logo-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* The version: 11 in the third grey under the logos; green and bold
+   while a version is on offer, the only sign of it (owner, 2026-12-15) */
+.rail-version {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-3);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.rail-version:hover:not(:disabled) {
+  color: var(--text-2);
+}
+
+/* The green stays under the mouse: it is the offer's only sign */
+.rail-version.offered,
+.rail-version.offered:hover:not(:disabled) {
+  color: var(--green);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Off in a development run; while a check runs or a version is on its
+   way a click does nothing, and the pointer says so */
+.rail-version:disabled,
+.rail-version.busy {
+  cursor: default;
+}
+
+/* The tooltip (design/components.md, "Tooltip"): Steam's button grey,
+   12.5 in the primary text, one line, lifted by a shadow; 2 right of the
+   rail, so 10 right of its items, centred on the item with an 8 square
+   arrow */
+.tipbox {
+  position: fixed;
+  left: calc(var(--rail-width) + 2px);
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  border-radius: var(--radius-control);
+  background: var(--button);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: var(--font-weight-normal);
+  white-space: nowrap;
+  box-shadow: 0 2px 8px var(--shade);
+  pointer-events: none;
+  z-index: var(--z-window-bar);
+}
+
+.tipbox::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  margin-top: -4px;
+  width: 8px;
+  height: 8px;
+  background: var(--button);
+  transform: rotate(45deg);
+}

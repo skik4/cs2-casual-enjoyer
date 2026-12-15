@@ -3,7 +3,7 @@
 .gsi-status {
   display: inline-flex;
   align-items: center;
-  margin-right: auto;
+  flex: none;
   gap: 8px;
   font-size: inherit;
   color: var(--text-2);

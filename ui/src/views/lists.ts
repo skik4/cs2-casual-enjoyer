@@ -13,7 +13,7 @@ export function filterRows(rows: FriendRow[], filter: string): FriendRow[] {
     : rows;
 }
 
-/** A tab's count: blank for none (02 FL-5). */
+/** A page's count: blank for none (02 FL-5). */
 export function tabCount(count: number): string {
   return count > 0 ? String(count) : "";
 }
@@ -53,7 +53,10 @@ export class Lists {
     const searching = snapshot.lobby.running && this.lead.length === 0;
     renderRows(this.friends, filterRows(friends, this.filter.value), searching);
     show(byId("friends-empty"), friends.length === 0 && snapshot.friendsLoaded);
-    byId("tab-count-friends").textContent = tabCount(friends.length);
+    // The count on the rail's item and in the page's head (07 L5).
+    const count = tabCount(friends.length);
+    byId("tab-count-friends").textContent = count;
+    byId("page-count-friends").textContent = count;
   }
 
   private click(event: Event): void {

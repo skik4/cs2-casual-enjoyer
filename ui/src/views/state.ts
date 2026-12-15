@@ -1,5 +1,6 @@
 // The state block (03 §11; 09 LB-3; design/components.md, "State block" and "Steps"): what
-// the app does now, under the title bar. It always shows, in this order of precedence:
+// the app does now, above the page's head on Friends and Servers. It shows, in this order
+// of precedence:
 //
 // - the CS2 launch while one of its phases shows (05 §10.4): the capital line "CS2", a
 //   title, a sentence and its buttons, with no steps;
@@ -19,6 +20,7 @@ import type {
   PlaceView,
   Shell,
   Snapshot,
+  ViewName,
 } from "../contract";
 import { byId, setText, show } from "../dom";
 import { t, tPlural } from "../i18n";
@@ -186,14 +188,7 @@ export function launchLook(view: LaunchView): LaunchLook {
   }
 }
 
-type Action =
-  | "cancel"
-  | "close"
-  | "launch"
-  | "lobbyStart"
-  | "lobbyStop"
-  | "notPrime"
-  | "exclude";
+type Action = "cancel" | "close" | "launch" | "lobbyStart" | "lobbyStop";
 
 export class StateBlock {
   private snapshot: Snapshot | null = null;
@@ -202,6 +197,8 @@ export class StateBlock {
   /** Where the keyboard was before the launch took the block (05 §10.5). */
   private returnFocus: HTMLElement | null = null;
   private readonly block = byId("state-block");
+  /** The page on screen: the block is not on Settings. */
+  private page: ViewName = "friends";
 
   constructor(private readonly shell: Shell) {
     this.block.addEventListener("click", (event) => {
@@ -230,24 +227,6 @@ export class StateBlock {
         case "lobbyStop":
           this.shell.send({ type: "lobbyStop" });
           break;
-        case "notPrime":
-        case "exclude": {
-          const shown = launch ? null : (this.snapshot?.maps.place ?? null);
-          if (!shown) break;
-          if (button.dataset.action === "notPrime")
-            this.shell.send({
-              type: "notPrime",
-              server: shown.server,
-              on: !shown.notPrime,
-            });
-          else
-            this.shell.send({
-              type: "excludeServer",
-              server: shown.server,
-              on: !shown.excluded,
-            });
-          break;
-        }
       }
     });
   }
@@ -284,6 +263,12 @@ export class StateBlock {
     if (here && back?.isConnected) back.focus();
   }
 
+  /** The page changed: the block shows on Friends and Servers (owner, 2026-12-15). */
+  setPage(page: ViewName): void {
+    this.page = page;
+    this.draw();
+  }
+
   /** Whether the keyboard is in the block, or nowhere. */
   private keyboardHere(): boolean {
     const active = document.activeElement;
@@ -306,7 +291,12 @@ export class StateBlock {
    */
   draw(): void {
     const snapshot = this.snapshot;
-    show(this.block, snapshot !== null);
+    // Not on Settings (design/components.md, "State block"), but for the CS2 launch the
+    // footer's Launch CS2 opened there: the user just asked for it.
+    show(
+      this.block,
+      snapshot !== null && (this.page !== "account" || snapshot.launch !== null)
+    );
     if (!snapshot) return;
     const launch = snapshot.launch;
     const join = launch ? null : shownJoin(snapshot);
@@ -315,41 +305,6 @@ export class StateBlock {
     else if (snapshot.account.panel === "setup")
       this.drawLobby("noToken", noTokenLook());
     else this.drawLobby("lobby", lobbyLook(snapshot.lobby));
-    this.drawPlace(launch ? null : snapshot.maps.place);
-  }
-
-  /**
-   * The current or last server under the steps (04 §7.7, §8.6): the capital line, the map
-   * and its score, the check box "Not Prime", and Exclude or Return. The launch, which has
-   * no steps, has no such line either.
-   */
-  private drawPlace(view: PlaceView | null): void {
-    const line = this.block.querySelector<HTMLElement>(".state-place");
-    if (!line) return;
-    show(line, view !== null);
-    if (!view) return;
-    setText(
-      line.querySelector(".state-place-cap"),
-      t(view.kind === "current" ? "place.current" : "place.last")
-    );
-    setText(line.querySelector(".state-place-name"), placeName(view));
-    const check = this.button("notPrime");
-    if (check) {
-      const on = String(view.notPrime);
-      if (check.getAttribute("aria-checked") !== on)
-        check.setAttribute("aria-checked", on);
-      setText(check.querySelector(".state-place-check"), t("place.notPrime"));
-      const title = t("place.notPrimeTitle");
-      if (check.title !== title) check.title = title;
-    }
-    const exclude = this.button("exclude");
-    if (exclude) {
-      setText(exclude, t(view.excluded ? "common.return" : "place.exclude"));
-      const title = t(
-        view.excluded ? "place.returnTitle" : "place.excludeTitle"
-      );
-      if (exclude.title !== title) exclude.title = title;
-    }
   }
 
   /** The lobby, or the account that cannot work yet (09 LB-3; 02 AP-1). */

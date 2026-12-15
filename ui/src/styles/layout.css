@@ -1,36 +1,35 @@
-/* Layout Components */
+/* The window's frame (07 §2; design/components.md, "Window"): the side
+   rail at the left (rail.css), the title bar over the page (window-bar.css),
+   the page's content, and the footer. The bars and the rail stay; the
+   page's list scrolls, and Settings scrolls whole (07 L1) */
 
 .main-content {
-  flex: 1 1 auto;
+  position: fixed;
+  top: var(--height-window-bar);
+  bottom: var(--height-footer);
+  left: var(--rail-width);
+  right: 0;
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  width: 100vw;
-  /* The window bar is fixed over the top of the page */
-  padding-top: var(--height-window-bar);
-  padding-bottom: var(--height-footer);
-  box-sizing: border-box;
-  /* The same ground as the window bar and the footer, so they meet the
-     page without a seam (07 L2) */
+  /* The same ground as the rail, the title bar and the footer, so they
+     meet the page without a seam (07 L2) */
   background: var(--ground);
 }
 
-/* The content column: 720 wide and centred (07 L3; wider windows in
-   responsive.css) */
 .app-viewport {
-  width: 100%;
-  max-width: var(--column-width);
-  margin: 0 auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
 }
 
-/* The column's parts, top to bottom, separated by space alone: no box, no
-   band, no line between them */
+/* The content: 20 after the rail and 64 before the window's edge at any
+   width, 8 below the title bar (07 L3). Its parts, top to bottom, are
+   separated by space alone: no box, no band, no line between them */
 .container {
-  width: 100%;
-  padding: var(--column-top) 0 var(--zone-gap);
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--content-top) var(--content-right) 0 var(--content-left);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -38,84 +37,102 @@
   gap: var(--zone-gap);
 }
 
-.center-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: var(--space-sm);
+/* The notice and the state block keep their height; the page takes the rest */
+.container > :not(.app-view) {
+  flex: none;
 }
 
-/* Footer */
+/* A page: its head, then its list, which scrolls under the parts above it */
+.app-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--zone-gap);
+}
+
+.page-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Settings scrolls whole, its head and sections alike */
+.settings-page {
+  overflow-y: auto;
+}
+
+.settings-page > * {
+  flex: none;
+}
+
+/* The footer (07 L8; design/components.md, "Footer"): 36 high on the
+   ground, 12.5 in the secondary grey, from 20 after the rail to 64 before
+   the window's edge. The CS2 state, or the update's text in its place;
+   then the current or last server */
 .custom-footer-bar {
-  width: 100vw;
+  position: fixed;
+  bottom: 0;
+  left: var(--rail-width);
+  right: 0;
   min-width: 0;
   height: var(--height-footer);
   background: var(--ground);
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-xs);
-  padding: 0 24px;
+  gap: 8px;
+  padding: 0 var(--content-right) 0 var(--content-left);
   box-sizing: border-box;
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
   z-index: var(--z-footer);
   font-size: 12.5px;
   color: var(--text-2);
+  white-space: nowrap;
   user-select: none;
 }
 
-/* The footer's words, the GSI label's and the update's alike, are 12.5px
-   in the secondary grey */
-.footer-app-title {
-  font-size: inherit;
-  font-weight: 400;
-  color: var(--text-2);
-  display: flex;
+/* The current or last server (04 §7.7): 18 after the CS2 state, behind a
+   hairline with 18 after it; its parts 12 apart. The map and score give
+   way first, cut with an ellipsis */
+.footer-place {
+  display: inline-flex;
   align-items: center;
-  height: 100%;
-  gap: var(--space-sm);
+  gap: 12px;
+  min-width: 0;
+  margin-left: 10px;
+  padding-left: 18px;
+  border-left: 1px solid var(--hair);
 }
 
-/* The version, a click on which checks for updates: the footer's own
-   words, underlined under the mouse as the app's links are. A button, so
-   it takes the font of the page only when told to. */
-.footer-version {
-  padding: 0;
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+.footer-place-cap,
+.footer-place .check-box,
+.footer-place-link {
+  flex: none;
 }
 
-.footer-version:hover:not(:disabled) {
+.footer-place-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--text);
-  text-decoration: underline;
 }
 
-.footer-version:disabled {
-  cursor: default;
+.footer-place .check-box {
+  font-size: inherit;
 }
 
-.footer-author-info {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  margin-left: var(--space-xs);
+.link-btn.footer-place-link {
+  font-size: inherit;
+  font-weight: var(--font-weight-medium);
 }
 
-/* A newer version, all in the footer: the offer with its Install link, the
-   question that asks before anything downloads, the download's bar in
-   Steam's blue with the megabytes in, and the restart in green. Beside the
-   version, so it is not missed */
+/* The update's text in the CS2 state's place (07 §10; owner, 2026-12-15):
+   the question in the primary text, the download's bar in Steam's blue
+   with the megabytes after it, the restart in green */
 .update-notice {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  margin-right: var(--space-md);
+  gap: 8px;
+  flex: none;
   font-size: inherit;
   white-space: nowrap;
   color: var(--text-2);
@@ -155,33 +172,4 @@
 .link-btn.update-notice-link {
   font-size: inherit;
   font-weight: var(--font-weight-medium);
-}
-
-.footer-social-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px;
-  transition: all var(--anim-duration) ease;
-  text-decoration: none;
-}
-
-.footer-social-link:hover {
-  transform: translateY(-1px);
-}
-
-.footer-social-link:active {
-  transform: translateY(0);
-}
-
-.footer-social-icon {
-  width: 18px;
-  height: 18px;
-  filter: brightness(0) saturate(100%) invert(75%) sepia(13%) saturate(456%)
-    hue-rotate(202deg) brightness(91%) contrast(93%);
-  transition: filter var(--anim-duration) ease;
-}
-
-.footer-social-link:hover .footer-social-icon {
-  filter: brightness(0) saturate(100%) invert(100%);
 }

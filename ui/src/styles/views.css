@@ -1,65 +1,37 @@
-/* The view tabs and the Servers tab */
+/* The pages' heads and the Servers page */
 
-/* The tabs: names 24 apart, no line under the strip; only the active tab
-   is underlined. The tab's tool sits level with them at the right, and
-   the list starts 14 below, as the design spaces them */
-.view-tabs {
+/* A page's head (design/components.md, "Page head"): 32 high, the name 17
+   medium with its count 6 after it in the third grey, and the page's own
+   tool at the right: the nickname filter on Friends, the status line on
+   Servers (07 L6) */
+.page-head {
   display: flex;
   align-items: center;
-  gap: 24px;
-  min-height: 30px;
-  margin-bottom: -12px;
+  gap: 12px;
+  min-height: 32px;
+  flex: none;
 }
 
-.view-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 0 6px;
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: var(--text-2);
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: var(--font-weight-normal);
+.page-name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
   white-space: nowrap;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition:
-    color var(--anim-duration),
-    border-color var(--anim-duration);
 }
 
-.view-tab:hover {
-  color: var(--text);
-}
-
-.view-tab.active {
-  color: var(--text);
-  border-bottom-color: var(--blue);
-}
-
-/* How many entries a tab holds: a quiet number after the name */
-.tab-count {
+.page-count {
+  margin-left: -6px;
+  font-size: 17px;
   color: var(--text-3);
 }
 
-.view-tab.active .tab-count {
-  color: var(--text-2);
-}
-
-.tab-count:empty {
+.page-count:empty {
   display: none;
 }
 
-/* The tab's own tool at the right of the tabs: the nickname filter for
-   Friends, "Prime only" for Servers (07 L6) */
-.view-tools {
+.page-tool {
   margin-left: auto;
-  min-width: 0;
-  display: flex;
-  align-items: center;
 }
 
 /* A check box drawn the way Steam's dialogs draw theirs
@@ -110,22 +82,15 @@
   mask: url("/assets/icons-svg/check.svg") center / contain no-repeat;
 }
 
-/* The Servers tab, top to bottom (04 §10.1): the status line, the map
-   rows or the empty text, then the player sources and the key */
-.servers-view {
-  display: flex;
-  flex-direction: column;
-}
-
 /* "updated at 00:13:47 · players searched: 1 214", 12 above the rows. A
    narrow window cuts it short; with nothing to say it takes no room
    (04 §10.2) */
 .maps-status {
-  margin-bottom: 12px;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 
@@ -329,25 +294,27 @@
   margin-bottom: 0;
 }
 
-/* The player sources and the key, each under its head (15 regular): 26
-   below the list, 22 apart, the rows 6 under their head
-   (design/screens/09-sources.png) */
-.maps-section {
+/* The Settings page's sections (design/components.md, "Settings page"):
+   each under its head, 15 medium, 4 above its rows; the page spaces them
+   22 apart */
+.settings-section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: var(--zone-gap);
+  gap: 4px;
 }
 
-.maps-section + .maps-section {
-  margin-top: 22px;
-}
-
-.maps-section-head {
+.section-head {
   margin: 0;
   font-size: 15px;
   font-weight: var(--font-weight-medium);
   color: var(--text);
+}
+
+/* With the main credential a key, one line under the sources */
+.settings-line {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-2);
 }
 
 /* One row per source: its name over what it is or its read, the count,
@@ -360,11 +327,11 @@
 /* The count, right-aligned in 80 with tabular figures */
 .source-count {
   flex: none;
-  width: 80px;
+  width: 70px;
   text-align: right;
-  font-size: 15px;
+  font-size: 13.5px;
   font-variant-numeric: tabular-nums;
-  color: var(--text);
+  color: var(--text-2);
 }
 
 /* Read lists, then Clear, in two columns at the right edge, so the counts

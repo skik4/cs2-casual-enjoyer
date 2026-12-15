@@ -605,9 +605,10 @@ Owner, 2026-12-15: a half-empty map the user left should not catch the next sear
   - at the left, "Current server" ("Текущий сервер") or "Last server" ("Последний сервер"), then the map's name and the score;
   - at the right, the check box "Not Prime" ("Не Prime", 8.6) and the long button "Exclude" or "Return", each with a tooltip saying what it does.
   - The line is not read out as the live region's change: its score changes every round.
-  - The CS2 launch, which has no steps, has no such line either.
+  - The CS2 launch, which has no steps, has no such line either. Replaced on 2026-12-15 by the footer's line below, which shows through a launch.
   - The current server wins over the last one.
-- _Test_: `core/src/maps/finder/tests.rs` "an excluded server is no candidate for a map join, and Return brings it back"; `core/src/app/tests.rs` "the last server is the one the user left, and excluding it skips it in the search", "while Steam still shows the user on another map, the current server waits for Steam"; `core/src/app/places.rs` "the current server becomes the last when the user leaves or moves", "back on the last server the user is on it again with what it kept"; `core/src/join/tests/maps.rs` "a map attempt passes over an excluded server a candidate moved onto"; `ui/src/tests/state.test.ts` "shows the current or last server with Not Prime and Exclude server, or Return"; `ui/src/tests/servers.test.ts` "gives an excluded server Return and the word excluded, and says not Prime in the Prime tag's place".
+  - **1.0, the side rail (owner, 2026-12-15; design/components.md, "Footer"):** the line moves to the footer, after the CS2 state and behind a hairline, so it shows on every page and through a CS2 launch. "Exclude" and "Return" become links, as the footer's other actions are. The map and score are cut with an ellipsis when the room runs out. While the update's text takes the CS2 state's place, the label "Current server" or "Last server" goes ([07](07-ui-shell-security-and-updates.md) L10). _Test_: `ui/src/tests/state.test.ts` "shows the current or last server in the footer with Not Prime and Exclude, or Return".
+- _Test_: `core/src/maps/finder/tests.rs` "an excluded server is no candidate for a map join, and Return brings it back"; `core/src/app/tests.rs` "the last server is the one the user left, and excluding it skips it in the search", "while Steam still shows the user on another map, the current server waits for Steam"; `core/src/app/places.rs` "the current server becomes the last when the user leaves or moves", "back on the last server the user is on it again with what it kept"; `core/src/join/tests/maps.rs` "a map attempt passes over an excluded server a candidate moved onto"; `ui/src/tests/state.test.ts` "shows the current or last server in the footer with Not Prime and Exclude, or Return"; `ui/src/tests/servers.test.ts` "gives an excluded server Return and the word excluded, and says not Prime in the Prime tag's place".
 
 ## 8. Prime
 
@@ -683,7 +684,7 @@ Rules:
 - It is saved in the settings as `maps_prime_only: true`, and removed when off. It is restored at start (`src/ui/map-finder-view.js:270-280`, `src/core/app.js:302`). A failed save is logged, and the switch stays as clicked.
 - When it hides every known server, the empty list says "No server with a visible Prime player right now. The others are hidden by "Prime only". Still searching."
 - **1.0, variant 1 (design/components.md, "Check box"):** the switch is the Servers tab's tool, beside the tabs ([07](07-ui-shell-security-and-updates.md) L6): a check box 16 square, radius 2, outlined in the edge colour while off, filled blue with a drawn white check while on, 8 from its label "Prime only" ("Только Prime") in the secondary grey. It is a button announced as a check box, checked as the core's snapshot says; a click asks the core to turn it over. _Test_: `ui/src/tests/servers.test.ts` "has Prime only as a check box in the Account tab's settings, which a click asks the core to turn over"; `ui/src/tests/style.test.ts` "draws Prime only as the design's check box: …".
-- **1.0 (owner, 2026-11-29):** the check box moves to the Account tab's settings ([02](02-account-and-friends.md) AP-8), with the sentence "Lists and joins by map only servers where a player with a sign of Prime is seen. No proof that the server is all Prime." ("Показывать и подключать к карте только серверы, где виден игрок с признаком Prime. Это не гарантия, что на сервере только Prime.") The Servers tab has no tool beside the tabs then. Its empty text adds where the check box is: "The others are hidden by "Prime only" on the Account tab." ("Остальные скрыты галочкой «Только Prime» на вкладке «Аккаунт».")
+- **1.0 (owner, 2026-11-29):** the check box moves to the Account tab's settings ([02](02-account-and-friends.md) AP-8), with the sentence "Lists and joins by map only servers where a player with a sign of Prime is seen. No proof that the server is all Prime." ("Показывать и подключать к карте только серверы, где виден игрок с признаком Prime. Это не гарантия, что на сервере только Prime.") The Servers tab has no tool beside the tabs then. Its empty text adds where the check box is: "The others are hidden by "Prime only" on the Account tab." ("Остальные скрыты галочкой «Только Prime» на вкладке «Аккаунт».") **1.0, the side rail (owner, 2026-12-15):** the Account tab is Settings, and the text names it: "The others are hidden by "Prime only" in the settings." ("Остальные скрыты галочкой «Только Prime» в настройках.")
 
 Why:
 
@@ -906,6 +907,8 @@ Tests: `steam-presence.test.js:297` "lists someone else's friends with an API ke
 
 ### 10.1 Layout
 
+**1.0, the side rail (owner, 2026-12-15; design/components.md, "Page head" and "Map and server rows"):** the Maps view is the Servers page, opened from the rail ([07](07-ui-shell-security-and-updates.md) L4). Its head holds its name, its count and the status line at the right (10.2). The sources block and the key's rows move to Settings, under "Player sources" ("Источники игроков", 10.3). _Test_: `ui/src/tests/servers.test.ts` "is named Servers, counts its maps, with the status line in its head and the sources on Settings".
+
 From the top (`index.html:182-185`, `:200`, `:243-271`):
 
 - The "Maps" tab, between Friends and Fake Friends, shows the number of maps listed, and nothing for none (`src/ui/view-tabs.js:63`).
@@ -969,6 +972,8 @@ Empty list, the first that applies (`src/ui/map-finder-view.js:789-804`):
 - _Test_: `ui/src/tests/servers.test.ts` "says when it last looked and how many players it searches, in both languages", "keeps the empty texts, the first that applies, in both languages"; `ui/src/tests/views.test.ts` "says when it last looked and how many it asked about".
 
 ### 10.3 Sources block
+
+**1.0, the side rail (owner, 2026-12-15):** the block and the key's rows sit on Settings, under "Player sources" ("Источники игроков"). With the main credential a key, the key's rows give way to one line under the sources, "The main API key reads the friends lists." ("Списки друзей читает основной ключ API.", `mapFinder.fofUsesMainKey`). _Test_: `ui/src/tests/servers.test.ts` "gives the key's rows way to one line while the main key reads the lists".
 
 Each of the three rows has a name with a tooltip, a count, a state and buttons (`src/ui/map-finder-view.js:421-601`). Counts are written with thousands set apart as the language writes them: "19 510" in Russian, "19,510" in English.
 

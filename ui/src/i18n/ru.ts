@@ -5,7 +5,6 @@ import type { Messages } from "./en";
 export const ru: Messages = {
   common: {
     appTitle: "Casual Enjoyer",
-    tutorial: "Обучение",
     showTutorialTitle: "Показать обучение",
     minimize: "Свернуть",
     close: "Закрыть",
@@ -117,7 +116,7 @@ export const ru: Messages = {
   views: {
     friends: "Друзья",
     servers: "Серверы",
-    account: "Аккаунт",
+    settings: "Настройки",
     friendsEmpty: "Друзей в casual нет",
     friendsEmptySub: "Лобби работает и без друзей: поиск идёт по картам лобби.",
   },
@@ -185,7 +184,8 @@ export const ru: Messages = {
   },
 
   settings: {
-    title: "Настройки",
+    accountTitle: "Аккаунт",
+    title: "Поиск",
     pauseInMenu: "Пауза в меню",
     pauseInMenuSub:
       "Если выйти из матча в главное меню, поиск лобби никуда не подключает до следующего матча casual или до кнопки «Начать поиск».",
@@ -341,7 +341,6 @@ export const ru: Messages = {
     confirmClear: "Подтвердить",
     keyNotSet: "Ключ не задан",
     keySaved: "Ключ сохранён",
-    keyMain: "Используется основной ключ API",
     changeKey: "Изменить",
     hideKey: "Скрыть",
     searching: "поиск…",
@@ -385,25 +384,21 @@ export const ru: Messages = {
     primeServersTitle:
       "Серверов, где виден игрок с признаком Prime: {count} из {total}",
     noPrimeServers:
-      "Сейчас нет серверов, где виден игрок с Prime. Остальные скрыты галочкой «Только Prime» на вкладке «Аккаунт». Поиск продолжается.",
+      "Сейчас нет серверов, где виден игрок с Prime. Остальные скрыты галочкой «Только Prime» в настройках. Поиск продолжается.",
   },
 
   update: {
     available: "Доступно обновление {version}",
-    install: "Установить",
-    installTitle: "Скачает обновление и перезапустит приложение",
-    confirm: "Установить обновление {version}? Приложение перезапустится",
+    confirm: "Установить {version}? Приложение перезапустится",
     yes: "Да",
     no: "Нет",
     downloading: "Скачивается обновление {version}",
     size: "{transferred} из {total} МБ",
     percent: "{percent}%",
     installing: "Установка обновления {version} и перезапуск…",
-    failed: "Обновление {version} не скачалось",
-    retry: "Повторить",
+    failedTitle: "Обновление {version} не скачалось, нажатие повторит загрузку",
     ready: "Обновление {version} скачано",
-    waiting:
-      "Обновление {version} скачано: установится, когда закончится подключение",
+    waiting: "{version} скачано, установится после подключения",
     checkTitle: "Проверить обновления",
     checking: "Проверка обновлений…",
     latest: "Обновлений нет",
@@ -439,7 +434,7 @@ export const ru: Messages = {
     steamId: {
       line: "Нужен SteamID64",
       sentence: "Ключ API не указывает аккаунт.",
-      action: "Аккаунт",
+      action: "Настройки",
     },
     turnedDown: {
       line: "Steam отклонил токен или ключ",

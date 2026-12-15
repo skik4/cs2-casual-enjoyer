@@ -7,40 +7,125 @@
   </head>
 
   <body>
-    <div class="window-bar" data-tauri-drag-region>
-      <span
-        class="window-bar-title"
-        data-tauri-drag-region
-        data-i18n="common.appTitle"
-        >Casual Enjoyer</span
+    <!-- The side rail (07 L4, L7; design/components.md, "Side rail"): a tab per page, then
+         the tutorial, the language, the author's links and the version at its foot. Its
+         top 40 drags the window with the title bar (07 W3). -->
+    <nav class="rail">
+      <div class="rail-drag" data-tauri-drag-region></div>
+      <div
+        class="rail-items"
+        id="view-tabs"
+        role="tablist"
+        aria-orientation="vertical"
       >
-      <div class="window-bar-btns">
         <button
-          class="window-btn"
-          id="language-btn"
-          data-i18n="common.languageSwitchTitle"
-          data-i18n-attr="title"
+          class="view-tab rail-item active"
+          data-view="friends"
+          data-tip="views.friends"
+          role="tab"
+          aria-selected="true"
+          aria-controls="friends-view"
         >
-          EN
+          <span class="rail-icon" data-icon="friends" aria-hidden="true"></span>
+          <span
+            id="tab-count-friends"
+            class="tab-count"
+            aria-hidden="true"
+          ></span>
         </button>
+        <!-- The Servers page, 0.9's Maps tab (07 L4): the core still calls its view
+             "maps" (04 §6.1) -->
+        <button
+          class="view-tab rail-item"
+          data-view="maps"
+          data-tip="views.servers"
+          role="tab"
+          aria-selected="false"
+          aria-controls="maps-view"
+        >
+          <span class="rail-icon" data-icon="servers" aria-hidden="true"></span>
+          <span id="tab-count-maps" class="tab-count" aria-hidden="true"></span>
+        </button>
+        <!-- The Settings page, the Account tab before (02 §16): no count. The core still
+             calls its view "account". -->
+        <button
+          class="view-tab rail-item"
+          data-view="account"
+          data-tip="views.settings"
+          role="tab"
+          aria-selected="false"
+          aria-controls="account-view"
+        >
+          <span
+            class="rail-icon"
+            data-icon="settings"
+            aria-hidden="true"
+          ></span>
+        </button>
+      </div>
+      <div class="rail-foot">
         <button
           class="window-btn"
           id="tutorial-btn"
-          data-i18n="common.showTutorialTitle"
-          data-i18n-attr="title"
+          type="button"
+          data-tip="common.showTutorialTitle"
         >
           <img
             src="/assets/icons-svg/help_24dp_000000_FILL0_wght400_GRAD0_opsz24.svg"
             alt=""
             class="icon-16"
           />
-          <span class="visually-hidden" data-i18n="common.tutorial"
-            >Tutorial</span
-          >
         </button>
+        <button
+          class="window-btn"
+          id="language-btn"
+          type="button"
+          data-tip="common.languageSwitchTitle"
+        >
+          EN
+        </button>
+        <span class="rail-hair" aria-hidden="true"></span>
+        <a
+          href="steam://openurl/https://steamcommunity.com/id/skik4"
+          class="window-btn rail-logo"
+          data-tip="index.footerSteamProfileTitle"
+        >
+          <img
+            src="/assets/logo-svg/steam-white.svg"
+            alt=""
+            class="rail-logo-icon"
+          />
+        </a>
+        <a
+          href="https://github.com/skik4"
+          class="window-btn rail-logo"
+          data-tip="index.footerGithubProfileTitle"
+        >
+          <img
+            src="/assets/logo-svg/github-mark-white.svg"
+            alt=""
+            class="rail-logo-icon"
+          />
+        </a>
+        <!-- The version: it checks for updates, and turns green while one is on offer
+             (07 L9, §10) -->
+        <button
+          id="app-version"
+          class="rail-version"
+          type="button"
+          data-tip-text=""
+          disabled
+        ></button>
+      </div>
+      <div id="rail-tip" class="tipbox hidden" role="tooltip"></div>
+    </nav>
+    <!-- The title bar (07 §1): minimise and close, over the page only -->
+    <div class="window-bar" data-tauri-drag-region>
+      <div class="window-bar-btns">
         <button
           class="window-btn minimize"
           id="window-minimize"
+          type="button"
           data-i18n="common.minimize"
           data-i18n-attr="title"
         >
@@ -53,6 +138,7 @@
         <button
           class="window-btn close"
           id="window-close"
+          type="button"
           data-i18n="common.close"
           data-i18n-attr="title"
         >
@@ -132,30 +218,6 @@
               <span class="step"></span>
               <span class="step"></span>
             </div>
-            <!-- The current or last server (04 §7.7, §8.6): its map and score, "Not Prime"
-                 and Exclude or Return. Its score changes every round, so the live region
-                 does not read it out. -->
-            <div class="state-place hidden" aria-live="off">
-              <span class="state-place-text">
-                <span class="state-place-cap"></span>
-                <span class="state-place-name"></span>
-              </span>
-              <button
-                type="button"
-                class="check-box"
-                role="checkbox"
-                aria-checked="false"
-                data-action="notPrime"
-              >
-                <span class="check-box-mark" aria-hidden="true"></span>
-                <span class="state-place-check"></span>
-              </button>
-              <button
-                type="button"
-                class="action-btn cancel-btn"
-                data-action="exclude"
-              ></button>
-            </div>
           </div>
 
           <!-- The lobby's maps (09 LB-1, LB-14): a chip per casual map -->
@@ -166,264 +228,231 @@
             <div class="lobby-chips"></div>
           </div>
 
-          <div class="view-tabs" id="view-tabs" role="tablist">
-            <button
-              class="view-tab active"
-              data-view="friends"
-              role="tab"
-              aria-selected="true"
-            >
-              <span data-i18n="views.friends">Friends</span>
-              <span id="tab-count-friends" class="tab-count"></span>
-            </button>
-            <!-- The Servers tab, 0.9's Maps tab (07 L4): the core still calls its view
-                 "maps" (04 §6.1) -->
-            <button
-              class="view-tab"
-              data-view="maps"
-              role="tab"
-              aria-selected="false"
-            >
-              <span data-i18n="views.servers">Servers</span>
-              <span id="tab-count-maps" class="tab-count"></span>
-            </button>
-            <!-- The Account tab (02 §16): no count, and no tool beside the tabs -->
-            <button
-              class="view-tab"
-              data-view="account"
-              role="tab"
-              aria-selected="false"
-            >
-              <span data-i18n="views.account">Account</span>
-            </button>
-            <div class="view-tools">
+          <!-- The Friends page (02 §12): its head with the count and the nickname filter
+               (07 L6), then the rows, which scroll (07 L1) -->
+          <div
+            id="friends-view"
+            class="app-view"
+            role="tabpanel"
+            aria-labelledby="friends-name"
+          >
+            <div class="page-head">
+              <h2 id="friends-name" class="page-name" data-i18n="views.friends">
+                Friends
+              </h2>
+              <span id="page-count-friends" class="page-count"></span>
               <input
                 id="friend-filter-input"
-                class="view-tool"
-                data-tool-for="friends"
+                class="page-tool"
                 type="text"
                 data-i18n="index.friendFilterPlaceholder"
                 data-i18n-attr="placeholder"
               />
             </div>
-          </div>
-          <div id="friends-view" class="app-view">
-            <div class="friend-list" id="friends"></div>
-            <div id="friends-empty" class="view-empty friends-empty hidden">
-              <span class="empty-icon" aria-hidden="true"></span>
-              <span class="empty-title" data-i18n="views.friendsEmpty"></span>
-              <span class="empty-sub" data-i18n="views.friendsEmptySub"></span>
-            </div>
-          </div>
-          <!-- The Servers tab (04 §10.1): the status line, the map rows with their
-               servers or the empty text, then the player sources and the key -->
-          <div id="maps-view" class="app-view servers-view hidden">
-            <div id="map-finder-status" class="maps-status"></div>
-            <div class="friend-list" id="maps-list"></div>
-            <div id="maps-empty" class="view-empty hidden"></div>
-            <section class="maps-section">
-              <h2 class="maps-section-head" data-i18n="mapFinder.sourcesTitle">
-                Player sources
-              </h2>
-              <div id="map-sources" class="map-sources"></div>
-            </section>
-            <section class="maps-section" id="fof-key-section">
-              <h2 class="maps-section-head" data-i18n="mapFinder.keyTitle">
-                Steam Web API key
-              </h2>
-              <div class="friend key-row">
-                <div class="friend-info">
-                  <span id="fof-summary" class="personaname"></span>
-                  <span id="fof-key-hint" class="game-line key-hint"></span>
-                </div>
-                <button
-                  id="fof-key-toggle"
-                  class="action-btn cancel-btn"
-                  type="button"
-                  aria-controls="fof-key-details"
-                >
-                  Change
-                </button>
-              </div>
-              <div id="fof-key-details" class="friend key-field-row hidden">
-                <input
-                  id="fof-key-input"
-                  type="password"
-                  autocomplete="off"
-                  spellcheck="false"
-                  data-i18n="mapFinder.fofKeyPlaceholder"
-                  data-i18n-attr="placeholder"
-                />
-                <button
-                  id="fof-key-save"
-                  class="action-btn"
-                  type="button"
-                  data-i18n="mapFinder.fofKeySave"
-                >
-                  Save
-                </button>
-                <button
-                  id="fof-key-delete"
-                  class="action-btn cancel-btn"
-                  type="button"
-                  data-i18n="mapFinder.fofKeyDelete"
-                >
-                  Delete
-                </button>
-              </div>
-            </section>
-          </div>
-          <!-- The Account tab (02 §16): the profile and its rows while the account works;
-               the setup otherwise, with Close while it is edited (AP-1) -->
-          <div id="account-view" class="app-view account-view hidden">
-            <div id="account-profile" class="account-profile hidden">
-              <div class="profile">
+            <div class="page-list">
+              <div class="friend-list" id="friends"></div>
+              <div id="friends-empty" class="view-empty friends-empty hidden">
+                <span class="empty-icon" aria-hidden="true"></span>
+                <span class="empty-title" data-i18n="views.friendsEmpty"></span>
                 <span
-                  id="account-avatar"
-                  class="account-avatar"
-                  aria-hidden="true"
+                  class="empty-sub"
+                  data-i18n="views.friendsEmptySub"
                 ></span>
-                <div class="profile-text">
-                  <span id="account-name" class="account-name"></span>
-                  <span id="account-status" class="account-status">
-                    <span class="account-dot" aria-hidden="true"></span>
-                    <span class="account-status-text"></span>
-                  </span>
-                </div>
-                <button
-                  id="refresh-friends-btn"
-                  class="action-btn cancel-btn"
-                  type="button"
-                  data-i18n="account.refresh"
-                >
-                  Refresh friends
-                </button>
-              </div>
-              <div class="account-rows">
-                <!-- The credential's row: the key's, or the token's while one is in use (02 §16) -->
-                <div class="friend account-row">
-                  <div class="friend-info">
-                    <span id="credential-row-title" class="personaname"></span>
-                    <span id="credential-row-sub" class="game-line"></span>
-                  </div>
-                  <button
-                    id="credential-btn"
-                    class="action-btn cancel-btn"
-                    type="button"
-                  ></button>
-                </div>
-                <div class="friend account-row">
-                  <div class="friend-info">
-                    <span
-                      class="personaname"
-                      data-i18n="account.steamIdRow"
-                    ></span>
-                    <span id="account-steamid" class="game-line"></span>
-                  </div>
-                </div>
               </div>
             </div>
-
-            <!-- Setup (design/components.md, "Setup"): three numbered steps, then the help
-                 link and Load friends -->
-            <div id="account-setup" class="account-setup hidden">
-              <ol class="account-steps">
-                <li class="account-step" data-step="1">
-                  <span class="step-num">1</span>
-                  <div class="step-body">
-                    <span class="step-title" data-i18n="account.step1"></span>
-                    <span
-                      class="step-hint"
-                      data-i18n="account.step1Hint"
-                    ></span>
-                  </div>
-                  <a
-                    id="key-page-btn"
-                    class="action-btn"
-                    href="steam://openurl/https://steamcommunity.com/dev/apikey"
-                    data-i18n="account.openInSteam"
-                    >Open in Steam</a
-                  >
-                </li>
-                <li class="account-step" data-step="2">
-                  <span class="step-num">2</span>
-                  <div class="step-body">
-                    <span class="step-title" data-i18n="account.step2"></span>
-                    <span
-                      class="step-hint"
-                      data-i18n="account.step2Hint"
-                    ></span>
-                    <input
-                      id="auth"
-                      type="password"
-                      autocomplete="off"
-                      spellcheck="false"
-                    />
-                  </div>
-                </li>
-                <li class="account-step" data-step="3">
-                  <span class="step-num">3</span>
-                  <div class="step-body">
-                    <span class="step-title" data-i18n="account.step3"></span>
-                    <span
-                      class="step-hint"
-                      data-i18n="account.step3Hint"
-                    ></span>
-                    <div id="steamid-input-row" class="step-row hidden">
-                      <input
-                        id="steam-id"
-                        autocomplete="off"
-                        spellcheck="false"
-                        placeholder="SteamID64"
-                      />
-                      <a
-                        id="steam-id-help"
-                        href="#"
-                        class="step-link"
-                        data-i18n="index.steamId64Title"
-                        data-i18n-attr="title"
-                        data-i18n-second="index.steamId64Label"
-                        >SteamID64</a
-                      >
-                    </div>
-                  </div>
-                </li>
-              </ol>
-              <div class="account-setup-foot">
-                <a
-                  id="api-key-help"
-                  href="#"
-                  class="step-link"
-                  data-i18n="account.help"
-                  >Token or API key: how to get one</a
-                >
-                <button
-                  id="account-close-btn"
-                  class="action-btn cancel-btn hidden"
-                  type="button"
-                  data-i18n="account.close"
-                >
-                  Close
-                </button>
-                <button
-                  id="update-friends-btn"
-                  class="action-btn"
-                  type="button"
-                  data-i18n="index.updateFriendsButtonTitle"
-                  data-i18n-attr="title"
-                  data-i18n-second="index.updateFriendsButton"
-                >
-                  Load friends
-                </button>
-              </div>
+          </div>
+          <!-- The Servers page (04 §10.1): its head with the count and the status line, then
+               the map rows with their servers or the empty text, which scroll (07 L1) -->
+          <div
+            id="maps-view"
+            class="app-view hidden"
+            role="tabpanel"
+            aria-labelledby="maps-name"
+          >
+            <div class="page-head">
+              <h2 id="maps-name" class="page-name" data-i18n="views.servers">
+                Servers
+              </h2>
+              <span id="page-count-maps" class="page-count"></span>
+              <div id="map-finder-status" class="maps-status page-tool"></div>
             </div>
-
-            <!-- Settings (02 AP-8): the app's check boxes, under the profile or the
-                 setup, each with its sentence -->
-            <section id="settings" class="maps-section settings">
-              <h2 class="maps-section-head" data-i18n="settings.title">
+            <div class="page-list">
+              <div class="friend-list" id="maps-list"></div>
+              <div id="maps-empty" class="view-empty hidden"></div>
+            </div>
+          </div>
+          <!-- The Settings page, the Account tab before (02 §16): the account, the search's
+               check boxes and the player sources, each under its head. It scrolls whole
+               (07 L1), and the state block is not on it. -->
+          <div
+            id="account-view"
+            class="app-view account-view settings-page hidden"
+            role="tabpanel"
+            aria-labelledby="settings-name"
+          >
+            <div class="page-head">
+              <h2
+                id="settings-name"
+                class="page-name"
+                data-i18n="views.settings"
+              >
                 Settings
               </h2>
+            </div>
+            <!-- The account: the profile and its rows while it works; the setup otherwise,
+                 with Close while it is edited (AP-1) -->
+            <section class="settings-section">
+              <h3 class="section-head" data-i18n="settings.accountTitle">
+                Account
+              </h3>
+              <div id="account-profile" class="account-profile hidden">
+                <div class="profile">
+                  <span
+                    id="account-avatar"
+                    class="account-avatar"
+                    aria-hidden="true"
+                  ></span>
+                  <div class="profile-text">
+                    <span id="account-name" class="account-name"></span>
+                    <span id="account-status" class="account-status">
+                      <span class="account-dot" aria-hidden="true"></span>
+                      <span class="account-status-text"></span>
+                    </span>
+                  </div>
+                  <button
+                    id="refresh-friends-btn"
+                    class="action-btn cancel-btn"
+                    type="button"
+                    data-i18n="account.refresh"
+                  >
+                    Refresh friends
+                  </button>
+                </div>
+                <div class="account-rows">
+                  <!-- The credential's row: the key's, or the token's while one is in use (02 §16) -->
+                  <div class="friend account-row">
+                    <div class="friend-info">
+                      <span
+                        id="credential-row-title"
+                        class="personaname"
+                      ></span>
+                      <span id="credential-row-sub" class="game-line"></span>
+                    </div>
+                    <button
+                      id="credential-btn"
+                      class="action-btn cancel-btn"
+                      type="button"
+                    ></button>
+                  </div>
+                  <div class="friend account-row">
+                    <div class="friend-info">
+                      <span
+                        class="personaname"
+                        data-i18n="account.steamIdRow"
+                      ></span>
+                      <span id="account-steamid" class="game-line"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Setup (design/components.md, "Setup"): three numbered steps, then the help
+                 link and Load friends -->
+              <div id="account-setup" class="account-setup hidden">
+                <ol class="account-steps">
+                  <li class="account-step" data-step="1">
+                    <span class="step-num">1</span>
+                    <div class="step-body">
+                      <span class="step-title" data-i18n="account.step1"></span>
+                      <span
+                        class="step-hint"
+                        data-i18n="account.step1Hint"
+                      ></span>
+                    </div>
+                    <a
+                      id="key-page-btn"
+                      class="action-btn"
+                      href="steam://openurl/https://steamcommunity.com/dev/apikey"
+                      data-i18n="account.openInSteam"
+                      >Open in Steam</a
+                    >
+                  </li>
+                  <li class="account-step" data-step="2">
+                    <span class="step-num">2</span>
+                    <div class="step-body">
+                      <span class="step-title" data-i18n="account.step2"></span>
+                      <span
+                        class="step-hint"
+                        data-i18n="account.step2Hint"
+                      ></span>
+                      <input
+                        id="auth"
+                        type="password"
+                        autocomplete="off"
+                        spellcheck="false"
+                      />
+                    </div>
+                  </li>
+                  <li class="account-step" data-step="3">
+                    <span class="step-num">3</span>
+                    <div class="step-body">
+                      <span class="step-title" data-i18n="account.step3"></span>
+                      <span
+                        class="step-hint"
+                        data-i18n="account.step3Hint"
+                      ></span>
+                      <div id="steamid-input-row" class="step-row hidden">
+                        <input
+                          id="steam-id"
+                          autocomplete="off"
+                          spellcheck="false"
+                          placeholder="SteamID64"
+                        />
+                        <a
+                          id="steam-id-help"
+                          href="#"
+                          class="step-link"
+                          data-i18n="index.steamId64Title"
+                          data-i18n-attr="title"
+                          data-i18n-second="index.steamId64Label"
+                          >SteamID64</a
+                        >
+                      </div>
+                    </div>
+                  </li>
+                </ol>
+                <div class="account-setup-foot">
+                  <a
+                    id="api-key-help"
+                    href="#"
+                    class="step-link"
+                    data-i18n="account.help"
+                    >Token or API key: how to get one</a
+                  >
+                  <button
+                    id="account-close-btn"
+                    class="action-btn cancel-btn hidden"
+                    type="button"
+                    data-i18n="account.close"
+                  >
+                    Close
+                  </button>
+                  <button
+                    id="update-friends-btn"
+                    class="action-btn"
+                    type="button"
+                    data-i18n="index.updateFriendsButtonTitle"
+                    data-i18n-attr="title"
+                    data-i18n-second="index.updateFriendsButton"
+                  >
+                    Load friends
+                  </button>
+                </div>
+              </div>
+            </section>
+            <!-- The search (02 AP-8): the app's check boxes, each with its sentence -->
+            <section id="settings" class="settings-section settings">
+              <h3 class="section-head" data-i18n="settings.title">Search</h3>
               <div class="settings-rows">
                 <button
                   id="setting-pause-in-menu"
@@ -486,10 +515,70 @@
                 </button>
               </div>
             </section>
+            <section class="settings-section">
+              <h3 class="section-head" data-i18n="mapFinder.sourcesTitle">
+                Player sources
+              </h3>
+              <div id="map-sources" class="map-sources"></div>
+              <!-- With the main credential a key, it reads the friends lists, and the key's
+                   rows give way to this line (04 §10.3) -->
+              <p
+                id="fof-main-key"
+                class="settings-line hidden"
+                data-i18n="mapFinder.fofUsesMainKey"
+              ></p>
+            </section>
+            <section class="settings-section" id="fof-key-section">
+              <h3 class="section-head" data-i18n="mapFinder.keyTitle">
+                Steam Web API key
+              </h3>
+              <div class="friend key-row">
+                <div class="friend-info">
+                  <span id="fof-summary" class="personaname"></span>
+                  <span id="fof-key-hint" class="game-line key-hint"></span>
+                </div>
+                <button
+                  id="fof-key-toggle"
+                  class="action-btn cancel-btn"
+                  type="button"
+                  aria-controls="fof-key-details"
+                >
+                  Change
+                </button>
+              </div>
+              <div id="fof-key-details" class="friend key-field-row hidden">
+                <input
+                  id="fof-key-input"
+                  type="password"
+                  autocomplete="off"
+                  spellcheck="false"
+                  data-i18n="mapFinder.fofKeyPlaceholder"
+                  data-i18n-attr="placeholder"
+                />
+                <button
+                  id="fof-key-save"
+                  class="action-btn"
+                  type="button"
+                  data-i18n="mapFinder.fofKeySave"
+                >
+                  Save
+                </button>
+                <button
+                  id="fof-key-delete"
+                  class="action-btn cancel-btn"
+                  type="button"
+                  data-i18n="mapFinder.fofKeyDelete"
+                >
+                  Delete
+                </button>
+              </div>
+            </section>
           </div>
         </div>
       </div>
     </div>
+    <!-- The footer (07 L8): the CS2 state, or the update's text in its place while the
+         user's own steps of an update run (07 §10); then the current or last server -->
     <div class="custom-footer-bar">
       <span id="gsi-status" class="gsi-status" data-state="waiting">
         <span class="gsi-status-dot"></span>
@@ -505,39 +594,26 @@
         class="update-notice hidden"
         role="status"
       ></span>
-      <span class="footer-app-title">
+      <!-- The current or last server (04 §7.7, §8.6): its map and score, "Not Prime" and
+           Exclude or Return. Its score changes every round, so it is no live region. -->
+      <span id="footer-place" class="footer-place hidden">
+        <span class="footer-place-cap"></span>
+        <span class="footer-place-name"></span>
         <button
-          id="app-version"
-          class="footer-version"
           type="button"
-          disabled
+          class="check-box"
+          role="checkbox"
+          aria-checked="false"
+          data-action="notPrime"
+        >
+          <span class="check-box-mark" aria-hidden="true"></span>
+          <span class="footer-place-check"></span>
+        </button>
+        <button
+          type="button"
+          class="link-btn footer-place-link"
+          data-action="exclude"
         ></button>
-        <span class="footer-author-info">
-          <a
-            href="steam://openurl/https://steamcommunity.com/id/skik4"
-            class="footer-social-link"
-            data-i18n="index.footerSteamProfileTitle"
-            data-i18n-attr="title"
-          >
-            <img
-              src="/assets/logo-svg/steam-white.svg"
-              alt="Steam"
-              class="footer-social-icon"
-            />
-          </a>
-          <a
-            href="https://github.com/skik4"
-            class="footer-social-link"
-            data-i18n="index.footerGithubProfileTitle"
-            data-i18n-attr="title"
-          >
-            <img
-              src="/assets/logo-svg/github-mark-white.svg"
-              alt="GitHub"
-              class="footer-social-icon"
-            />
-          </a>
-        </span>
       </span>
     </div>
     <script type="module" src="/src/main.ts"></script>

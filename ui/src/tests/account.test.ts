@@ -393,8 +393,12 @@ describe("the Account tab", () => {
     );
     expect(app.currentView()).toBe("account");
     expect(shown("#account-setup")).toBe(true);
+    // Settings has no state block; Friends and Servers say the key is needed.
+    expect(shown("#state-block")).toBe(false);
+    app.showView("maps");
     expect(shown("#state-block")).toBe(true);
     expect(text("#state-block .state-title")).toBe("Steam API key needed");
+    app.showView("account");
     // Later snapshots leave the tab where the user puts it.
     app.showView("friends");
     shell.push(with_({}));
@@ -427,7 +431,13 @@ describe("the Account tab", () => {
     expect(text("#account-status .account-status-text")).toBe(
       "Токен действует до 27.11, 22:00"
     );
-    expect(text(".view-tab[data-view=account] span")).toBe("Аккаунт");
+    expect(text("#settings-name")).toBe("Настройки");
+    expect(
+      document
+        .querySelector(".view-tab[data-view=account]")
+        ?.getAttribute("aria-label")
+    ).toBe("Настройки");
+    expect(text("#account-view .section-head")).toBe("Аккаунт");
     shell.push(with_({ kind: "key", expiresAt: null }, { language: "ru" }));
     expect(rows()).toEqual([
       "Ключ Steam Web API / Не истекает. Берётся со страницы ключа в Steam. / [Новый ключ]",
@@ -484,6 +494,32 @@ describe("the Account tab", () => {
     expect(said).not.toMatch(
       /(^|[^а-яё])(ты|твой|твоя|вы|ваш|ваша)([^а-яё]|$)/i
     );
+  });
+
+  // spec: 02 §16, 04 §10.3, 07 L4
+  it("puts the account, the search and the player sources on Settings, each under its head", () => {
+    shell.push(with_({}));
+    app.showView("account");
+    expect(text("#settings-name")).toBe("Settings");
+    const sections = [
+      ...document.querySelectorAll<HTMLElement>(
+        "#account-view > .settings-section"
+      ),
+    ];
+    // The account, the search's check boxes, the sources, then the key while one is needed.
+    expect(
+      sections.map(
+        (section) => section.querySelector(".section-head")?.textContent
+      )
+    ).toEqual(["Account", "Search", "Player sources", "Steam Web API key"]);
+    expect(sections[0]?.querySelector("#account-status")).not.toBeNull();
+    expect(
+      sections[1]?.querySelector("#setting-wait-elsewhere")
+    ).not.toBeNull();
+    expect(sections[2]?.querySelector("#map-sources")).not.toBeNull();
+    expect(sections[3]?.id).toBe("fof-key-section");
+    // The page scrolls whole and has no state block.
+    expect(shown("#state-block")).toBe(false);
   });
 });
 

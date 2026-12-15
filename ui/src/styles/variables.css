@@ -48,6 +48,10 @@
   --red-text: #ef806c;
   --gold: #d2b76a;
 
+  /* The dimmed window behind the lobby maps window, and the tooltip's
+     shadow (design/tokens.json, "shade") */
+  --shade: rgba(0, 0, 0, 0.5);
+
   /* ============================================= */
   /* SPACING & SIZING TOKENS                     */
   /* ============================================= */
@@ -69,11 +73,14 @@
   /* 48px */
 
   /* ===== LAYOUT ===== */
-  /* The content column, centred, and the space between its parts: space
-     alone separates them */
-  --column-width: 720px;
-  --column-top: 14px;
-  --zone-gap: 26px;
+  /* The side rail, and the content beside it: 20 after the rail, 64
+     before the window's edge at any width, 8 below the title bar, its parts
+     22 apart and separated by space alone (07 L3; owner, 2026-12-15) */
+  --rail-width: 56px;
+  --content-left: 20px;
+  --content-right: 64px;
+  --content-top: 8px;
+  --zone-gap: 22px;
   /* List rows */
   --row-height: 52px;
   --row-gap: 4px;

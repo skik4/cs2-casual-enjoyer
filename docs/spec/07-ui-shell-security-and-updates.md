@@ -31,6 +31,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - the language button at the left;
   - "Casual Enjoyer" in the middle;
   - Tutorial, Minimize and Close at the right.
+  - **1.0, the side rail (owner, 2026-12-15; design/components.md, "Title bar"):** 40 px, over the page only, with no name: Minimize and Close at the right. The language and the tutorial move to the side rail's foot (L4).
 - Dragging the bar moves the window.
 - There is no maximize button. The OS can still maximize the window: Win+Up, snapping to the screen edge, and probably a double-click on the bar (_Not verified_).
 - Close quits the app at once. There is no question and no tray icon, even while a join is running.
@@ -39,7 +40,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 
 - W1. The window opens at 850 x 900, with a minimum of 850 x 800. It can be resized and maximized. Its size, position and maximized state are not remembered: every start opens at the start size, wherever the OS places it.
 - W2. The window appears only once the page has loaded. The user never sees an empty or white window.
-- W3. The whole title bar drags the window, except its buttons. The title text takes no clicks. Neither the bar nor the footer allows text selection.
+- W3. The whole title bar drags the window, except its buttons. The title text takes no clicks. Neither the bar nor the footer allows text selection. **1.0, the side rail (owner, 2026-12-15):** the rail's top 40 px drags the window too; the bar has no title text. _Test_: `ui/src/tests/style.test.ts` "holds minimise and close, each a square window button, and drags the window with the rail's top".
 - W4. The app never shows a menu bar.
 - W5. The window title, as the taskbar shows it, is "Casual Enjoyer" in both languages.
 - W6. Minimize minimizes the window. Close closes the only window, which quits the app.
@@ -120,26 +121,36 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
    - the GSI indicator at the left;
    - at the right, the update notice, then a dimmed group with the version and the author's Steam and GitHub links.
 
+**1.0, the side rail (owner, 2026-12-15; design/components.md, "Window" to "Footer"):**
+
+- Left to right: the side rail, 56 px wide and the window's full height, then the page. The rail holds one item per page, Friends, Servers and Settings, then at its foot the tutorial, the language, Steam's and GitHub's logo links and the version (L4, L9 to L11).
+- The page, top to bottom: the title bar (Part 1); the notice; the state block, on Friends and Servers only; the page's head, with its name, its count and its tool; the page's list or sections; the footer.
+- The footer holds the CS2 state at the left, then the current or last server ([04](04-maps.md) 7.7). The update's text takes the CS2 state's place while the user's own steps of an update run (Part 10). Nothing sits at its right.
+
 **Rules**
 
-- L1. The title bar and the footer stay fixed, and the page between them scrolls. The page is padded at the top and bottom by the bars' heights, so nothing hides behind them.
+- L1. The title bar and the footer stay fixed, and the page between them scrolls. The page is padded at the top and bottom by the bars' heights, so nothing hides behind them. **1.0, the side rail (owner, 2026-12-15):** the rail, the title bar and the footer stay; on Friends and Servers the page's list scrolls under the notice, the state block and the page's head, and Settings scrolls whole. _Test_: `ui/src/tests/page.test.ts` "puts each page's head over its list, which scrolls alone; Settings scrolls whole".
 - L2. The bars and the page share one background, fixed to the window, so they meet without a seam. **1.0, variant 1 (owner, 2026-11-26):** one ground, `#25282e`, for the title bar, the page and the footer, with no gradient; no band, card or line separates them (design/README.md).
 - L3. Column width:
   - at most 800 px, centred;
   - 1000 px once the window is at least 1200 px wide;
   - 1200 px, with wider padding, at 1600 px.
   - **1.0, variant 1:** 720 px, centred, 14 px below the title bar; 900 px from a 1200 px window and 1080 px from 1600 px, 0.9's widths scaled to 720. Its parts are 26 px apart, separated by space only.
+  - **1.0, the side rail (owner, 2026-12-15):** no column: the content runs from 20 px after the rail to 64 px before the window's right edge at any width, 710 px at 850, 8 px below the title bar. Its parts are 22 px apart, separated by space only. _Test_: `ui/src/tests/style.test.ts` "puts the content 20 after the rail and 64 before the edge at any width, its parts 22 apart".
 - L4. The tab order is Friends, Maps, Fake Friends. **1.0:** Friends, Maps; the fake friends are gone (owner, 2026-11-08). **1.0, variant 1:** Friends, Servers ("Друзья", "Серверы"): the Maps tab is named Servers, in the same place (design/components.md, "Tabs"). The page and the core still call its view `maps` ([04](04-maps.md) 6.1). _Test_: `ui/src/tests/page.test.ts` "has two tabs, Friends and Servers, and no fake friends anywhere"; `ui/src/tests/servers.test.ts` "is named Servers, counts its maps, and has no tool beside the tabs and the status line over its rows".
   - Friends is open at every start; the choice of tab is not stored.
     - **1.0, variant 1, stage 6 (design/spec-changes.md, "07 UI shell" §2):** Friends, Servers, Account ("Друзья", "Серверы", "Аккаунт"). The core's views are `friends`, `maps` and `account`; the Account tab asks Steam for nothing of its own.
     - The tab is still not stored. A start whose account cannot work yet opens the Account tab with its setup ([02](02-account-and-friends.md) AP-1): the first start, with no token, and a start with yesterday's expired token, the daily flow of [02](02-account-and-friends.md) ST-3, where 0.9 forced its panel open. Every other start opens Friends. The tab is never switched under the user during the run: an account that stops working says so by a notice ([02](02-account-and-friends.md) NT-2).
     - The design names "the first start" alone. A start with an expired token opens the Account tab too, so the daily paste needs no click on the tab; this reading of the design was confirmed in the design session's review of stage 6 (2026-11-27).
     - _Test_: `ui/src/tests/page.test.ts` "has three tabs, Friends, Servers and Account, and no fake friends anywhere"; `ui/src/tests/account.test.ts` "opens at a start whose account cannot work yet, the first start and yesterday's token; Friends at every other start"; `app/src/ipc.rs` "the page names its three tabs"; `core/src/app/tests.rs` "the account tab asks steam for nothing of its own".
+  - **1.0, the side rail (owner, 2026-12-15):** the tabs become the rail's items, top to bottom: Friends (two people), Servers (the folded map), Settings (a cog), each a drawn icon 20 px square in a 40 px square; the open page's icon is white, with Steam's blue bar at the window's edge. Settings is the Account tab renamed; it took the player sources from Servers ([02](02-account-and-friends.md) 16, [04](04-maps.md) 10.3). The core's views keep their names, `friends`, `maps` and `account`. The tutorial and the language move from the title bar to the rail's foot, as 32 px square window buttons, with Steam's and GitHub's logo links and the version under them (L9 to L11). _Test_: `ui/src/tests/page.test.ts` "has three pages on the rail, Friends, Servers and Settings, and no fake friends anywhere".
   - Exactly one view is visible.
   - Switching notifies listeners with the new view and the previous one. The Maps view polls only while it is shown.
-- L5. A tab's count badge shows how many entries the tab holds, and nothing at zero. **1.0, variant 1:** the count follows the name in the third grey, the active tab's in the second; the Servers tab counts the maps listed, as the Maps tab did.
-- L6. Each tab tool is visible only with its own tab. The Maps status is cut short with an ellipsis rather than pushing the tabs aside. **1.0, variant 1:** the tools are the nickname filter for Friends and the "Prime only" check box for Servers ([04](04-maps.md) 8.4). The status leaves the tab bar for the Servers tab's first line, where a narrow window still cuts it with an ellipsis ([04](04-maps.md) 10.2). The Account tab has no tool (stage 6). _Test_: `ui/src/tests/page.test.ts` "tells the core which tab is open, and shows each tab's tool with it alone", the Account tab's included. **Owner, 2026-11-29:** "Prime only" moves to the Account tab's settings ([02](02-account-and-friends.md) AP-8); the nickname filter is the one tool left.
-- L7. The tab strip is announced as a tab list, and each tab as a tab with its selected state. The join bar and the update notice are live status regions. **1.0, variant 1:** the state block takes the join bar's place as a polite live status region (_Test_: `ui/src/tests/state.test.ts` "is a live status region, hidden with no join, that keeps its elements and goes after the joined display").
+- L5. A tab's count badge shows how many entries the tab holds, and nothing at zero. **1.0, variant 1:** the count follows the name in the third grey, the active tab's in the second; the Servers tab counts the maps listed, as the Maps tab did. **1.0, the side rail (owner, 2026-12-15):** the count sits at the rail item's top right, 10.5 px bold, and again after the page's name in its head; Settings has none.
+- L6. Each tab tool is visible only with its own tab. The Maps status is cut short with an ellipsis rather than pushing the tabs aside. **1.0, variant 1:** the tools are the nickname filter for Friends and the "Prime only" check box for Servers ([04](04-maps.md) 8.4). The status leaves the tab bar for the Servers tab's first line, where a narrow window still cuts it with an ellipsis ([04](04-maps.md) 10.2). The Account tab has no tool (stage 6). _Test_: `ui/src/tests/page.test.ts` "tells the core which tab is open, and shows each tab's tool with it alone", the Account tab's included. **Owner, 2026-11-29:** "Prime only" moves to the Account tab's settings ([02](02-account-and-friends.md) AP-8); the nickname filter is the one tool left. **1.0, the side rail (owner, 2026-12-15):** each page's head holds its tool at the right: the nickname filter on Friends, the status line on Servers, nothing on Settings. _Test_: `ui/src/tests/page.test.ts` "tells the core which page is open, with each page's tool in its own head".
+- L7. The tab strip is announced as a tab list, and each tab as a tab with its selected state. The join bar and the update notice are live status regions. **1.0, the side rail (owner, 2026-12-15):** the rail's items are the tab list, each a tab with its selected state and its name as its accessible name. Each item of the rail names itself in a tooltip on hover and on keyboard focus (design/components.md, "Tooltip"): Friends, Servers, Settings, Show Tutorial, Switch Language, the logos' titles of today, and the version's by phase (Part 10). _Test_: `ui/src/tests/page.test.ts` "names each rail item in a tooltip on hover and on focus, and by its accessible name".
+  - **1.0, variant 1:** the state block takes the join bar's place as a polite live status region (_Test_: `ui/src/tests/state.test.ts` "is a live status region, hidden with no join, that keeps its elements and goes after the joined display").
+  - **New (owner, 2026-12-15):** the state block shows on Friends and Servers, not on Settings, so Settings fits the window. While a CS2 launch phase shows, it shows on Settings too: the footer's Launch CS2 opens it from any page (_Inferred_ by the main session, 2026-12-15; the design does not say). _Test_: `ui/src/tests/state.test.ts` "is not on Settings, but for the CS2 launch".
 - L8. Every word in the footer is 13 px (**1.0, variant 1:** 12.5 px, in the secondary grey, with no dimmed group). The GSI indicator is a coloured dot and a label:
 
   | State         | Dot    | Label (en)             | Label (ru)             |
@@ -154,17 +165,20 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - Only "waiting" is a button. Click, Enter (on key down, not on a repeat) or Space (on key up) opens the offer to launch CS2.
   - Neither key reaches the page. In every other state the indicator is plain text and not in the Tab order.
   - Before the first render it reads "GSI" in the waiting style. An unknown state shows the "unavailable" texts.
+  - **1.0, the side rail (owner, 2026-12-15):** after the CS2 state, behind a hairline, the current or last server ([04](04-maps.md) 7.7) with its label, the map and score, the check box "Not Prime" and the link Exclude or Return; nothing at the right.
   - **1.0, variant 1 (design/components.md, "Footer"):** the label is plain text in every state, and "Waiting for CS2" ("Ожидание CS2") is followed by the link "Launch CS2" ("Запустить CS2"), which opens the offer with the same keys, neither reaching the page; "Restart CS2" reads "Нужен перезапуск CS2" in Russian. The tooltip no longer adds "Click to launch CS2." ([05](05-cs2-gsi-and-local-steam.md) 6). _Test_: `ui/src/tests/launch.test.ts` "follows Waiting for CS2 with the link Launch CS2, which offers the launch by click or key; no key reaches the page", "keeps every other state plain text, with no link to press".
 
 - L9. The version reads "v" followed by the version number.
   - It is a button that checks for updates (Part 10).
   - Under the mouse it is underlined and brighter.
   - In a development run, or when the core gives no update status, it is a disabled label with no tooltip.
-- L10. The update notice sits to the left of the version, outside the dimmed group. It is hidden while there is nothing to say.
+  - **1.0, the side rail (owner, 2026-12-15):** the version sits at the rail's foot, under the logo links, 11 px in the third grey, brighter under the mouse. While a version is on offer it turns green and bold, the only sign of the offer, and a click on it asks the install's question (Part 10).
+- L10. The update notice sits to the left of the version, outside the dimmed group. It is hidden while there is nothing to say. **1.0, the side rail (owner, 2026-12-15):** the update's text shows in the footer in the CS2 state's place, dot and all, while the user's own steps run, and the current or last server drops its label meanwhile (Part 10). Measured in Edge at 850 px: with the label, the question lacked 146 px and the wait for a join 163 px in Russian.
 - L11. The author's links:
   - Steam profile: `steam://openurl/https://steamcommunity.com/id/<owner>`, opened in the Steam client.
   - GitHub profile: `https://github.com/<owner>`, opened in the default browser.
   - Their icons are grey, turn white on hover and rise by 1 px.
+  - **1.0, the side rail (owner, 2026-12-15):** both move to the rail's foot as 32 px square window buttons, the logo 18 px, grey and white on hover. Their titles of today are their tooltips (L7). Measured in Edge at 850 px: with the version and the logos in the footer, the footer lacked 5 to 25 px in Russian while CS2 is not running, before any update.
 - L12. A hidden `h1` reading "Casual Enjoyer" gives the page its heading.
 
 **Edge cases**
@@ -248,8 +262,10 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - Text fields are 32 px tall, so a field and its button line up.
   - Long: action, ghost and tutorial buttons, and the title bar's Tutorial. Square: icon buttons, the window buttons, the language button, and the fake friend's remove button. When the remove button asks "Remove?", it takes the long size.
   - Not buttons in this sense: text links, tabs, the Prime-only check box, the footer version and the GSI badge.
+  - **1.0, the side rail (owner, 2026-12-15):** the rail's page items are tabs, not buttons, so they keep no button size; the tutorial, the language and the logo links at its foot are square window buttons.
 - V5. The title bar's buttons are transparent with grey icons. On hover they turn white with an 8% white shade, and Close turns Steam red.
   - **1.0, variant 1:** the bar is 40 px high: the name at the left, 13 px regular in the secondary grey; at the right four square window buttons in the secondary grey: the language, the tutorial (the drawn question mark, its name read out but not drawn), minimise, close. The hover shade is `--hair`.
+  - **1.0, the side rail (owner, 2026-12-15):** the bar keeps minimise and close; the language and the tutorial keep their look at the rail's foot. The rail's tooltip is Steam's button grey `#3d4450` with 12.5 px text, lifted by a shadow in `rgba(0, 0, 0, 0.5)` (`--shade`), both in `sp.css`.
 - V6. Links have one look, for `<a>` and for link buttons alike: Steam blue, 13 px, no underline until hovered.
   - A disabled link is at 50% opacity (**1.0, variant 1:** in `--text-3`, since no colour is mixed).
   - Links that throw data away ("Clear") are grey, tinted red on hover, and bold red once armed.
@@ -366,7 +382,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 **What the user sees and can do**
 
 - The app speaks English and Russian.
-- A square button at the left of the title bar shows the current language, "EN" or "RU". Its tooltip is "Switch Language" or «Сменить язык».
+- A square button at the left of the title bar shows the current language, "EN" or "RU". Its tooltip is "Switch Language" or «Сменить язык». **1.0, the side rail (owner, 2026-12-15):** the button moves to the rail's foot, under the tutorial, and its tooltip is the rail's (Part 2, L7).
 - A click switches to the other language at once, without a restart. Everything on screen re-renders in the new language, including an open card, the tutorial, the update notice and the launch overlay.
 
 **Rules**
@@ -598,6 +614,8 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   6. **Native tooltips** (V18).
 
 **1.0, variant 1 (owner, 2026-11-26 and 11-27; design/spec-changes.md, "07 UI shell" §6):** the channels are the notice, the state block (joins and the CS2 launch; the lobby once it exists), the footer, in place (fields, the account's status line, counts, empty texts) and tooltips. The launch overlay and the join bar leave the list.
+
+**1.0, the side rail (owner, 2026-12-15; design/spec-changes.md, "07 UI shell" §6):** the footer carries the current or last server's line too ([04](04-maps.md) 7.7), and the update's text takes the CS2 state's place while it shows (L10). The rail's tooltips (L7) join the tooltips.
 
 **Rules**
 
@@ -961,6 +979,14 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 
 - The app finds a newer version by itself: at start, every four hours, and at once when the user clicks the version in the footer.
 - Everything about an update happens in the footer, to the left of the version. There is no window, no overlay, no release notes and no talk of versions beyond the number on offer.
+- **1.0, the side rail (owner, 2026-12-15):** the version sits at the rail's foot (L9), and the table below changes:
+  - `available`, `ready` and `failed` show no text: the version turns green, and its tooltip carries the phase: "Update {v} available" / «Доступно обновление {v}», "Update {v} downloaded" / «Обновление {v} скачано», "Update {v} did not download; a click tries again" / «Обновление {v} не скачалось, нажатие повторит загрузку». The version stays green while the version downloads, waits for a join or installs.
+  - The Install and Retry links go: a click on the green version asks (`available`, `ready`) or downloads again without asking (`failed`, U7).
+  - `confirm`, `downloading`, the wait for a join (U10), `installing`, `checking`, `latest` and `checkFailed` show in the footer in the CS2 state's place, and the current or last server drops its label meanwhile (L10). A download that broke off puts the CS2 state back at once.
+  - `confirm` reads "Install {v}? The app restarts" / «Установить {v}? Приложение перезапустится»; the wait reads "{v} downloaded, installs after the join" / «{v} скачано, установится после подключения».
+  - The version's tooltip is "Check for updates" only while nothing is on offer, and "Checking for updates…" while a check runs.
+  - While a check runs or a version downloads, waits for a join or installs, a click on the version does nothing, and the pointer stays an arrow. The second click of a double click starts no second download after a broken one, as it asks no second time (U14). _Test_: `ui/src/tests/update.test.ts` "checks on a click on the version, and shows the answer for five seconds".
+  - _Test_: `ui/src/tests/update.test.ts` "turns the version green while a version is on offer, its tooltip naming the phase", "asks before it installs, with the keyboard on No, and Yes installs", "shows the update's steps in the CS2 state's place, the server line without its label, and puts CS2 back when a download breaks off".
 
 | Phase       | When                                           | Text (en / ru)                                                                                                       | Links                                                                                                                       | Bar                                                                                                                    |
 | ----------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -1017,6 +1043,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - the keyboard goes to No, so an Enter right after the click lands on No;
   - No or Escape goes back to the offer, with the keyboard on Install;
   - the second click of a double click on Install is not a Yes.
+  - **1.0, the side rail (owner, 2026-12-15):** No or Escape goes back to the green version, with the keyboard on it; the second click of a double click on the version asks no second time, and a Yes is a click of its own.
 - U15. An offer that goes away takes its question with it.
 - U16. The user's check:
   - "Checking for updates…" shows until the answer, and a second click meanwhile does nothing;

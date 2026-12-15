@@ -4,7 +4,6 @@
 export const en = {
   common: {
     appTitle: "Casual Enjoyer",
-    tutorial: "Tutorial",
     showTutorialTitle: "Show Tutorial",
     minimize: "Minimize",
     close: "Close",
@@ -124,8 +123,8 @@ export const en = {
     friends: "Friends",
     // The Servers tab, 0.9's Maps tab (design/texts.md, "Tabs and lists")
     servers: "Servers",
-    // The Account tab, in place of the account bar and panel (02 §16)
-    account: "Account",
+    // The Settings page, the Account tab before (02 §16; design/texts.md, "The side rail")
+    settings: "Settings",
     friendsEmpty: "No friends in casual",
     friendsEmptySub:
       "The lobby works without friends too: it searches the lobby maps.",
@@ -207,9 +206,11 @@ export const en = {
   // is not known: texts.md's "{map}, {score}" as one value. {names} and {others} end with
   // "and" before the last name. `quiet` and `quietSub` are not in texts.md: the owner's
   // answer of 2026-11-28 made a quiet search (09 LB-8), which the design did not draw.
-  // The Account tab's settings (02 AP-8; owner, 2026-11-29).
+  // The Settings page's sections (02 §16): the account, then the search's check boxes
+  // (02 AP-8; owner, 2026-11-29).
   settings: {
-    title: "Settings",
+    accountTitle: "Account",
+    title: "Search",
     pauseInMenu: "Pause in the menu",
     pauseInMenuSub:
       "After leaving a match for the main menu, the lobby's search joins nothing until the next casual match or Start search.",
@@ -372,7 +373,6 @@ export const en = {
     confirmClear: "Confirm",
     keyNotSet: "No key saved",
     keySaved: "Key saved",
-    keyMain: "The main API key is used",
     changeKey: "Change",
     hideKey: "Hide",
     searching: "searching…",
@@ -419,24 +419,22 @@ export const en = {
     primeServersTitle:
       "Servers where a player with a sign of Prime is seen: {count} of {total}",
     noPrimeServers:
-      "No server with a visible Prime player right now. The others are hidden by “Prime only” on the Account tab. Still searching.",
+      "No server with a visible Prime player right now. The others are hidden by “Prime only” in the settings. Still searching.",
   },
 
   update: {
+    // The version's tooltips while one is on offer (design/texts.md, "Updates")
     available: "Update {version} available",
-    install: "Install",
-    installTitle: "Downloads the update and restarts the app",
-    confirm: "Install update {version}? The app restarts",
+    confirm: "Install {version}? The app restarts",
     yes: "Yes",
     no: "No",
     downloading: "Downloading update {version}",
     size: "{transferred} of {total} MB",
     percent: "{percent}%",
     installing: "Installing update {version} and restarting…",
-    failed: "Update {version} did not download",
-    retry: "Retry",
+    failedTitle: "Update {version} did not download; a click tries again",
     ready: "Update {version} downloaded",
-    waiting: "Update {version} downloaded: it installs once the join ends",
+    waiting: "{version} downloaded, installs after the join",
     checkTitle: "Check for updates",
     checking: "Checking for updates…",
     latest: "No updates available",
@@ -477,7 +475,7 @@ export const en = {
     steamId: {
       line: "SteamID64 needed",
       sentence: "An API key does not name the account.",
-      action: "Account",
+      action: "Settings",
     },
     turnedDown: {
       line: "Steam turned the token or key down",
