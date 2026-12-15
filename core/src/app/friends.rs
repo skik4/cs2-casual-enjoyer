@@ -139,8 +139,8 @@ impl Roster {
         on
     }
 
-    /// The Friends tab's rows (02 FL-1, FL-3; 09 LB-10): friends in casual, friends whose
-    /// join runs, and lobby members wherever they are.
+    /// The Friends tab's rows (02 FL-1, FL-3; 09 LB-10): friends in casual, friends in CS2
+    /// outside casual, friends whose join runs, and lobby members wherever they are.
     #[must_use]
     pub fn friend_rows(
         &self,
@@ -159,10 +159,15 @@ impl Roster {
                 let member = lobby.members.contains(id);
                 let mut shown = if casual {
                     row(*id, account, location, joins, names)
-                } else if joins.is_running(&join) || member {
-                    // Kept while the join runs or while a member: the fresh presence while
-                    // Steam still shows them in CS2, else what they showed when last
-                    // listed, else a placeholder; never in casual or joinable.
+                } else if joins.is_running(&join)
+                    || member
+                    || account.is_some_and(|account| Presence::of(account).in_cs2)
+                {
+                    // Listed while in CS2 outside casual, so they can be put into the lobby
+                    // (02 FL-1, 09 LB-10; owner, 2026-12-15), and kept while the join runs or
+                    // while a member: the fresh presence while Steam still shows them in
+                    // CS2, else what they showed when last listed, else a placeholder;
+                    // never in casual or joinable.
                     let seen = account
                         .filter(|account| Presence::of(account).in_cs2)
                         .or_else(|| self.last_listed.get(id));

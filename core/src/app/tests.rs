@@ -345,6 +345,40 @@ fn friends_in_casual_are_listed_with_their_map_and_score() {
     assert_eq!(row.score.as_deref(), Some("3 : 1"));
 }
 
+// spec: 02 FL-1, 09 LB-10
+#[test]
+fn friends_in_cs2_outside_casual_are_listed_not_joinable_and_can_join_the_lobby() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2, 3, 4]), log_open());
+    test.input(Input::Presence {
+        request: PresenceRequest::Friends,
+        answer: BTreeMap::from([
+            (id(2), in_casual(true)),
+            (id(3), user_in_menu()),
+            (id(4), out_of_cs2()),
+        ]),
+    });
+    let rows = test.snapshot().friends;
+    let listed: Vec<(String, bool, Option<String>)> = rows
+        .iter()
+        .map(|row| (row.steam_id.clone(), row.casual, row.map.clone()))
+        .collect();
+    assert_eq!(
+        listed,
+        [
+            (id(2).to_string(), true, Some("Dust2".to_owned())),
+            (id(3).to_string(), false, None)
+        ],
+        "out of CS2 stays unlisted"
+    );
+    // The menu friend goes into the lobby, and stays a member outside casual.
+    test.input(Input::Lobby(LobbyInput::Member(id(3))));
+    let rows = test.snapshot().friends;
+    assert!(
+        rows.iter()
+            .any(|row| row.steam_id == id(3).to_string() && row.in_lobby && !row.casual)
+    );
+}
+
 // spec: 03 §2, 03 §16
 #[test]
 fn a_join_without_a_usable_credential_says_what_is_missing_and_offers_no_launch() {

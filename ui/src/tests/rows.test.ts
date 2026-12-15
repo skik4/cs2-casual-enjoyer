@@ -208,6 +208,42 @@ describe("a friend's row", () => {
     ])
       expect(text).not.toContain(word);
   });
+
+  // spec: 02 FL-1, 02 FL-2, 09 LB-10
+  it("lists friends in CS2 outside casual after those in casual, Join off with the reason, the square on", () => {
+    const menu = friend({
+      steamId: "76561198000000009",
+      name: "Alice",
+      casual: false,
+      map: null,
+      score: null,
+      status: "Main Menu",
+    });
+    shell.push(snapshot({ friends: [menu, friend({ name: "Zed" })] }));
+    const rows = [...document.querySelectorAll("#friends .friend")];
+    // Casual first, though "Alice" comes before "Zed" by name.
+    expect(
+      rows.map((row) => row.querySelector(".personaname")?.textContent)
+    ).toEqual(["Zed", "Alice"]);
+    expect(read(rows[1] ?? null)).toEqual({
+      ...OFF,
+      off: true,
+      line: "Main Menu not in casual",
+      reason: "not in casual",
+      here: false,
+    });
+    const square = rows[1]?.querySelector<HTMLButtonElement>(
+      "button[data-action=lobby]"
+    );
+    expect(square?.disabled).toBe(false);
+    square?.click();
+    expect(shell.sent.at(-1)).toEqual({
+      type: "lobbyMember",
+      id: "76561198000000009",
+    });
+    // The tab counts the friends in casual only.
+    expect(document.getElementById("tab-count-friends")?.textContent).toBe("1");
+  });
 });
 
 function server(id: string, over: Partial<ServerRow> = {}): ServerRow {

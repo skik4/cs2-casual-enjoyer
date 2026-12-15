@@ -47,14 +47,20 @@ export class Lists {
   draw(): void {
     const snapshot = this.snapshot;
     if (!snapshot) return;
-    const friends = [...this.lead, ...[...snapshot.friends].sort(byName)];
+    // 02 FL-2 (1.0): friends in casual first, then those outside it, each by name.
+    const friends = [
+      ...this.lead,
+      ...[...snapshot.friends].sort(
+        (a, b) => Number(b.casual) - Number(a.casual) || byName(a, b)
+      ),
+    ];
     // 09 LB-9: Join is off on every row while the search runs; the tutorial's made-up
     // friend keeps its Join, whose click reaches no core.
     const searching = snapshot.lobby.running && this.lead.length === 0;
     renderRows(this.friends, filterRows(friends, this.filter.value), searching);
     show(byId("friends-empty"), friends.length === 0 && snapshot.friendsLoaded);
     // The count on the rail's item and in the page's head (07 L5).
-    const count = tabCount(friends.length);
+    const count = tabCount(friends.filter((row) => row.casual).length);
     byId("tab-count-friends").textContent = count;
     byId("page-count-friends").textContent = count;
   }

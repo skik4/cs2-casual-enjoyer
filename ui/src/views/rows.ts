@@ -125,16 +125,11 @@ export function buttonLook(look: RowLook): ButtonLook {
 
 /**
  * A friend's look (02 §13, §14): Join off on the user's own server (02 RW-7), and for a
- * lobby member out of casual (09 LB-10); off on every row while the search runs (09 LB-9).
+ * friend out of casual, a lobby member or a friend in CS2 elsewhere (02 FL-1, 09 LB-10);
+ * off on every row while the search runs (09 LB-9).
  */
 export function friendLook(row: FriendRow, searching = false): RowLook {
-  const blocked = row.casual
-    ? row.here
-      ? sameServer()
-      : null
-    : row.inLobby
-      ? notInCasual()
-      : null;
+  const blocked = row.casual ? (row.here ? sameServer() : null) : notInCasual();
   return rowLook(row.join, blocked, sameServer(), searching);
 }
 

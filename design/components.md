@@ -159,13 +159,13 @@ Built as the lobby maps window, for 02 CF-7: Изменить under Свои д�
 - A friend not on a server shows the state Steam gives in place of the map and score ("Главное меню").
 - The button by state:
 
-  | Row                            | Button                   | Word after the map  |
-  | ------------------------------ | ------------------------ | ------------------- |
-  | joinable                       | Подключиться (Join look) | сервер лобби, if so |
-  | an attempt to this friend runs | Отменить                 | none                |
-  | the user is on this server     | Подключиться, off        | тот же сервер       |
-  | lobby member outside casual    | Подключиться, off        | вне casual          |
-  | the lobby's search runs        | Подключиться, off        | as above            |
+  | Row                                                                           | Button                   | Word after the map                    |
+  | ----------------------------------------------------------------------------- | ------------------------ | ------------------------------------- |
+  | joinable                                                                      | Подключиться (Join look) | сервер лобби, if so                   |
+  | an attempt to this friend runs                                                | Отменить                 | none                                  |
+  | the user is on this server                                                    | Подключиться, off        | тот же сервер                         |
+  | in CS2 outside casual, or a lobby member outside casual (02 FL-1, 2026-12-15) | Подключиться, off        | вне casual, after Steam's status line |
+  | the lobby's search runs                                                       | Подключиться, off        | as above                              |
 
 - A row with Join off has its name in `text-2`, except while the lobby's search runs: then every Join is off, the reason is the button's tooltip (09 LB-9), and the names stay in `text`. The same holds for map and server rows.
 - No avatar frame colours, no "free slot" / "no free slot" words, no "Wait for a slot" button: Join is the one action, and it waits for a slot by itself.
