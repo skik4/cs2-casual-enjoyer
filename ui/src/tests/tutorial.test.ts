@@ -65,6 +65,22 @@ describe("the tutorial's card", () => {
       placeCard(new DOMRect(20, 400, 100, 30), { ...tall, width: 200 }, view)
         .left
     ).toBe(130);
+    // A target near the side rail: the card keeps 20 from the rail, not from the edge.
+    const link = new DOMRect(134, 48, 83, 19);
+    expect(placeCard(link, card, view).left).toBe(20);
+    expect(placeCard(link, card, view, false, 56)).toEqual({
+      left: 76,
+      top: 77,
+    });
+    // Beside, to the left, only where the rail leaves room: else centred.
+    const narrow = { width: 200, height: 880 };
+    const right = new DOMRect(620, 400, 100, 30);
+    expect(placeCard(right, narrow, { width: 850, height: 900 }).left).toBe(
+      410
+    );
+    expect(
+      placeCard(right, narrow, { width: 850, height: 900 }, false, 400).left
+    ).toBe(570);
   });
 });
 

@@ -538,6 +538,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - Step 7 is forced above the list. **1.0, stage 9:** no step is forced; 0.9.7's list step went.
   - The card follows its target as the page changes: on resize and DOM changes, throttled to about 16 ms with a 100 ms debounce, and moves with a 0.3 s ease.
   - It is 504 px wide: three long buttons plus their gaps.
+  - **1.0, the side rail (owner, 2026-12-15):** the 20 px at the left are kept from the side rail, not from the window's edge, as the rail is drawn over the card. Before this, step 6's card, under "Change maps" near the rail, lost its left 36 px under it. _Test_: `ui/src/tests/tutorial.test.ts` "goes below its target, else above, else beside, and centres with none".
 - T4. The highlight raises the target above the page and pulses a blue ring on a 3 s cycle. A link or label glows as one box.
 - T5. Made-up data (`TUTORIAL_MOCK_FRIEND`) is a real public Steam profile, Gabe Newell's: his name and avatar, in a casual match on Dust II at 7:0 with a free slot.
   - From step 7 on, this friend heads the friends list.

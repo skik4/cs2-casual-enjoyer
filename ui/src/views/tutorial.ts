@@ -112,12 +112,17 @@ function keysLine(): HTMLElement {
   );
 }
 
-/** Where the card goes (07 T3): below, above, right, left, else centred. */
+/**
+ * Where the card goes (07 T3): below, above, right, left, else centred. `rail` is the side
+ * rail's width: the card keeps its margin from the rail, not from the window's edge, as the
+ * rail is drawn over it (owner, 2026-12-15).
+ */
 export function placeCard(
   target: DOMRect | null,
   card: { width: number; height: number },
   view: { width: number; height: number },
-  forceAbove = false
+  forceAbove = false,
+  rail = 0
 ): { left: number; top: number } {
   const margin = 20;
   const gap = 10;
@@ -127,7 +132,7 @@ export function placeCard(
   };
   if (!target) return centred;
   const clampX = (x: number) =>
-    Math.min(Math.max(x, margin), view.width - card.width - margin);
+    Math.min(Math.max(x, rail + margin), view.width - card.width - margin);
   const clampY = (y: number) =>
     Math.min(Math.max(y, margin), view.height - card.height - margin);
   const below = target.bottom + gap;
@@ -140,7 +145,7 @@ export function placeCard(
   if (right + card.width <= view.width - margin)
     return { left: right, top: clampY(target.top) };
   const left = target.left - gap - card.width;
-  if (left >= margin) return { left, top: clampY(target.top) };
+  if (left >= rail + margin) return { left, top: clampY(target.top) };
   return { left: x, top: centred.top };
 }
 
@@ -355,7 +360,8 @@ export class Tutorial {
       target?.getBoundingClientRect() ?? null,
       { width: rect.width || 504, height: rect.height || 240 },
       { width: window.innerWidth, height: window.innerHeight },
-      false
+      false,
+      document.querySelector(".rail")?.getBoundingClientRect().right ?? 0
     );
     modal.style.left = `${String(spot.left)}px`;
     modal.style.top = `${String(spot.top)}px`;
