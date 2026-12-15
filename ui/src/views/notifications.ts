@@ -276,7 +276,6 @@ export function helpSections(card: HelpCard): Node[] {
         t("help.apiKey.option1Bullet1"),
         t("help.apiKey.option1Bullet2"),
         t("help.apiKey.option1Bullet3"),
-        t("help.apiKey.option1Bullet4"),
       ],
       link(
         KEY_PAGE,

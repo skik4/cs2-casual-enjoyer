@@ -181,20 +181,20 @@ The account's status lines and placeholders are impersonal as built in stage 6: 
 
 ## Notices
 
-| Key                    | Line                               | Sentence                                                       | Action      |
-| ---------------------- | ---------------------------------- | -------------------------------------------------------------- | ----------- |
-| `notice.noConnection`  | No connection to Steam             | The friends list did not load: Steam did not answer.           | Retry       |
-|                        | Нет связи со Steam                 | Список друзей не загружен: Steam не ответил.                   | Повторить   |
-| `notice.tokenExpired`  | Steam token expired                | Joins and the lobby are off until an API key or a new token.   | Enter key   |
-|                        | Токен Steam истёк                  | Подключение и лобби недоступны до ключа API или нового токена. | Ввести ключ |
-| `notice.tokenRejected` | Steam turned the token down        | Joins stopped. An API key or a new token is needed.            | Enter key   |
-|                        | Steam отклонил токен               | Подключение остановлено. Нужен ключ API или новый токен.       | Ввести ключ |
-| `notice.tokenSoon`     | Token expires in {minutes} min     | A Steam Web API key does not expire.                           | Enter key   |
-|                        | Токен истекает через {minutes} мин | Ключ Steam Web API не истекает.                                | Ввести ключ |
-| `notice.rateLimited`   | Steam asks to wait                 | Too many requests at once. The friends list did not load.      | none        |
-|                        | Steam просит подождать             | Слишком много запросов сразу. Список друзей не загружен.       |             |
-| `notice.privacy`       | Steam returned no friends list     | The list may be hidden by privacy settings.                    | Privacy     |
-|                        | Steam не вернул список друзей      | Возможно, список скрыт настройками приватности.                | Приватность |
+| Key                    | Line                               | Sentence                                                                              | Action      |
+| ---------------------- | ---------------------------------- | ------------------------------------------------------------------------------------- | ----------- |
+| `notice.noConnection`  | No connection to Steam             | The friends list did not load: Steam did not answer.                                  | Retry       |
+|                        | Нет связи со Steam                 | Список друзей не загружен: Steam не ответил.                                          | Повторить   |
+| `notice.tokenExpired`  | Steam token expired                | Joins and the lobby are off until an API key or a new token.                          | Enter key   |
+|                        | Токен Steam истёк                  | Подключение и лобби недоступны до ключа API или нового токена.                        | Ввести ключ |
+| `notice.tokenRejected` | Steam turned the token down        | Joins stopped. An API key or a new token is needed.                                   | Enter key   |
+|                        | Steam отклонил токен               | Подключение остановлено. Нужен ключ API или новый токен.                              | Ввести ключ |
+| `notice.tokenSoon`     | Token expires in {minutes} min     | A Steam Web API key does not expire.                                                  | Enter key   |
+|                        | Токен истекает через {minutes} мин | Ключ Steam Web API не истекает.                                                       | Ввести ключ |
+| `notice.rateLimited`   | Steam asks to wait                 | Too many requests at once. The friends list did not load.                             | none        |
+|                        | Steam просит подождать             | Слишком много запросов сразу. Список друзей не загружен.                              |             |
+| `notice.privacy`       | Steam returned no friends list     | The list is hidden. It only has to be open for the load; then it can be hidden again. | Privacy     |
+|                        | Steam не вернул список друзей      | Список закрыт. Открыть его нужно только на время загрузки, потом можно снова закрыть. | Приватность |
 
 Every notice has a square close: the window's own 18 px cross, so the app has one close sign. Decided in the review of stage 4:
 
@@ -237,8 +237,7 @@ Shown as info notices: the title as the line, the sections under it in the sente
 | `help.apiKey.option1Body2`          | A key does not name the account, so the **SteamID64** is taken from Steam on this computer. Another one is entered by hand: the «SteamID64» link next to its field explains where to find it.        | Ключ не указывает аккаунт, поэтому **SteamID64** берётся из Steam на этом компьютере. Другой вводится вручную: ссылка «SteamID64» рядом с его полем объясняет, где его взять. |
 | `help.apiKey.option1Bullet1`        | Does not expire                                                                                                                                                                                      | Не истекает                                                                                                                                                                   |
 | `help.apiKey.option1Bullet2`        | Steam may require the Steam Guard mobile authenticator                                                                                                                                               | Steam может потребовать мобильный аутентификатор Steam Guard                                                                                                                  |
-| `help.apiKey.option1Bullet3`        | The friends list has to be public at least once, so it can be cached                                                                                                                                 | Список друзей должен хотя бы раз быть открытым, чтобы его можно было сохранить                                                                                                |
-| `help.apiKey.option1Bullet4`        | To refresh it later, it has to be public again for a while                                                                                                                                           | Чтобы обновить его позже, его снова нужно на время открыть                                                                                                                    |
+| `help.apiKey.option1Bullet3`        | The friends list has to be open only while it loads; then it can be hidden again until the next refresh                                                                                              | Список друзей нужно открыть только на время загрузки, потом его можно снова закрыть до следующего обновления                                                                  |
 | `help.apiKey.option2Title`          | Token                                                                                                                                                                                                | Токен                                                                                                                                                                         |
 | `help.apiKey.option2Body`           | Steam's pages stopped showing the token in December 2026. The field still takes one: the SteamID is then read from it, and it lasts about 24 hours.                                                  | Страницы Steam перестали показывать токен в декабре 2026 года. Поле по-прежнему его принимает: SteamID тогда берётся из токена, а действует он около 24 часов.                |
 | `help.apiKey.note1`                 | The key and the token are kept on this computer only.                                                                                                                                                | Ключ и токен хранятся только на этом компьютере.                                                                                                                              |

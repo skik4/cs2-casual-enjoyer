@@ -63,7 +63,8 @@ export const en = {
     },
     privacy: {
       line: "Steam returned no friends list",
-      sentence: "The list may be hidden by privacy settings.",
+      sentence:
+        "The list is hidden. It only has to be open for the load; then it can be hidden again.",
       action: "Privacy",
     },
     // The token's last hour (02 NT-2, stage 6): {minutes} counts down from its expiry
@@ -106,9 +107,7 @@ export const en = {
       option1Bullet1: "Does not expire",
       option1Bullet2: "Steam may require the Steam Guard mobile authenticator",
       option1Bullet3:
-        "The friends list has to be public at least once, so it can be cached",
-      option1Bullet4:
-        "To refresh it later, it has to be public again for a while",
+        "The friends list has to be open only while it loads; then it can be hidden again until the next refresh",
       option2Title: "Token",
       option2Body:
         "Steam's pages stopped showing the token in December 2026. The field still takes one: the SteamID is then read from it, and it lasts about 24 hours.",

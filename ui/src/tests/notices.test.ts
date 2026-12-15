@@ -151,7 +151,8 @@ describe("the notice", () => {
           tone: "info",
           icon: "info",
           line: "Steam returned no friends list",
-          sentence: "The list may be hidden by privacy settings.",
+          sentence:
+            "The list is hidden. It only has to be open for the load; then it can be hidden again.",
           action: "Privacy (grey)",
         },
       ],
@@ -204,7 +205,7 @@ describe("the notice", () => {
       [
         privacy(),
         "Steam не вернул список друзей",
-        "Возможно, список скрыт настройками приватности.",
+        "Список закрыт. Открыть его нужно только на время загрузки, потом можно снова закрыть.",
         "Приватность (grey)",
       ],
     ];
