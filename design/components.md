@@ -128,6 +128,15 @@ The lobby's maps leave the page (2026-12-15): the chips row is gone.
 - Each tick is saved at once. Готово, Esc and a click on the dimmed window close it; the focus returns to the link.
 - A lobby map that left the rotation follows the rotation's maps, its name in `text-2` with "нет в casual" after it. It is not searched, and a click takes it out (09 LB-14).
 
+## Custom friends window (2026-12-15)
+
+Built as the lobby maps window, for 02 CF-7: Изменить under Свои друзья on Настройки opens it.
+
+- The title "Свои друзья", 17 medium; then the link "Выбрать все" ("Снять выбор" while every row is checked) at the left and "Выбрано: N", 12.5 `text-2`, at the right.
+- One check box per custom friend, a row 40 high: the box, the avatar 28 (radius 2; the silhouette until Steam answers), the name 13.5 `text`, or the SteamID64 until Steam names it. Ten rows show; more scroll inside the list.
+- Удалить (long, off while nothing is checked) at the left and Готово at the right.
+- Удалить sends the checked ones to the core at once. Готово, Esc and a click on the dimmed window close it; the focus returns to Изменить. It closes by itself when the list empties.
+
 ## Page head (`.ph`)
 
 - 32 high: the page's name, 17 medium, then its count, 6 after, in `text-3` regular.
@@ -181,12 +190,13 @@ The lobby's maps leave the page (2026-12-15): the chips row is gone.
 
 The Account tab of variant 1 became Настройки on 2026-12-15, and took the player sources from the Servers tab. The state block is hidden here.
 
-- The head "Настройки", then three sections, each under its head (15 medium, 4 above its rows), 22 apart:
+- The head "Настройки", then four sections, each under its head (15 medium, 4 above its rows), 22 apart:
 - **Аккаунт:**
   - the profile: avatar 48, radius 2; the name, 17 medium; the credential line, 13 `text-2`, after a 7 dot: green while the credential works, yellow in a token's last hour, red when turned down; Обновить друзей at the right;
   - the credential row: Ключ Steam Web API, with Новый ключ; or, while a token is in use, Токен Steam, with Ввести ключ;
   - the SteamID row.
   - Rows here are one line, 40 high: the name, then its sentence in `text-2` after it.
+- **Свои друзья** (2026-12-15, 02 CF-1): the field (32 high, outlined, "SteamID64 или ссылка на профиль, можно несколько"), Добавить (Join look) and Изменить; under them one line, 12.5 `text-2`: the section's sentence, or the last add's outcome. Before an account is saved the field and both buttons are off, and the line gives the reason.
 - **Поиск:** three check boxes, 16 apart, each with its name (14 medium) over its sentence (13 `text-2`, line height 1.45):
   - Пауза в меню;
   - Только Prime;

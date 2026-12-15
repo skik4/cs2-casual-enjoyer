@@ -6,6 +6,7 @@
 //! [`Snapshot`] after each change. Nothing here waits or touches the world.
 
 pub mod account;
+mod custom;
 mod friends;
 mod joining;
 mod lobby;
@@ -17,6 +18,7 @@ use std::collections::HashMap;
 
 use serde_json::{Map, Value};
 
+pub use custom::{CustomFriend, CustomInput, CustomOutcome, CustomView};
 pub use friends::FriendRow;
 pub use joining::{JoinRequest, LaunchButton, LaunchPhase};
 pub use lobby::{LobbyChip, LobbyInput, LobbyState, LobbyView, Place, WaitsAt};
@@ -167,6 +169,17 @@ pub enum Input {
     },
     /// A custom profile name resolved (02 SI-4).
     Vanity(Result<Vanity, SteamError>),
+    /// Add or remove custom friends (02 CF-3, CF-7).
+    Custom(CustomInput),
+    /// A profile name of a custom friends add, resolved or not (02 CF-2).
+    CustomName {
+        /// The add's serial.
+        serial: u64,
+        /// The entry as the field held it.
+        entry: String,
+        /// The account, or what went wrong.
+        result: Result<Vanity, SteamError>,
+    },
     /// The account Steam last signed in with on this computer, or none (02 SI-7).
     SteamAccount(Option<SteamId64>),
     /// Steam answered a credential with a 2xx for the first time this run (02 SV-6).
@@ -261,6 +274,18 @@ pub enum Effect {
         /// The name.
         name: String,
     },
+    /// Resolve a profile name of a custom friends add with a key, and bring it back as
+    /// [`Input::CustomName`] (02 CF-2).
+    ResolveCustomName {
+        /// The add's serial.
+        serial: u64,
+        /// The key.
+        key: Secret,
+        /// The entry as the field held it.
+        entry: String,
+        /// The name.
+        name: String,
+    },
     /// Read the account Steam last signed in with on this computer, and bring it back as
     /// [`Input::SteamAccount`] (02 SI-7).
     ReadSteamAccount,
@@ -319,6 +344,8 @@ pub struct App {
     tutorial: bool,
     notification: Option<Notification>,
     steam_id_fill: Option<(u64, SteamId64)>,
+    /// The last custom friends add (02 CF-3).
+    custom: custom::CustomAdds,
     cs2_check: Option<(u64, JoinRequest)>,
     next_number: u64,
     load: Option<(u64, Credentials)>,
@@ -385,6 +412,7 @@ impl App {
             tutorial: false,
             notification: None,
             steam_id_fill: None,
+            custom: custom::CustomAdds::default(),
             cs2_check: None,
             places: places::Places::default(),
             next_number: 0,
@@ -467,6 +495,12 @@ impl App {
                 self.map_commands(commands, &mut out);
             }
             Input::Vanity(result) => self.vanity(now, result, &mut out),
+            Input::Custom(input) => self.custom_input(now, input, &mut out),
+            Input::CustomName {
+                serial,
+                entry,
+                result,
+            } => self.custom_name(now, serial, entry, result, &mut out),
             Input::SteamAccount(id) => self.steam_account(now, id, &mut out),
             Input::CredentialAnswered(secret) => {
                 self.account.credential_answered(&secret);
@@ -764,7 +798,7 @@ impl App {
             // key is saved with the list as it was, and the privacy notice stays (02 SV-5).
             Err(SteamError::PrivateFriendsList) => {
                 let friends = if self.account.saved_steam_id() == Some(credentials.user) {
-                    self.account.friends().to_vec()
+                    self.account.steam_friends().to_vec()
                 } else {
                     Vec::new()
                 };

@@ -394,3 +394,29 @@ The version at the rail's foot carries the offer; the other phases show in the f
 | `tutorial.keySkip`       | skip                                                                                                                                                 | пропустить                                                                                                                                               | after the Esc cap; replaces `keyHint`                         |
 | `tutorial.step6Content`  | Only the checked maps are searched for a server. Lobby members end up on one server of one of these maps. The maps are chosen through "Change maps". | Поиск сервера идёт только по отмеченным картам. Участники лобби попадают на один сервер одной из этих карт. Карты выбираются по ссылке «Изменить карты». | changed                                                       |
 | `tutorial.step11Content` | The tutorial opens again from the question mark at the foot of the side rail.                                                                        | Обучение снова открывается знаком вопроса внизу боковой панели.                                                                                          | changed                                                       |
+
+### Custom friends (2026-12-15, 02 CF-1 to CF-7)
+
+| Key                     | English                                                                         | Russian                                                                     | Status |
+| ----------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------ |
+| `custom.title`          | Custom friends                                                                  | Свои друзья                                                                 | new    |
+| `custom.placeholder`    | SteamID64 or profile link, several at once                                      | SteamID64 или ссылка на профиль, можно несколько                            | new    |
+| `custom.add`            | Add                                                                             | Добавить                                                                    | new    |
+| `custom.edit`           | Edit                                                                            | Изменить                                                                    | new    |
+| `custom.sub`            | For a friends list Steam keeps private: the people added here count as friends. | Для списка друзей, закрытого в Steam: добавленные здесь считаются друзьями. | new    |
+| `custom.needsAccount`   | Friends are added once the account has loaded.                                  | Друзья добавляются после загрузки аккаунта.                                 | new    |
+| `custom.empty`          | The list is empty.                                                              | Список пуст.                                                                | new    |
+| `custom.resolving`      | Reading profile links…                                                          | Чтение ссылок на профили…                                                   | new    |
+| `custom.added`          | Added: {count}.                                                                 | Добавлено: {count}.                                                         | new    |
+| `custom.listed`         | Already friends: {count}.                                                       | Уже в друзьях: {count}.                                                     | new    |
+| `custom.own`            | The account's own profile is not added.                                         | Свой профиль не добавляется.                                                | new    |
+| `custom.unreadable`     | Not a SteamID64 or a profile link: {count}.                                     | Не SteamID64 и не ссылка на профиль: {count}.                               | new    |
+| `custom.noKey`          | Links with /id/ need a Steam Web API key: {count}.                              | Ссылкам с /id/ нужен ключ Steam Web API: {count}.                           | new    |
+| `custom.notFound`       | No such profile: {count}.                                                       | Профиль не найден: {count}.                                                 | new    |
+| `custom.failed`         | Steam did not answer: {count}.                                                  | Steam не ответил: {count}.                                                  | new    |
+| `custom.back`           | What was not added stays in the field.                                          | Не добавленное осталось в поле.                                             | new    |
+| `custom.selectAll`      | Select all                                                                      | Выбрать все                                                                 | new    |
+| `custom.clearSelection` | Clear selection                                                                 | Снять выбор                                                                 | new    |
+| `custom.checked`        | Checked: {count}                                                                | Выбрано: {count}                                                            | new    |
+| `custom.remove`         | Remove                                                                          | Удалить                                                                     | new    |
+| `custom.done`           | Done                                                                            | Готово                                                                      | new    |

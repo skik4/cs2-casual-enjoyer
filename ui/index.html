@@ -456,6 +456,45 @@
                 </div>
               </div>
             </section>
+            <!-- Custom friends (02 CF-1): a field, Add and Edit, then the last add's outcome -->
+            <section id="custom-section" class="settings-section">
+              <h3
+                id="custom-head"
+                class="section-head"
+                data-i18n="custom.title"
+              >
+                Custom friends
+              </h3>
+              <div class="friend key-field-row custom-row">
+                <input
+                  id="custom-input"
+                  aria-labelledby="custom-head"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  data-i18n="custom.placeholder"
+                  data-i18n-attr="placeholder"
+                />
+                <button
+                  id="custom-add"
+                  class="action-btn"
+                  type="button"
+                  data-i18n="custom.add"
+                >
+                  Add
+                </button>
+                <button
+                  id="custom-edit"
+                  class="action-btn cancel-btn"
+                  type="button"
+                  aria-controls="custom-window"
+                  data-i18n="custom.edit"
+                >
+                  Edit
+                </button>
+              </div>
+              <p id="custom-line" class="custom-line"></p>
+            </section>
             <!-- The search (02 AP-8): the app's check boxes, each with its sentence -->
             <section id="settings" class="settings-section settings">
               <h3 class="section-head" data-i18n="settings.title">Search</h3>
@@ -621,6 +660,48 @@
           data-action="exclude"
         ></button>
       </span>
+    </div>
+
+    <!-- The custom friends window (02 CF-7), built as the lobby maps window;
+         Edit on Settings opens it -->
+    <div id="custom-shade" class="lobby-maps-shade hidden"></div>
+    <div
+      id="custom-window"
+      class="lobby-maps-window custom-window hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="custom-title"
+    >
+      <h3 id="custom-title" class="lobby-maps-title" data-i18n="custom.title">
+        Custom friends
+      </h3>
+      <div class="custom-bar">
+        <button
+          type="button"
+          id="custom-all"
+          class="link-btn lobby-maps-clear"
+        ></button>
+        <span id="custom-count" class="custom-count"></span>
+      </div>
+      <div id="custom-list" class="custom-list"></div>
+      <div class="lobby-maps-end">
+        <button
+          type="button"
+          id="custom-remove"
+          class="action-btn cancel-btn"
+          data-i18n="custom.remove"
+        >
+          Remove
+        </button>
+        <button
+          type="button"
+          id="custom-done"
+          class="action-btn cancel-btn"
+          data-i18n="custom.done"
+        >
+          Done
+        </button>
+      </div>
     </div>
 
     <!-- The lobby maps window (09 LB-14, LB-16; design/components.md, "Lobby maps

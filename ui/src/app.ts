@@ -12,6 +12,7 @@ import {
 } from "./i18n";
 import { AccountTab } from "./views/account";
 import { GsiStatus } from "./views/bars";
+import { CustomFriends } from "./views/custom";
 import { Lists } from "./views/lists";
 import { LobbyMaps } from "./views/lobby";
 import { MapsTab } from "./views/maps";
@@ -71,6 +72,7 @@ export class App {
   private readonly updates: UpdateNotice;
   private readonly state: StateBlock;
   private readonly lobbyMaps: LobbyMaps;
+  private readonly custom: CustomFriends;
   private readonly settings: Settings;
   private readonly gsi: GsiStatus;
   private readonly place: FooterPlace;
@@ -99,6 +101,7 @@ export class App {
       if (!usable) this.lobbyMaps.close();
     };
     this.settings = new Settings(shell);
+    this.custom = new CustomFriends(shell);
     this.gsi = new GsiStatus(shell);
     this.updates = new UpdateNotice(shell);
     this.place = new FooterPlace(shell);
@@ -115,6 +118,7 @@ export class App {
     // 07 T8: the tutorial's end leaves Settings for Friends, unless the account still needs
     // its setup.
     this.tutorial.onRunning((running) => {
+      this.custom.tutorial = running;
       if (!running) this.showView(this.needsSetup() ? "account" : "friends");
     });
     byId("tutorial-btn").addEventListener("click", () => {
@@ -233,6 +237,7 @@ export class App {
     this.state.update(snapshot);
     this.lobbyMaps.draw(snapshot.lobby);
     this.settings.update(snapshot);
+    this.custom.update(snapshot.custom);
     this.gsi.update(snapshot.gsi, snapshot.launchOfferBusy);
     this.updates.update(snapshot.update);
     this.place.update(snapshot.maps.place);
@@ -249,6 +254,7 @@ export class App {
     this.gsi.draw();
     this.state.draw();
     this.lobbyMaps.draw(this.snapshot?.lobby ?? null, true);
+    this.custom.redraw();
     this.tutorial.redraw();
     this.updates.draw();
     this.place.draw();

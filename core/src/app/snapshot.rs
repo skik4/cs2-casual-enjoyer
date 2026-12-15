@@ -27,6 +27,8 @@ pub struct Snapshot {
     pub tutorial_done: bool,
     /// The account panel or bar.
     pub account: AccountView,
+    /// The custom friends on Settings (02 CF-1, CF-7).
+    pub custom: super::CustomView,
     /// The Friends tab's rows, unordered.
     pub friends: Vec<FriendRow>,
     /// A round has answered with a friends list loaded, so an empty list says so (02 FL-6).
@@ -252,6 +254,7 @@ impl App {
             language: self.settings.language.map(crate::settings::Language::code),
             tutorial_done: self.settings.tutorial_done,
             account: self.account_view(now),
+            custom: self.custom_view(),
             friends: self.roster.friend_rows(
                 self.account.friends(),
                 &self.joins,

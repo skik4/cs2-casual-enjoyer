@@ -206,6 +206,30 @@ export const en = {
   // is not known: texts.md's "{map}, {score}" as one value. {names} and {others} end with
   // "and" before the last name. `quiet` and `quietSub` are not in texts.md: the owner's
   // answer of 2026-11-28 made a quiet search (09 LB-8), which the design did not draw.
+  // The custom friends on Settings and their window (02 §15, CF-1 to CF-7).
+  custom: {
+    title: "Custom friends",
+    placeholder: "SteamID64 or profile link, several at once",
+    add: "Add",
+    edit: "Edit",
+    sub: "For a friends list Steam keeps private: the people added here count as friends.",
+    needsAccount: "Friends are added once the account has loaded.",
+    empty: "The list is empty.",
+    resolving: "Reading profile links…",
+    added: "Added: {count}.",
+    listed: "Already friends: {count}.",
+    own: "The account's own profile is not added.",
+    unreadable: "Not a SteamID64 or a profile link: {count}.",
+    noKey: "Links with /id/ need a Steam Web API key: {count}.",
+    notFound: "No such profile: {count}.",
+    failed: "Steam did not answer: {count}.",
+    back: "What was not added stays in the field.",
+    selectAll: "Select all",
+    clearSelection: "Clear selection",
+    checked: "Checked: {count}",
+    remove: "Remove",
+    done: "Done",
+  },
   // The Settings page's sections (02 §16): the account, then the search's check boxes
   // (02 AP-8; owner, 2026-11-29).
   settings: {

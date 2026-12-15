@@ -411,3 +411,57 @@
   text-decoration: none;
   cursor: default;
 }
+
+/* Custom friends on Settings (02 CF-1): the field across the row, then Add
+   and Edit; under them one line, the section's sentence or the last add's
+   outcome, in the key's sentence's size */
+.custom-line {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+/* The custom friends window (02 CF-7), the lobby maps window's ground and
+   sizes: Select all and the count over the rows, Remove and Done under them */
+.custom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.custom-count {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+/* Ten rows show; more scroll inside the list */
+.custom-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.check-box.custom-friend {
+  height: var(--row-height);
+  flex: none;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.custom-avatar {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: var(--radius-control);
+  object-fit: cover;
+  background: var(--button-off);
+}
+
+.custom-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

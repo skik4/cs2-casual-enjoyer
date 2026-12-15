@@ -497,7 +497,7 @@ describe("the Account tab", () => {
   });
 
   // spec: 02 §16, 04 §10.3, 07 L4
-  it("puts the account, the search and the player sources on Settings, each under its head", () => {
+  it("puts the account, the custom friends, the search and the player sources on Settings, each under its head", () => {
     shell.push(with_({}));
     app.showView("account");
     expect(text("#settings-name")).toBe("Settings");
@@ -506,18 +506,26 @@ describe("the Account tab", () => {
         "#account-view > .settings-section"
       ),
     ];
-    // The account, the search's check boxes, the sources, then the key while one is needed.
+    // The account, the custom friends (02 CF-1), the search's check boxes, the sources, then
+    // the key while one is needed.
     expect(
       sections.map(
         (section) => section.querySelector(".section-head")?.textContent
       )
-    ).toEqual(["Account", "Search", "Player sources", "Steam Web API key"]);
+    ).toEqual([
+      "Account",
+      "Custom friends",
+      "Search",
+      "Player sources",
+      "Steam Web API key",
+    ]);
     expect(sections[0]?.querySelector("#account-status")).not.toBeNull();
+    expect(sections[1]?.id).toBe("custom-section");
     expect(
-      sections[1]?.querySelector("#setting-wait-elsewhere")
+      sections[2]?.querySelector("#setting-wait-elsewhere")
     ).not.toBeNull();
-    expect(sections[2]?.querySelector("#map-sources")).not.toBeNull();
-    expect(sections[3]?.id).toBe("fof-key-section");
+    expect(sections[3]?.querySelector("#map-sources")).not.toBeNull();
+    expect(sections[4]?.id).toBe("fof-key-section");
     // The page scrolls whole and has no state block.
     expect(shown("#state-block")).toBe(false);
   });

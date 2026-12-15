@@ -1990,3 +1990,293 @@ fn steams_account_fills_nothing_the_user_typed_a_token_or_a_saved_account_alread
     test.input(Input::SteamAccount(Some(id(4))));
     assert_eq!(test.snapshot().account.steam_id, None);
 }
+
+fn custom_add(test: &mut Test, field: &str) -> Vec<Effect> {
+    test.input(Input::Custom(CustomInput::Add(field.to_owned())))
+}
+
+fn name_asks(effects: &[Effect]) -> Vec<(u64, String, String)> {
+    effects
+        .iter()
+        .filter_map(|effect| match effect {
+            Effect::ResolveCustomName {
+                serial,
+                entry,
+                name,
+                ..
+            } => Some((*serial, entry.clone(), name.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+// spec: 02 CF-2, 02 CF-3, 02 CF-5
+#[test]
+fn an_add_takes_ids_and_links_skips_friends_and_the_user_and_gives_back_what_failed() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_closed());
+    let field = format!(
+        "{}\nhttps://steamcommunity.com/profiles/{}/, {}; {} junk\thttps://steamcommunity.com/id/someone {}",
+        id(3),
+        id(4),
+        id(2),
+        id(1),
+        id(3)
+    );
+    let effects = custom_add(&mut test, &field);
+    let saved = saves(&effects);
+    assert_eq!(saved.len(), 1);
+    assert_eq!(saved[0].custom_friends_ids, vec![id(3), id(4)]);
+    assert_eq!(saved[0].friends_ids, vec![id(2)], "Steam's list is its own");
+    // The new ids are asked about at once, with the Steam friends (CF-3, AR-5).
+    let rounds = asks(&effects);
+    assert!(
+        rounds
+            .iter()
+            .any(|(request, ids)| *request == PresenceRequest::Friends
+                && ids.contains(&id(3))
+                && ids.contains(&id(4))
+                && ids.contains(&id(2))),
+        "{rounds:?}"
+    );
+    let names = name_asks(&effects);
+    assert_eq!(names.len(), 1);
+    assert_eq!(names[0].2, "someone");
+    let outcome = test.snapshot().custom.outcome.unwrap();
+    assert_eq!(
+        (
+            outcome.added,
+            outcome.listed,
+            outcome.own,
+            outcome.unreadable,
+            outcome.resolving
+        ),
+        (2, 2, 1, 1, 1)
+    );
+    assert_eq!(outcome.back, vec!["junk"]);
+    // The name Steam does not know goes back into the field too; the outcome is final.
+    let (serial, entry, _) = names[0].clone();
+    let effects = test.input(Input::CustomName {
+        serial,
+        entry,
+        result: Ok(Vanity::NoMatch),
+    });
+    assert!(saves(&effects).is_empty(), "nothing changed");
+    let outcome = test.snapshot().custom.outcome.unwrap();
+    assert_eq!((outcome.not_found, outcome.resolving), (1, 0));
+    assert_eq!(
+        outcome.back,
+        vec!["junk", "https://steamcommunity.com/id/someone"]
+    );
+    let custom = test.snapshot().custom;
+    assert!(custom.usable);
+    let listed: Vec<String> = custom.friends.iter().map(|f| f.steam_id.clone()).collect();
+    assert_eq!(listed, vec![id(3).to_string(), id(4).to_string()]);
+}
+
+// spec: 02 CF-2
+#[test]
+fn a_profile_name_is_resolved_with_the_accounts_key_else_the_sources_key_else_not_at_all() {
+    let link = "https://steamcommunity.com/id/someone";
+    // A token and no key: the name goes back.
+    let (mut test, _) = Test::new(
+        settings(Some(1), Some(&token(1, HOUR, 1)), &[2]),
+        log_closed(),
+    );
+    assert_eq!(name_asks(&custom_add(&mut test, link)).len(), 0);
+    let outcome = test.snapshot().custom.outcome.unwrap();
+    assert_eq!((outcome.no_key, outcome.back.len()), (1, 1));
+    // A token and the player sources' key: that key.
+    let mut saved = settings(Some(1), Some(&token(1, HOUR, 1)), &[2]);
+    saved.fof_api_key = Some(Secret::new(KEY));
+    let (mut test, _) = Test::new(saved, log_closed());
+    let effects = custom_add(&mut test, link);
+    let (serial, entry, _) = name_asks(&effects)[0].clone();
+    assert!(effects.iter().any(
+        |effect| matches!(effect, Effect::ResolveCustomName { key, .. } if key.expose() == KEY)
+    ));
+    // Found: added.
+    test.input(Input::CustomName {
+        serial,
+        entry,
+        result: Ok(Vanity::Found(id(5))),
+    });
+    assert_eq!(test.snapshot().custom.outcome.unwrap().added, 1);
+    // An add while a name is being read joins that add (CF-3).
+    let other = "https://steamcommunity.com/id/other";
+    let effects = custom_add(&mut test, other);
+    let (later, other_entry, _) = name_asks(&effects)[0].clone();
+    assert_ne!(later, serial);
+    custom_add(&mut test, "nothing");
+    let outcome = test.snapshot().custom.outcome.unwrap();
+    assert_eq!(
+        (outcome.serial, outcome.unreadable, outcome.resolving),
+        (later, 1, 1)
+    );
+    // An answer for the earlier add, already final, is dropped and leaves this one whole.
+    let effects = test.input(Input::CustomName {
+        serial,
+        entry: link.to_owned(),
+        result: Ok(Vanity::Found(id(6))),
+    });
+    assert_eq!(saves(&effects).len(), 0);
+    let outcome = test.snapshot().custom.outcome.unwrap();
+    assert_eq!(
+        (outcome.resolving, outcome.back.clone()),
+        (1, vec!["nothing".to_owned()])
+    );
+    test.input(Input::CustomName {
+        serial: later,
+        entry: other_entry,
+        result: Err(SteamError::Network),
+    });
+    let outcome = test.snapshot().custom.outcome.unwrap();
+    assert_eq!((outcome.resolving, outcome.failed), (0, 1));
+    assert_eq!(outcome.back, vec!["nothing", other]);
+    let listed: Vec<String> = test
+        .snapshot()
+        .custom
+        .friends
+        .iter()
+        .map(|f| f.steam_id.clone())
+        .collect();
+    assert_eq!(listed, vec![id(5).to_string()]);
+}
+
+// spec: 02 CF-3, 02 LD-4
+#[test]
+fn an_add_during_a_load_for_another_account_is_kept_but_asks_nothing_until_that_load_ends() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_closed());
+    test.input(Input::TokenInput(token(9, HOUR, 1)));
+    let effects = test.input(Input::Load);
+    assert!(
+        effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::ReadOwnFriends { .. }))
+    );
+    let effects = custom_add(&mut test, &id(3).to_string());
+    assert_eq!(saves(&effects)[0].custom_friends_ids, vec![id(3)]);
+    assert_eq!(
+        friend_rounds(&effects),
+        0,
+        "the list is not the token's account's"
+    );
+}
+
+// spec: 02 CF-4
+#[test]
+fn a_custom_friend_can_be_a_lobby_member() {
+    let mut saved = settings(Some(1), Some(KEY), &[]);
+    saved.custom_friends_ids = vec![id(3)];
+    let (mut test, _) = Test::new(saved, log_open());
+    test.input(Input::Lobby(LobbyInput::Member(id(3))));
+    assert_eq!(test.app.lobby.members(), &[id(3)]);
+    test.input(Input::Lobby(LobbyInput::Member(id(4))));
+    assert_eq!(test.app.lobby.members(), &[id(3)], "not a friend");
+}
+
+// spec: 02 CF-1, 02 CF-8
+#[test]
+fn nothing_is_added_before_an_account_is_saved_or_while_the_tutorial_runs() {
+    let (mut test, _) = Test::new(settings(None, None, &[]), log_closed());
+    assert_eq!(saves(&custom_add(&mut test, &id(3).to_string())).len(), 0);
+    assert!(!test.snapshot().custom.usable);
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_closed());
+    test.input(Input::Tutorial(true));
+    assert_eq!(saves(&custom_add(&mut test, &id(3).to_string())).len(), 0);
+    assert_eq!(test.snapshot().custom.friends.len(), 0);
+    // Nor removed.
+    let mut saved = settings(Some(1), Some(KEY), &[2]);
+    saved.custom_friends_ids = vec![id(3)];
+    let (mut test, _) = Test::new(saved, log_closed());
+    test.input(Input::Tutorial(true));
+    let effects = test.input(Input::Custom(CustomInput::Remove(vec![id(3)])));
+    assert_eq!(saves(&effects).len(), 0);
+    assert_eq!(test.snapshot().custom.friends.len(), 1);
+}
+
+// spec: 02 CF-4
+#[test]
+fn custom_friends_are_listed_joined_and_asked_about_as_friends() {
+    let mut saved = settings(Some(1), Some(KEY), &[]);
+    saved.custom_friends_ids = vec![id(3)];
+    let (mut test, effects) = Test::new(saved, log_open());
+    assert!(
+        asks(&effects)
+            .iter()
+            .any(|(request, ids)| *request == PresenceRequest::Friends && ids.contains(&id(3))),
+        "a start with custom friends alone still asks"
+    );
+    test.input(Input::Presence {
+        request: PresenceRequest::Friends,
+        answer: BTreeMap::from([(id(1), out_of_cs2()), (id(3), in_casual(true))]),
+    });
+    let rows = test.snapshot().friends;
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].steam_id, id(3).to_string());
+    let custom = test.snapshot().custom;
+    assert_eq!(custom.friends[0].name.as_deref(), Some("friend"));
+    test.input(Input::Join(JoinRequest::Friend(id(3))));
+    assert_eq!(test.snapshot().joins.len(), 1);
+}
+
+// spec: 02 CF-7
+#[test]
+fn a_removal_takes_the_checked_out_saves_and_stops_their_joins() {
+    let mut saved = settings(Some(1), Some(KEY), &[2]);
+    saved.custom_friends_ids = vec![id(3), id(4)];
+    let (mut test, _) = Test::new(saved, log_open());
+    test.input(Input::Join(JoinRequest::Friend(id(3))));
+    assert_eq!(test.snapshot().joins.len(), 1);
+    let effects = test.input(Input::Custom(CustomInput::Remove(vec![id(3), id(2)])));
+    assert_eq!(saves(&effects)[0].custom_friends_ids, vec![id(4)]);
+    assert_eq!(
+        saves(&effects)[0].friends_ids,
+        vec![id(2)],
+        "a Steam friend stays"
+    );
+    assert_eq!(test.snapshot().joins.len(), 0, "the join stopped");
+    assert!(
+        saves(&test.input(Input::Custom(CustomInput::Remove(vec![id(3)])))).is_empty(),
+        "nothing left to remove"
+    );
+}
+
+fn load_with(test: &mut Test, user: u64, result: Result<Vec<SteamId64>, SteamError>) {
+    test.input(Input::TokenInput(KEY.to_owned()));
+    test.input(Input::SteamIdInput(id(user).to_string()));
+    let effects = test.input(Input::Load);
+    let Some(Effect::ReadOwnFriends { load, .. }) = effects
+        .iter()
+        .find(|effect| matches!(effect, Effect::ReadOwnFriends { .. }))
+        .cloned()
+    else {
+        panic!("a load");
+    };
+    test.input(Input::OwnFriends { load, result });
+}
+
+// spec: 02 CF-5, 02 CF-6
+#[test]
+fn a_load_drops_custom_friends_steam_now_lists_keeps_them_on_a_private_list_and_clears_them_for_another_account()
+ {
+    let mut saved = settings(Some(1), Some(KEY), &[2]);
+    saved.custom_friends_ids = vec![id(3), id(4)];
+    // A private list: the custom list stays whole.
+    let (mut test, _) = Test::new(saved.clone(), log_closed());
+    load_with(&mut test, 1, Err(SteamError::PrivateFriendsList));
+    assert_eq!(test.snapshot().custom.friends.len(), 2);
+    // The list opened: one of them is a Steam friend now.
+    load_with(&mut test, 1, Ok(vec![id(2), id(3)]));
+    let listed: Vec<String> = test
+        .snapshot()
+        .custom
+        .friends
+        .iter()
+        .map(|f| f.steam_id.clone())
+        .collect();
+    assert_eq!(listed, vec![id(4).to_string()]);
+    // Another account: none.
+    let (mut test, _) = Test::new(saved, log_closed());
+    load_with(&mut test, 9, Ok(vec![id(2)]));
+    assert_eq!(test.snapshot().custom.friends.len(), 0);
+}

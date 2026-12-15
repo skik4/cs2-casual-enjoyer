@@ -5,7 +5,9 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use casual_adapters::opener;
-use casual_core::app::{Input, JoinRequest, LaunchButton, LobbyInput, View, parse_join_id};
+use casual_core::app::{
+    CustomInput, Input, JoinRequest, LaunchButton, LobbyInput, View, parse_join_id,
+};
 use casual_core::maps::lists::Source;
 use casual_core::settings::Language;
 use casual_core::steam::presence::GameServerId;
@@ -32,6 +34,10 @@ pub enum PageInput {
     SteamIdPaste { text: String },
     /// Load friends (02 §8).
     Load,
+    /// Add on Settings: the custom friends field's text (02 CF-3).
+    CustomFriendsAdd { text: String },
+    /// Remove in the custom friends window: the ids checked (02 CF-7).
+    CustomFriendsRemove { ids: Vec<String> },
     /// The Account tab's setup opened for editing, or closed (02 AP-1).
     EditAccount { open: bool },
     /// Join (03 §2).
@@ -141,6 +147,12 @@ pub fn to_input(page: PageInput) -> Option<Input> {
         PageInput::SteamIdInput { text } => Input::SteamIdInput(text),
         PageInput::SteamIdPaste { text } => Input::SteamIdPaste(text),
         PageInput::Load => Input::Load,
+        PageInput::CustomFriendsAdd { text } => Input::Custom(CustomInput::Add(text)),
+        PageInput::CustomFriendsRemove { ids } => Input::Custom(CustomInput::Remove(
+            ids.iter()
+                .map(|id| SteamId64::parse(id))
+                .collect::<Option<Vec<_>>>()?,
+        )),
         PageInput::EditAccount { open } => Input::EditAccount(open),
         PageInput::Join { target } => Input::Join(match target {
             Target::Friend { id } => JoinRequest::Friend(SteamId64::parse(&id)?),
@@ -321,6 +333,14 @@ mod tests {
             Some(Input::Lobby(LobbyInput::Map(map))) if map == "de_dust2"
         ));
         assert!(matches!(
+            read(json!({ "type": "customFriendsAdd", "text": "a b" })),
+            Some(Input::Custom(CustomInput::Add(text))) if text == "a b"
+        ));
+        assert!(matches!(
+            read(json!({ "type": "customFriendsRemove", "ids": [ID] })),
+            Some(Input::Custom(CustomInput::Remove(ids))) if ids.len() == 1
+        ));
+        assert!(matches!(
             read(json!({ "type": "lobbyClearMaps" })),
             Some(Input::Lobby(LobbyInput::ClearMaps))
         ));
@@ -393,6 +413,7 @@ mod tests {
             json!({ "type": "setLanguage", "language": "de" }),
             json!({ "type": "tokenInput", "text": "x", "extra": 1 }),
             json!({ "type": "noSuchThing" }),
+            json!({ "type": "customFriendsRemove", "ids": [ID, "123"] }),
             // 02 §15: the fake friends are gone, and so are their commands and their tab.
             json!({ "type": "addFakeFriend", "text": ID }),
             json!({ "type": "removeFakeFriend", "id": ID }),

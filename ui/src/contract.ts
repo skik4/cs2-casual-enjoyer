@@ -217,10 +217,40 @@ export interface UpdateView {
   answer: Keyed | null;
 }
 
+/** One custom friend in the Edit window (02 CF-7). */
+export interface CustomFriend {
+  steamId: string;
+  name: string | null;
+  avatar: string | null;
+}
+
+/** What an add did, counted by reason (02 CF-3). */
+export interface CustomOutcome {
+  serial: number;
+  resolving: number;
+  added: number;
+  own: number;
+  listed: number;
+  unreadable: number;
+  noKey: number;
+  notFound: number;
+  failed: number;
+  /** The entries not added for a reason the user can fix: they go back into the field. */
+  back: string[];
+}
+
+/** The custom friends on Settings (02 CF-1, CF-3, CF-7). */
+export interface CustomView {
+  usable: boolean;
+  friends: CustomFriend[];
+  outcome: CustomOutcome | null;
+}
+
 export interface Snapshot {
   language: "en" | "ru" | null;
   tutorialDone: boolean;
   account: AccountView;
+  custom: CustomView;
   friends: FriendRow[];
   friendsLoaded: boolean;
   joins: JoinView[];
@@ -246,6 +276,8 @@ export type PageInput =
   | { type: "steamIdInput"; text: string }
   | { type: "steamIdPaste"; text: string }
   | { type: "load" }
+  | { type: "customFriendsAdd"; text: string }
+  | { type: "customFriendsRemove"; ids: string[] }
   | { type: "editAccount"; open: boolean }
   | { type: "join"; target: JoinTarget }
   | { type: "cancel"; id: string }

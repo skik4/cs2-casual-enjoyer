@@ -487,6 +487,16 @@ impl Loop {
                 Effect::ResolveVanity { key, name } => {
                     Input::Vanity(client.resolve_vanity(&key, &name).await)
                 }
+                Effect::ResolveCustomName {
+                    serial,
+                    key,
+                    entry,
+                    name,
+                } => Input::CustomName {
+                    serial,
+                    entry,
+                    result: client.resolve_vanity(&key, &name).await,
+                },
                 _ => return,
             };
             let _ = events.send(Event::Input(Box::new(input)));

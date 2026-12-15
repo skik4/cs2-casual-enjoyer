@@ -48,6 +48,9 @@ pub struct Settings {
     pub auth: Option<Secret>,
     /// The confirmed friends at the last load, in Steam's order (02 §7).
     pub friends_ids: Vec<SteamId64>,
+    /// The friends the user added by hand, in the order added: they count as friends
+    /// everywhere (02 §15, CF-4, CF-5).
+    pub custom_friends_ids: Vec<SteamId64>,
     /// The key the Maps tab reads friends lists with (04 §9.1).
     pub fof_api_key: Option<Secret>,
     /// "Prime only" in the Maps tab (04 §8.4).

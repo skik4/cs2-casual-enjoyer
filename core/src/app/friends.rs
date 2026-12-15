@@ -110,6 +110,12 @@ impl Roster {
         }
     }
 
+    /// What the last round said of a player Steam answered about (02 CF-7).
+    #[must_use]
+    pub fn seen(&self, id: SteamId64) -> Option<&Account> {
+        self.answer.get(&id).and_then(Option::as_ref)
+    }
+
     /// Whether a round has answered, so an empty list may say so (02 FL-6).
     #[must_use]
     pub const fn answered(&self) -> bool {

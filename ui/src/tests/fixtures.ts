@@ -44,6 +44,7 @@ export function snapshot(overrides: Partial<Snapshot> = {}): Snapshot {
       loading: false,
       resolving: false,
     },
+    custom: { usable: true, friends: [], outcome: null },
     friends: [],
     friendsLoaded: true,
     joins: [],

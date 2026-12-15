@@ -33,7 +33,8 @@ Each of these looks like a workaround but answers a measured problem or a decisi
 - **Account in use**: the SteamID and the credential as the account fields hold them right now (trimmed, the token taken out of pasted JSON).
 - **Saved account**: `steam_id` and `auth` in the settings file.
 - **Friends list**: `friends_ids`, the confirmed Steam friends at the last successful load. In 1.0 it is kept with the saved account's `steam_id` in `friends.json`, beside the settings, so deleting the settings loses only the credentials and the choices ([07](07-ui-shell-security-and-updates.md) S11, 2026-12-15).
-- **Fake friends**: SteamID64s the user tracks by hand, `fake_friend_ids`. 0.9.7 only; 1.0 has none (section 15).
+- **Fake friends**: SteamID64s the user tracks by hand, `fake_friend_ids`. 0.9.7 only.
+- **Custom friends**: 1.0's SteamID64s the user adds by hand, `custom_friends_ids`; they count as friends everywhere (section 15, CF-4).
 - **In casual**: rich presence `game:mode` is `casual` and `game:state` is neither empty nor `lobby` (`src/steam/rich-presence.js:144-149`).
 - **Free slot / joinable**: in casual and rich presence `connect` matches `GC_CONNECT`, a single `+gcconnect` value with nothing riding along (`src/steam/rich-presence.js:124-128`, `156-160`).
 - **Round**: one auto-refresh cycle of Steam requests and a redraw.
@@ -262,7 +263,7 @@ In this order (`src/core/app-friends-manager.js:232-351`):
 - Why 401 differs: a key meets a private list with 401, while a token reads its owner's own list, so a 401 there is Steam turning the token down; Steam answers a made-up token the same way (**measured** 2026-11-03, `src/steam/steam-api-utils.js:10-15`).
 - **LD-8 Running joins across a reload.** A reload of the same account keeps running join attempts and their rows; another account or another credential ends them, since each attempt goes on with the ones it started with. Tests: `friends-reload-joins.test.js` "a reload of the same account keeps the running join and its row", "a reload for another account ends the running joins", "a reload with another credential ends the running joins".
   - Why: commit `dbf1c6b` (2026-11-04). **Measured** that night: a reload ended two attempts that were waiting for a slot on a friend's full server, and each new attempt resent the refused token at once.
-- **LD-9** The friends list changes only by a load: new Steam friends appear after the user reloads. With a key and a private list a reload shows the privacy warning, the old list stays, and the key is saved (SV-5); the help tells key users to make the list public for a load and private again afterwards (`help.apiKey.option1Bullet3` since 2026-12-15, `notifications.privacy.note`).
+- **LD-9** The friends list changes only by a load, and in 1.0 by adding and removing custom friends (CF-3, CF-7): new Steam friends appear after the user reloads. With a key and a private list a reload shows the privacy warning, the old list stays, and the key is saved (SV-5); the help tells key users to make the list public for a load and private again afterwards (`help.apiKey.option1Bullet3` since 2026-12-15, `notifications.privacy.note`).
 
 ## 9. Startup
 
@@ -326,7 +327,7 @@ Feeds "вы вместе" (RW-7).
 
 The user sees the "Friends" tab with a count, a nickname filter beside the tabs, the rows, or an empty message.
 
-- **FL-1 Who is listed:** friends in casual, plus friends whose join attempt runs (FL-3), without fake friends, which have a tab of their own (FF-6). While the tutorial runs, its made-up friend leads the list (`src/ui/friends-renderer.js:64-78`). **1.0:** every friend in casual is listed here, as there are no fake friends (section 15).
+- **FL-1 Who is listed:** friends in casual, plus friends whose join attempt runs (FL-3), without fake friends, which have a tab of their own (FF-6). While the tutorial runs, its made-up friend leads the list (`src/ui/friends-renderer.js:64-78`). **1.0:** every friend in casual is listed here, custom friends among them (section 15, CF-4).
   - Not listed: friends in CS2 in another mode, in the menu or in a lobby, and friends outside CS2.
   - History: 0.4.0 listed deathmatch too; casual only since commit `8d028f6` (2026-10-25: "Casual only from here on - deathmatch is no longer supported"). No CHANGELOG entry records the drop; the code wins.
 - **FL-2 Order:** by name, ignoring case and accents (`src/ui/friends-renderer.js:24-27`).
@@ -399,15 +400,20 @@ Label and button (`src/ui/join-status.js:80-129`). A running or just-finished jo
 - **JC-3 Tutorial.** On the tutorial's join step a click in the Friends tab moves the tutorial on and joins nothing; on its friends-list, connection and done steps a click does nothing (`src/ui/friends-view.js:54-77`). Tests: "on the tutorial's join step a click moves it on and joins nothing", "on tutorial step index %i a click does nothing".
 - What a started join does belongs to the join spec.
 
-## 15. Fake friends
+## 15. Fake friends, and 1.0's custom friends
 
-**Removed in 1.0** (owner's decision of 2026-11-08). 1.0 has no fake friends:
+**1.0: custom friends (owner, 2026-12-15).** 0.9's fake friends were removed on 2026-11-08 and come back in another shape, for a player whose Steam friends list is private: a Web API key cannot read a private list (LD-7, SV-5), and Steam writes no file that tells the user's friends from former ones (research of 2026-12-15: `localconfig.vdf`'s `friends` block caches names of friends and of people who removed the user alike; Steam's log counts friends but names none). The user adds the people they want by SteamID64 or profile link, and from then on they are friends in every respect.
 
-- no tab, no add box, no remove button, and none of the texts listed below;
-- no ids polled beside the friends, in the friends rounds or in the Maps tab's;
-- nothing kept: 0.9's `fake_friend_ids`, and its older `virtual_friend_ids`, are not brought over, and a `fake_friend_ids` an earlier 1.0 build wrote into its settings file is dropped at the next save (`adapters/src/settings_store.rs`, `RETIRED`).
+- **CF-1 Where.** On Settings, a section "Custom friends" ("Свои друзья") after Account: a field, Add and Edit (long buttons), a line under them for the last add's outcome. Before an account is saved the field and both buttons are shown off, with the reason "Friends are added once the account has loaded." (show but block). Edit is off while the list is empty.
+- **CF-2 What the field takes.** One entry or many, split at white space, commas and semicolons. An entry is a SteamID64 (17 digits), a `steamcommunity.com/profiles/<SteamID64>` link, or a `steamcommunity.com/id/<name>` link. A `/id/` name is resolved with a key: the account's own key, else the key for the player sources; with neither it is not added (`ResolveVanityURL` answers a token 400, [06](06-steam-web-api.md) §3.5).
+- **CF-3 What an add does**, entry by entry: the user's own SteamID, a Steam friend already listed, or an id already in the custom list are skipped; any other id joins the end of the custom list. Entries that were not added for a reason the user can fix (not an id or link, a name that did not resolve, a name with no key, Steam not answering) go back into the field; the rest of the field is emptied. The outcome line counts what was added and what was not, by reason. The list is saved at once and the friends refresh asks about the new ids at once (AR-1), unless a load for another account is out or failed: its rounds wait for a load that works (LD-4). An add while names of the last one are still being read joins it: the counts add up, and what goes back goes back once every name is read. An answer for an earlier add, or one that comes after another account loaded, is dropped.
+- **CF-4 They are friends.** The friends list in use is the Steam friends followed by the custom ones, without duplicates. Everything that reads the friends list reads that: the rounds (AR-5), the Friends tab's rows (FL-1), joins, the lobby's members (09), the Servers tab's player sources ([04](04-maps.md)). Their rows carry no mark of their own.
+- **CF-5 Stored** in `friends.json` as `custom_friends_ids`, SteamID64 strings in the order added, beside `friends_ids` and under the same `steam_id`: the list belongs to the account. A load for another account empties it, as it replaces `friends_ids` (LD-6). Entries that are not 17 digits are dropped when read.
+- **CF-6 A custom friend who becomes a Steam friend** leaves the custom list at the next load that reads the Steam list, so a user who opens the list and reloads keeps each person once, among the Steam friends. A load that meets a private list (SV-5) keeps the custom list whole.
+- **CF-7 Edit** opens a window over the page, built like the lobby's maps window (09 LB-16): the title "Custom friends", one row per custom friend (a check box, the avatar, the name Steam gave, or the SteamID until Steam answers), Select all (Clear selection while every row is checked), Remove (off while nothing is checked) and Done. Remove takes the checked ones out of the list at once and saves it; a join running for one of them stops, and the outcome line goes back to the section's sentence. The window closes with Done, Esc or a click on the shade; focus stays inside it while open and returns to Edit. It closes by itself when the list empties.
+- **CF-8** While the tutorial runs, Add and Remove do nothing.
 
-Following and joining a SteamID that is not a Steam friend, the purpose below, goes with them. The rest of this section, and every rule elsewhere in this document that names fake friends, describes 0.9.7.
+What stays of 0.9's fake friends: nothing else. No tab, no two-click remove, no placeholder rows outside casual (a custom friend outside casual is not listed, like any friend), and 0.9's `fake_friend_ids` and `virtual_friend_ids` are not brought over; a `fake_friend_ids` an earlier 1.0 build wrote into its settings file is still dropped at the next save (`adapters/src/settings_store.rs`, `RETIRED`). The rest of this section describes 0.9.7.
 
 Purpose: follow and join a SteamID that is not on the user's Steam friends list, a stranger seen on an official casual server for one. **Measured** 2026-10-25: the user added two strangers on official Dust II casual by SteamID, and Join got them into that match; the game coordinator lets a non-friend join through `+gcconnect` (`casual-map-finder-research.md`).
 
@@ -431,9 +437,10 @@ Texts: `views.fakeFriends`, `views.fakeFriendsEmpty`, `friends.addFakeFriend`, `
 
 One of the two shows above the join bar and the tabs (`index.html:77-165`). Since commit `15ef378` (2026-10-25), which replaced a credentials block that took a third of the window on every tab.
 
-**1.0, the side rail (owner, 2026-12-15; design/components.md, "Settings page"):** the Account tab becomes the **Settings page** ("Настройки"), with a cog on the rail ([07](07-ui-shell-security-and-updates.md) L4). Its head "Settings", then three sections, each under its head, 22 px apart:
+**1.0, the side rail (owner, 2026-12-15; design/components.md, "Settings page"):** the Account tab becomes the **Settings page** ("Настройки"), with a cog on the rail ([07](07-ui-shell-security-and-updates.md) L4). Its head "Settings", then four sections, each under its head, 22 px apart:
 
 - "Account" ("Аккаунт"): the profile, the credential row and the SteamID row, or the setup in their place;
+- "Custom friends" ("Свои друзья"): the field, Add and Edit of section 15 (CF-1; owner, 2026-12-15);
 - "Search" ("Поиск"): AP-8's three check boxes, as they are;
 - "Player sources" ("Источники игроков"): the sources block and the key's rows, moved from the Servers page ([04](04-maps.md) 10.3).
 

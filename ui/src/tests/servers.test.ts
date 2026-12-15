@@ -186,6 +186,7 @@ describe("the Servers tab", () => {
       );
     expect(heads()).toEqual([
       "Account",
+      "Custom friends",
       "Search",
       "Player sources",
       "Steam Web API key",
@@ -194,6 +195,7 @@ describe("the Servers tab", () => {
     expect(text("#maps-name")).toBe("Серверы");
     expect(heads()).toEqual([
       "Аккаунт",
+      "Свои друзья",
       "Поиск",
       "Источники игроков",
       "Ключ Steam Web API",

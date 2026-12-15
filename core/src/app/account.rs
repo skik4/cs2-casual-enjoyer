@@ -136,6 +136,24 @@ pub struct TokenChange {
     pub save: bool,
 }
 
+/// What adding a custom friend did (02 CF-3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CustomAdd {
+    /// Put at the end of the list.
+    Added,
+    /// The user's own account.
+    Own,
+    /// A friend already: from Steam, or added before.
+    Listed,
+}
+
+/// The Steam friends, then the custom ones not among them (02 CF-4).
+fn merged(steam: &[SteamId64], custom: &[SteamId64]) -> Vec<SteamId64> {
+    let mut all = steam.to_vec();
+    all.extend(custom.iter().filter(|id| !steam.contains(id)));
+    all
+}
+
 /// The account: the saved one, the fields, and what Steam said of the credentials.
 #[derive(Debug, Clone, Default)]
 #[allow(
@@ -145,6 +163,12 @@ pub struct TokenChange {
 pub struct Account {
     saved_id: Option<SteamId64>,
     saved_auth: Option<Credential>,
+    /// The Steam friends of the last load (02 LD-6).
+    steam_friends: Vec<SteamId64>,
+    /// The friends added by hand, in the order added (02 CF-3, CF-5).
+    custom: Vec<SteamId64>,
+    /// The friends list in use: the Steam friends, then the custom ones not among them
+    /// (02 CF-4).
     friends: Vec<SteamId64>,
     token: TokenField,
     steam_id: SteamIdField,
@@ -170,8 +194,12 @@ impl Account {
                 .auth
                 .as_ref()
                 .and_then(|auth| Credential::from_input(auth.expose())),
-            friends: settings.friends_ids.clone(),
-            list_in_use: !settings.friends_ids.is_empty(),
+            steam_friends: settings.friends_ids.clone(),
+            custom: settings.custom_friends_ids.clone(),
+            friends: merged(&settings.friends_ids, &settings.custom_friends_ids),
+            // A saved account's list is its own, empty or not: a first custom friend added to
+            // an empty list is asked about at once (CF-3).
+            list_in_use: settings.steam_id.is_some(),
             ..Self::default()
         }
     }
@@ -244,10 +272,49 @@ impl Account {
         self.credential().is_some() && !self.turned_down()
     }
 
-    /// The friends list in use, while it belongs to the account (02 LD-4).
+    /// The friends list in use, while it belongs to the account (02 LD-4): the Steam friends
+    /// and the custom ones (CF-4).
     #[must_use]
     pub fn friends(&self) -> &[SteamId64] {
         &self.friends
+    }
+
+    /// The Steam friends of the last load, without the custom ones (02 SV-5).
+    #[must_use]
+    pub fn steam_friends(&self) -> &[SteamId64] {
+        &self.steam_friends
+    }
+
+    /// The custom friends, in the order added (02 CF-7).
+    #[must_use]
+    pub fn custom_friends(&self) -> &[SteamId64] {
+        &self.custom
+    }
+
+    /// Adds a custom friend at the end of the list (02 CF-3).
+    pub fn add_custom(&mut self, id: SteamId64) -> CustomAdd {
+        if self.saved_id == Some(id) {
+            return CustomAdd::Own;
+        }
+        if self.friends.contains(&id) {
+            return CustomAdd::Listed;
+        }
+        self.custom.push(id);
+        self.friends.push(id);
+        CustomAdd::Added
+    }
+
+    /// Takes custom friends out of the list (02 CF-7); the ids that were in it.
+    pub fn remove_custom(&mut self, ids: &[SteamId64]) -> Vec<SteamId64> {
+        let gone: Vec<SteamId64> = self
+            .custom
+            .iter()
+            .copied()
+            .filter(|id| ids.contains(id))
+            .collect();
+        self.custom.retain(|id| !gone.contains(id));
+        self.friends = merged(&self.steam_friends, &self.custom);
+        gone
     }
 
     /// Whether the friends list belongs to the account and credential in use (02 LD-4).
@@ -422,10 +489,19 @@ impl Account {
 
     /// A load worked (02 LD-6): its account, credential and list are the saved ones, and the
     /// panel closes (AP-2).
+    ///
+    /// The custom list belongs to the account: another account starts without one, and a
+    /// custom friend the Steam list now holds leaves it (CF-5, CF-6).
     pub fn load_worked(&mut self, load: &Credentials, friends: Vec<SteamId64>) {
+        if self.saved_id == Some(load.user) {
+            self.custom.retain(|id| !friends.contains(id));
+        } else {
+            self.custom.clear();
+        }
         self.saved_id = Some(load.user);
         self.saved_auth = Some(load.credential.clone());
-        self.friends = friends;
+        self.friends = merged(&friends, &self.custom);
+        self.steam_friends = friends;
         self.list_in_use = true;
         self.loading = false;
         self.editing = false;
@@ -446,7 +522,8 @@ impl Account {
     pub fn write_into(&self, settings: &mut Settings) {
         settings.steam_id = self.saved_id;
         settings.auth = self.saved_auth.as_ref().map(|auth| auth.secret().clone());
-        settings.friends_ids.clone_from(&self.friends);
+        settings.friends_ids.clone_from(&self.steam_friends);
+        settings.custom_friends_ids.clone_from(&self.custom);
     }
 
     /// Load is enabled (02 VA-3): an id and a credential that are valid, or a complete saved
