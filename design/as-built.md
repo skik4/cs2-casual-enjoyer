@@ -109,7 +109,7 @@ Built on 2026-11-28 by the main session, checked on the stand's 16-tutorial agai
 Built on 2026-12-15 by the main session, on the owner's decisions of that day (04 §7.7, §8.6). The design's renders predate it, so there is no screen to compare with.
 
 - The line under the state block's steps and the server rows' Return and "not Prime" are as `components.md` and `texts.md` now describe them.
-- The stand has two scenes for the line, `18-current-server` and `19-last-server`. They were not rendered on 2026-12-15: headless Edge 159 gave an empty page there, even for a bare data URL, so the line's look in a real window is unchecked.
+- The stand has two scenes for the line, `18-current-server` and `19-last-server` (renamed `place-current` and `place-last` in stage 10). They were not rendered on 2026-12-15: headless Edge 159 gave an empty page there, even for a bare data URL, so the line's look in a real window is unchecked.
 
 ## Key first
 
@@ -119,3 +119,18 @@ Built on 2026-12-15 by the main session, on the owner's decision of that day: St
 - The profile's token row and its "Ключ Steam Web API вместо токена" row became one credential row that names the credential in use, so the profile has two rows where 06 drew three. With no token to get, a row offering a token had nothing to offer.
 - The notices of an expired or turned-down token offer "Ввести ключ" in Join's look, where the design had "Новый токен".
 - The help leads with the key and its page; the token follows with no link.
+
+## Stage 10: the side rail (573ae82, 99e64ac, 67b036e, c957712)
+
+Built on 2026-12-15 by the main session in four commits: the frame (the rail, the page heads, Settings, the footer's server line and the update), the lobby maps window, the one-line rows, and the tutorial's keys.
+
+- The rail's foot: the hairline stands 10 from the buttons on each side and the version 8 under the logos, as the design's render spaces them, where `components.md` says 6 and 4.
+- Settings: while a token is in use, the key's rows stand under their own head "Ключ Steam Web API" after the player sources, so the page has four heads then; with a key it has three and the line "Списки друзей читает основной ключ API.".
+- The lobby maps window:
+  - "Снять все" is one input to the core, not a toggle per map, so a second click before the next snapshot checks nothing again.
+  - "Изменить карты" is also absent before any map is known (no rotation, no finder's map, no lobby map), as the chips' row was; the window closes when its link goes (a join, the CS2 launch, the setup).
+  - While it is open it keeps the keyboard: Esc closes it wherever the focus is, and Tab goes round its own controls.
+  - On a first start the account is still in its setup, so the link is not there and the tutorial's step 6 centres its card. The old chips were drawn in the setup too.
+- The rows: the player sources' rows and the key's keep two lines, 52 high; "Удалить из пула:" stays 13.5 where the design's row has 13.
+- The tutorial: two texts more than the design had, the arrows' names for screen readers; Enter presses the focused button, and the keyboard stays on the same button of the next step's card; a held arrow walks one step.
+- Not yet compared with `design/screens`: CS2 ran while parts D and E were built, and checks render only while it is closed. Only the maps window and the state block were rendered on the stand, while part C was built: they matched `10-maps-window` and `01-idle`, but for a focus ring on the window's first box after a synthetic click.
