@@ -560,12 +560,14 @@ impl Account {
         }
     }
 
-    /// Whether the startup refresh may start (02 ST-2): a complete saved account, a token
-    /// that has not expired, and a friends list.
+    /// Whether the startup refresh may start (02 ST-2): a saved account, a credential in use
+    /// that has not expired, and a friends list. In 1.0 the credential may be the field's
+    /// alone: the account and its friends outlive lost settings in `friends.json` (07 S11),
+    /// and a key pasted then starts the refresh with no restart.
     #[must_use]
     pub fn ready_for_startup_refresh(&self, now: UnixMs) -> bool {
         self.saved_id.is_some()
-            && self.saved_auth.is_some()
+            && self.credential().is_some()
             && !self.token_expired(now)
             && self.has_friends()
     }

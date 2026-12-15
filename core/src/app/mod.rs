@@ -878,8 +878,15 @@ impl App {
         }
     }
 
-    /// Starts the friends refresh (02 AR-1): one round at once, then the beat.
+    /// Starts the friends refresh (02 AR-1): one round at once, then the beat. With no
+    /// credential in use nothing starts: a round that cannot go out would never end and would
+    /// hold up every later one, and the start would count as the run's one startup refresh
+    /// (ST-2). The tutorial's end with the friends of `friends.json` and no key is that case
+    /// (07 S11); the key pasted afterwards starts the refresh.
     fn start_refresh(&mut self, now: UnixMs, out: &mut Vec<Effect>) {
+        if self.account.credential().is_none() {
+            return;
+        }
         let conditions = self.conditions();
         if let Some(round) = self.refresh.start(now, &conditions) {
             self.startup_refresh_done = true;

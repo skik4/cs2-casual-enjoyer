@@ -245,6 +245,21 @@ fn the_startup_refresh_needs_a_saved_account_a_good_token_and_friends() {
     assert!(!saved(Some(1), Some(&token(1, -1, 1)), &[2]).ready_for_startup_refresh(NOW));
     assert!(!saved(Some(1), Some(KEY), &[]).ready_for_startup_refresh(NOW));
     assert!(!saved(None, None, &[]).ready_for_startup_refresh(NOW));
+    let mut lost_settings = saved(Some(1), None, &[2]);
+    assert!(
+        !lost_settings.ready_for_startup_refresh(NOW),
+        "no credential at all"
+    );
+    lost_settings.token_input(NOW, KEY);
+    assert!(
+        lost_settings.ready_for_startup_refresh(NOW),
+        "the field's key is the credential in use"
+    );
+    lost_settings.token_input(NOW, &token(1, -1, 2));
+    assert!(
+        !lost_settings.ready_for_startup_refresh(NOW),
+        "an expired token in the field"
+    );
 }
 
 // spec: 02 EX-2, 02 EX-3

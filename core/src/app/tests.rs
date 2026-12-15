@@ -247,6 +247,58 @@ fn the_daily_flow_a_fresh_token_pasted_is_saved_and_the_list_comes_back_by_itsel
     assert_eq!(test.snapshot().account.panel, "working");
 }
 
+// spec: 02 ST-2, 07 S11
+#[test]
+fn a_key_pasted_for_friends_kept_without_settings_starts_the_refresh_with_no_restart() {
+    let (mut test, effects) = Test::new(settings(Some(1), None, &[2, 3]), SteamLog::unusable());
+    assert_eq!(friend_rounds(&effects), 0, "no credential polls nothing");
+    let effects = test.input(Input::TokenInput(KEY.to_owned()));
+    assert_eq!(
+        asks(&effects),
+        vec![(PresenceRequest::Friends, vec![id(1), id(2), id(3)])],
+        "the user first, for the profile, then the friends kept"
+    );
+    let other_key = "0123456789ABCDEF0123456789ABCDEF";
+    let effects = test.input(Input::TokenInput(other_key.to_owned()));
+    assert!(
+        asks(&effects).is_empty(),
+        "once per run: another key starts nothing new"
+    );
+    test.input(Input::Presence {
+        request: PresenceRequest::Friends,
+        answer: BTreeMap::new(),
+    });
+    assert!(
+        friend_rounds(&test.run_until(10_000)) > 0,
+        "the beat goes on"
+    );
+}
+
+// spec: 02 ST-2, 02 AR-1, 07 T2, 07 S11
+#[test]
+fn the_tutorials_end_with_no_key_holds_nothing_up_and_the_key_pasted_later_starts_the_refresh() {
+    let mut lost = settings(Some(1), None, &[2, 3]);
+    lost.tutorial_done = false;
+    let (mut test, _) = Test::new(lost, SteamLog::unusable());
+    test.input(Input::Tutorial(true));
+    let effects = test.input(Input::Tutorial(false));
+    assert_eq!(friend_rounds(&effects), 0, "no key, no round");
+    assert_eq!(friend_rounds(&test.run_until(10_000)), 0);
+    let effects = test.input(Input::TokenInput(KEY.to_owned()));
+    assert_eq!(
+        asks(&effects),
+        vec![(PresenceRequest::Friends, vec![id(1), id(2), id(3)])]
+    );
+    test.input(Input::Presence {
+        request: PresenceRequest::Friends,
+        answer: BTreeMap::new(),
+    });
+    assert!(
+        friend_rounds(&test.run_until(20_000)) > 0,
+        "the beat goes on"
+    );
+}
+
 // spec: 02 AR-3, 02 AR-7, 02 AR-8
 #[test]
 fn rounds_come_every_3_s_but_not_while_minimized_and_one_at_once_on_restore() {
