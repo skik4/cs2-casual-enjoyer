@@ -128,7 +128,7 @@ Built on 2026-12-15 by the main session in four commits: the frame (the rail, th
 - Settings: while a token is in use, the key's rows stand under their own head "Ключ Steam Web API" after the player sources, so the page has four heads then; with a key it has three and the line "Списки друзей читает основной ключ API.".
 - The lobby maps window:
   - "Снять все" is one input to the core, not a toggle per map, so a second click before the next snapshot checks nothing again.
-  - "Изменить карты" is shown off, its reason in its tooltip, before the key (owner, 2026-12-15) and, by the main session's call, before any map is known (no rotation, no finder's map, no lobby map); the window closes when its link goes or turns off (a join, the CS2 launch, the setup).
+  - "Изменить карты" is shown off, its reason in its tooltip, before the key and before any map is known (owner, 2026-12-15) (no rotation, no finder's map, no lobby map); the window closes when its link goes or turns off (a join, the CS2 launch, the setup).
   - While it is open it keeps the keyboard: Esc closes it wherever the focus is, and Tab goes round its own controls.
   - On a first start the account is still in its setup, and the tutorial's step 6 points at the link shown off; a click on it does nothing there, Next goes on.
 - The rows: the player sources' rows and the key's keep two lines, 52 high; "Удалить из пула:" stays 13.5 where the design's row has 13.
