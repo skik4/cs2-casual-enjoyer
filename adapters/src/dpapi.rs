@@ -31,27 +31,6 @@ pub fn open(sealed: &[u8]) -> windows::core::Result<Vec<u8>> {
     open_with(sealed, Some(ENTROPY))
 }
 
-/// Seals `plain` with no entropy, as Chromium seals the key in Electron's `Local State`.
-/// For tests, which make the files 0.9 leaves.
-///
-/// # Errors
-///
-/// Windows' error when it cannot seal.
-pub fn seal_without_entropy(plain: &[u8]) -> windows::core::Result<Vec<u8>> {
-    seal_with(plain, None)
-}
-
-/// Opens what another program sealed with no entropy: the key in Electron's `Local State`,
-/// which 0.9's credentials are sealed under (docs/migration.md).
-///
-/// # Errors
-///
-/// Windows' error when the value was sealed for another user or PC, with entropy, or was
-/// changed since.
-pub fn open_without_entropy(sealed: &[u8]) -> windows::core::Result<Vec<u8>> {
-    open_with(sealed, None)
-}
-
 fn seal_with(plain: &[u8], entropy: Option<&[u8]>) -> windows::core::Result<Vec<u8>> {
     let input = blob(plain);
     let entropy = entropy.map(blob);
@@ -137,13 +116,10 @@ mod tests {
         assert!(open(b"never sealed").is_err());
     }
 
+    // spec: 07 S4
     #[test]
-    fn values_with_and_without_the_apps_entropy_open_only_their_own_way() {
-        let own = seal(b"1.0's").unwrap();
-        let chromium = seal_without_entropy(b"Electron's key").unwrap();
-        assert_eq!(open(&own).unwrap(), b"1.0's");
-        assert_eq!(open_without_entropy(&chromium).unwrap(), b"Electron's key");
-        assert!(open_without_entropy(&own).is_err());
-        assert!(open(&chromium).is_err());
+    fn a_value_sealed_without_the_apps_entropy_does_not_open() {
+        let foreign = seal_with(b"another program's", None).unwrap();
+        assert!(open(&foreign).is_err());
     }
 }

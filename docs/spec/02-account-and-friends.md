@@ -225,7 +225,7 @@ Texts: `account.tokenRejected` ("Steam turned the token down, get a new one"), `
 - `auth` is encrypted at rest, as is the Maps key `fof_api_key`. A value that cannot be decrypted reads as absent, and the app asks for the credential again (`src/main/settings-store.js:4-33`); the settings spec owns the details. Test: "are the only fields touched".
 - The same file holds other features' fields: `language`, `fof_api_key`, `maps_prime_only`.
 - Not stored: friends' statuses, names and avatars, the account's profile, the turned-down marks, join states. Both lists are drawn from Steam's answers in every run.
-- 1.0 is to import settings, key, friends and pool from 0.9 (`v1-rewrite-plan.md`, 2026-11-07): take `steam_id`, `auth`, `friends_ids` and `fake_friend_ids` as they are.
+- **Dropped 2026-12-15 (owner, [07](07-ui-shell-security-and-updates.md) P13):** 1.0 imports nothing from 0.9. Before that: 1.0 is to import settings, key, friends and pool from 0.9 (`v1-rewrite-plan.md`, 2026-11-07): take `steam_id`, `auth`, `friends_ids` and `fake_friend_ids` as they are.
   - **1.0 (owner, 2026-11-08):** `fake_friend_ids` stays behind, since 1.0 has no fake friends (section 15).
 
 ## 8. Loading the friends list

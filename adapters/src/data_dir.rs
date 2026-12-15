@@ -5,12 +5,13 @@
 //!   log;
 //! - `webview\`: the `WebView2` data of the window's page, a cache.
 //!
-//! The data used to sit in 0.9's folder, `%APPDATA%\cs2-casual-enjoyer`. 1.0 brings it over
-//! on its first start, then removes that folder ([`crate::data_move`]).
+//! 0.9 kept its data in `%APPDATA%\cs2-casual-enjoyer`. 1.0 brings nothing over from it
+//! (owner's decision of 2026-12-15; 07 P13): users set 1.0 up anew. Only the uninstaller
+//! still removes that folder, with the data, when asked.
 //!
 //! A check runs the app on a folder of its own instead, never on the owner's data
 //! (`CLAUDE.md`, "Safety"). [`OVERRIDE_VAR`] names that folder; the webview keeps its data
-//! inside it as well, and nothing is brought over.
+//! inside it as well.
 
 use std::ffi::OsString;
 use std::fmt;
@@ -26,7 +27,8 @@ pub const DATA_FOLDER_NAME: &str = "data";
 /// The webview's folder inside the app's.
 pub const WEBVIEW_FOLDER_NAME: &str = "webview";
 
-/// 0.9's folder under the roaming application data folder.
+/// 0.9's folder under the roaming application data folder: 1.0 brings nothing over from it,
+/// and only the uninstaller removes it, with the data, when asked (07 P13).
 pub const LEGACY_FOLDER_NAME: &str = "cs2-casual-enjoyer";
 
 /// The environment variable that points a check run at a folder of its own.
@@ -39,8 +41,6 @@ pub struct DataDirs {
     pub app: PathBuf,
     /// The webview's data.
     pub webview: PathBuf,
-    /// 0.9's folder, to bring over; none in a check run.
-    pub legacy: Option<PathBuf>,
 }
 
 /// Why no folder could be settled on.
@@ -68,10 +68,10 @@ impl fmt::Display for DataDirError {
 impl std::error::Error for DataDirError {}
 
 /// Settles the folders: the override when one is set, otherwise the app's folder in
-/// `local`, with 0.9's folder in `roaming` to bring over.
+/// `local`.
 ///
 /// `override_dir` is the value of [`OVERRIDE_VAR`]; an empty value counts as unset.
-/// `local` is `%LOCALAPPDATA%`, and `roaming` is `%APPDATA%`.
+/// `local` is `%LOCALAPPDATA%`.
 ///
 /// # Errors
 ///
@@ -80,7 +80,6 @@ impl std::error::Error for DataDirError {}
 pub fn resolve(
     override_dir: Option<OsString>,
     local: Option<PathBuf>,
-    roaming: Option<PathBuf>,
 ) -> Result<DataDirs, DataDirError> {
     if let Some(dir) = override_dir.filter(|dir| !dir.is_empty()) {
         let dir = PathBuf::from(dir);
@@ -90,14 +89,12 @@ pub fn resolve(
         return Ok(DataDirs {
             webview: dir.join(WEBVIEW_FOLDER_NAME),
             app: dir,
-            legacy: None,
         });
     }
     let folder = local.ok_or(DataDirError::NoLocalDir)?.join(APP_FOLDER_NAME);
     Ok(DataDirs {
         app: folder.join(DATA_FOLDER_NAME),
         webview: folder.join(WEBVIEW_FOLDER_NAME),
-        legacy: roaming.map(|roaming| roaming.join(LEGACY_FOLDER_NAME)),
     })
 }
 
@@ -112,43 +109,31 @@ mod tests {
 
     // spec: 07 P13
     #[test]
-    fn data_and_webview_sit_in_the_apps_one_folder_and_0_9s_comes_over() {
-        let (local, roaming) = (absolute("Local"), absolute("Roaming"));
-        let dirs = resolve(None, Some(local.clone()), Some(roaming.clone())).unwrap();
+    fn data_and_webview_sit_in_the_apps_one_folder() {
+        let local = absolute("Local");
+        let dirs = resolve(None, Some(local.clone())).unwrap();
         assert_eq!(dirs.app, local.join("Casual Enjoyer").join("data"));
         assert_eq!(dirs.webview, local.join("Casual Enjoyer").join("webview"));
-        assert_eq!(dirs.legacy, Some(roaming.join("cs2-casual-enjoyer")));
-        let dirs = resolve(None, Some(local), None).unwrap();
-        assert_eq!(
-            dirs.legacy, None,
-            "no roaming folder, nothing to bring over"
-        );
     }
 
     #[test]
-    fn a_check_run_gets_a_folder_of_its_own_with_the_webview_inside_and_brings_nothing_over() {
+    fn a_check_run_gets_a_folder_of_its_own_with_the_webview_inside() {
         let check = absolute("check-run");
-        let dirs = resolve(
-            Some(check.clone().into()),
-            Some(absolute("Local")),
-            Some(absolute("Roaming")),
-        )
-        .unwrap();
+        let dirs = resolve(Some(check.clone().into()), Some(absolute("Local"))).unwrap();
         assert_eq!(dirs.app, check);
         assert_eq!(dirs.webview, check.join("webview"));
-        assert_eq!(dirs.legacy, None);
     }
 
     #[test]
     fn an_empty_override_counts_as_unset() {
         let local = absolute("Local");
-        let dirs = resolve(Some(OsString::new()), Some(local.clone()), None).unwrap();
+        let dirs = resolve(Some(OsString::new()), Some(local.clone())).unwrap();
         assert_eq!(dirs.app, local.join("Casual Enjoyer").join("data"));
     }
 
     #[test]
     fn a_relative_override_is_refused_rather_than_resolved_against_the_working_folder() {
-        let result = resolve(Some("check-run".into()), Some(absolute("Local")), None);
+        let result = resolve(Some("check-run".into()), Some(absolute("Local")));
         assert_eq!(
             result,
             Err(DataDirError::OverrideNotAbsolute(PathBuf::from(
@@ -159,9 +144,6 @@ mod tests {
 
     #[test]
     fn without_an_override_or_local_app_data_there_is_no_folder() {
-        assert_eq!(
-            resolve(None, None, Some(absolute("Roaming"))),
-            Err(DataDirError::NoLocalDir)
-        );
+        assert_eq!(resolve(None, None), Err(DataDirError::NoLocalDir));
     }
 }

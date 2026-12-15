@@ -12,7 +12,7 @@ mod updates;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use casual_adapters::app_log::AppLog;
-use casual_adapters::{data_dir, data_move};
+use casual_adapters::data_dir;
 use casual_core::app::Input;
 use tauri::webview::PageLoadEvent;
 use tauri::{Emitter, Manager, RunEvent, WebviewWindowBuilder, WindowEvent};
@@ -65,22 +65,12 @@ fn main() {
             let dirs = data_dir::resolve(
                 std::env::var_os(data_dir::OVERRIDE_VAR),
                 app.path().local_data_dir().ok(),
-                app.path().data_dir().ok(),
             )?;
             std::fs::create_dir_all(&dirs.app)?;
-            // 0.9's folder comes over before anything opens a file in the data folder,
-            // the app's log included (07 P13)
-            let moved = dirs
-                .legacy
-                .as_deref()
-                .map(|legacy| data_move::bring_over(legacy, &dirs.app));
             if AppLog::new(&dirs.app).install().is_err() {
                 eprintln!("the app log could not be installed");
             }
             log::info!("the app starts, version {}", env!("CARGO_PKG_VERSION"));
-            if let Some(outcome) = &moved {
-                data_move::log(outcome);
-            }
             let hidden = run_mode::hidden(std::env::var_os(run_mode::HIDDEN_VAR));
 
             let latest = Arc::new(Mutex::new(None));

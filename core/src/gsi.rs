@@ -52,8 +52,8 @@ pub const CFG_FILE_NAME: &str = "gamestate_integration_casualenjoyer.cfg";
 /// The loopback address the endpoint binds to and the cfg names (05 §4.2).
 pub const HOST: [u8; 4] = [127, 0, 0, 1];
 
-/// The cfg that points CS2 at the endpoint, exactly as 0.9.7 writes it, so that the cfg a
-/// 0.9 install left in CS2 stays as it is and asks for no restart (05 §4.3; migration).
+/// The cfg that points CS2 at the endpoint, in 0.9.7's text (05 §4.3). 1.0 brings 0.9's
+/// token and port over no more (07 P13, 2026-12-15), so a cfg 0.9 left is rewritten once.
 ///
 /// - The service is `"Casual Enjoyer"`. A heartbeat of 5 s is what freshness rests on: three
 ///   heartbeats make `FRESH` (05 §5.3). `timeout`, `buffer` and `throttle` carry no

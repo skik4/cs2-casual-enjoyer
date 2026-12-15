@@ -149,7 +149,7 @@ Kept in `%APPDATA%\cs2-casual-enjoyer\gsi.json` (`src/main/main.js:16`), with tw
 - The token is the stored one, or else 16 bytes from a cryptographic random source, as hex (`gsi-service.js:78`). It is kept only in this file and in the cfg, and is never logged.
 - The port tried first is the stored one, or else 47731 (`GSI_CONFIG.DEFAULT_PORT`, `src/shared/constants.js:56`). No reason is recorded for that number.
 - The file is written after the endpoint listens, and only when the token or the port in use differs from the stored ones (`gsi-service.js:86-93`). A failed write is logged and is not fatal: GSI works this run, and the next run starts with a new token and rewrites the cfg (smell S4).
-- Why: CS2 keeps using the cfg it read at its own start, so token and port have to stay the same across restarts and updates of the app (`gsi-service.js:12-18`). On 2026-11-07 the owner's cfg still had its write time of 2026-10-25 and port 47731. 1.0 takes this file over, see [migration](../migration.md).
+- Why: CS2 keeps using the cfg it read at its own start, so token and port have to stay the same across restarts and updates of the app (`gsi-service.js:12-18`). On 2026-11-07 the owner's cfg still had its write time of 2026-10-25 and port 47731. 1.0 took this file over until 2026-12-15 (07 P13), see [migration](../migration.md).
 
 ### 4.2 The endpoint
 
@@ -208,7 +208,7 @@ Kept in `%APPDATA%\cs2-casual-enjoyer\gsi.json` (`src/main/main.js:16`), with tw
   - `timeout` 5.0, `buffer` 0.1 and `throttle` 0.5 carry no recorded reason. In Valve's GSI documentation for CS:GO, not checked for CS2: the game waits up to `timeout` seconds for an answer and sends nothing while a post is unanswered; it gathers changes for `buffer` seconds; it leaves at least `throttle` seconds after an answer before the next post; and it posts `heartbeat` seconds after an answer even when nothing changed.
   - `allplayers_id` is asked since commit `0320549`, for the seeds (section 5.6). Nothing reads `player_state` (smell S10).
 - Written only when the file's text differs from this text, compared exactly; otherwise left alone (`gsi-config.js:47-62`). Whether it was written this run is kept as `changed`.
-- **1.0** writes the same text (`core/src/gsi.rs`). **Checked 2026-11-07:** the cfg 0.9.7 left in the owner's CS2, 308 bytes, equals 1.0's text for the same token and port byte for byte, so the move to 1.0 rewrites nothing and asks for no restart.
+- **1.0** writes the same text (`core/src/gsi.rs`). **Checked 2026-11-07:** the cfg 0.9.7 left in the owner's CS2, 308 bytes, equals 1.0's text for the same token and port byte for byte, so the move to 1.0 rewrote nothing and asked for no restart, until 2026-12-15: 1.0 no longer takes 0.9's token over, so its first start rewrites the cfg once ([07](07-ui-shell-security-and-updates.md) P13).
 - A cfg written this run is unknown to a CS2 that was open already: CS2 reads these files only at its start. That is the code's premise (`gsi-config.js:39-42`), not recorded as measured in CS2 (Q12).
 - A cfg rewritten with the same endpoint and token keeps a running CS2 posting. That CS2 keeps the data list it read until it restarts.
 

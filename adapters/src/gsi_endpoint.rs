@@ -21,7 +21,7 @@ use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
 /// The port tried first when `gsi.json` has none: 0.9.7's, with no recorded reason
-/// (05 §4.1, S18). Kept, so that a cfg 0.9 wrote stays right.
+/// (05 §4.1, S18).
 pub const DEFAULT_PORT: u16 = 47731;
 
 /// Ports tried in all, the preferred one and the next ones while each is taken: 0.9.7's,

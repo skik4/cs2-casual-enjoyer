@@ -26,7 +26,7 @@ This folder holds everything a new session needs to rewrite CS2 Casual Enjoyer f
 
 4. [architecture.md](architecture.md): the layers on Tauri 2.
 5. [test-plan.md](test-plan.md): test levels, must-have cases, the UI checklist, open in-game checks.
-6. [migration.md](migration.md): bringing 0.9 users over with their data.
+6. [migration.md](migration.md): bringing 0.9 users over; since 2026-12-15 without their data.
 7. [plan.md](plan.md): the steps of the work, each with its tests.
 8. [release.md](release.md): building, checking and publishing a release, with the test of the switch on a spare Windows user.
 
@@ -57,7 +57,7 @@ The 0.x code stays the reference. The `path:line` references point at commit `4f
   - the app identifier is `io.github.skik4.cs2casualenjoyer`. It never changes after release, since Tauri names its data and WebView2 folders after it;
   - 1.0 installs per user, without administrator rights, in Tauri's default folder, never in 0.9's: by electron-builder's template, 0.9's uninstaller removes its own install folder whole (not tried);
   - the data stays in `%APPDATA%\cs2-casual-enjoyer`, set in code on purpose, so the GSI token and port, the pool and the journal stay where they are.
-  - **Changed by the owner on 2026-11-08:** everything in one folder, `%LOCALAPPDATA%\Casual Enjoyer`: the program, `data` and `webview`. 1.0 brings 0.9's folder over on its first start, the GSI token and port unchanged, then removes it ([07](spec/07-ui-shell-security-and-updates.md), P13).
+  - **Changed by the owner on 2026-11-08:** everything in one folder, `%LOCALAPPDATA%\Casual Enjoyer`: the program, `data` and `webview`. 1.0 brings 0.9's folder over on its first start, the GSI token and port unchanged, then removes it ([07](spec/07-ui-shell-security-and-updates. **Dropped 2026-12-15:** nothing comes over from 0.9.md), P13).
 - **1.0 removes 0.9 by itself**, silently, through 0.9's own uninstaller, keeping the data folder and the GSI cfg, and only once 0.9's data has come over. Whether 1.0's installer or its first start does it is settled in the migration step, after a test on a spare Windows user. **Settled on 2026-11-08:** 1.0's installer does it, before its own shortcuts go in. The data then comes over at 1.0's first start, from where it stayed ([migration](migration.md), "Removing 0.9"). **Changed later that day:** not silently. The installer asks first, removes an install for all users too with administrator rights, and installs nothing while 0.9 stays.
 - The plan of the work, [plan.md](plan.md), is approved.
 - **The relaunch of 2026-11-07 waits** ([03 §4.6](spec/03-joining.md)): neither a 0.9.8 nor a fix in 1.0 for now. The rewrite comes first, and the owner decides later what to do about a connect sent while CS2 is closing. Until then the join engine keeps 0.9.7's check before a connect.

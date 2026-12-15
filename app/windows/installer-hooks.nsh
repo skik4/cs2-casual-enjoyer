@@ -104,12 +104,12 @@
   ${If} $8 != ""
   ${OrIf} $9 != ""
     ${If} $LANGUAGE == 1049
-      StrCpy $6 "На компьютере установлена Casual Enjoyer 0.9. Удалить её сейчас?$\r$\n$\r$\nНастройки, ключ, пул и журнал останутся на месте. Пока 0.9 установлена, 1.0 не установится."
+      StrCpy $6 "На компьютере установлена Casual Enjoyer 0.9. Удалить её сейчас?$\r$\n$\r$\nДанные 0.9 в 1.0 не переносятся: ключ и список друзей вводятся заново. Пока 0.9 установлена, 1.0 не установится."
       ${If} $9 != ""
         StrCpy $6 "$6$\r$\n$\r$\n0.9 установлена для всех пользователей, поэтому Windows попросит права администратора."
       ${EndIf}
     ${Else}
-      StrCpy $6 "Casual Enjoyer 0.9 is installed on this computer. Remove it now?$\r$\n$\r$\nYour settings, key, pool and journal stay. 1.0 will not install while 0.9 is installed."
+      StrCpy $6 "Casual Enjoyer 0.9 is installed on this computer. Remove it now?$\r$\n$\r$\n0.9's data does not carry over to 1.0: the key and the friends list are entered again. 1.0 will not install while 0.9 is installed."
       ${If} $9 != ""
         StrCpy $6 "$6$\r$\n$\r$\n0.9 is installed for all users, so Windows will ask for administrator rights."
       ${EndIf}
@@ -166,8 +166,8 @@
 ; is an update:
 ; - "webview" goes, a cache of the window's page;
 ; - with "Delete app data" ticked, "data" goes too, the settings with the sealed token and
-;   key, the journal and the pool, and so does 0.9's old folder, when 1.0 never started to
-;   bring it over. Unticked, the data stays for the next install;
+;   key, the journal and the pool, and so does 0.9's old folder, which 1.0 never reads
+;   (07 P13, 2026-12-15). Unticked, the data stays for the next install;
 ; - then the app's folder goes if nothing is left in it.
 ; The GSI cfg in CS2's folder stays either way, as 0.9's uninstaller left it.
 !macro NSIS_HOOK_POSTUNINSTALL

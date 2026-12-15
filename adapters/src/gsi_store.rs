@@ -1,8 +1,8 @@
 //! `gsi.json` in the data folder: the GSI token and port (05 §4.1).
 //!
 //! CS2 keeps using the cfg it read at its own start, so token and port must stay the same
-//! across runs and updates, or a running CS2 stops posting until it restarts. 1.0 reads
-//! 0.9's file as it is.
+//! across runs and updates, or a running CS2 stops posting until it restarts. The file has
+//! 0.9's layout; 1.0 reads only its own (07 P13, 2026-12-15).
 
 use std::io;
 use std::path::{Path, PathBuf};

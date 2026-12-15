@@ -1,5 +1,7 @@
 # Moving users from 0.9 to 1.0
 
+**Dropped by the owner on 2026-12-15:** 1.0 brings nothing over from 0.9. Few people have 0.9, and they set 1.0 up anew: the key, the SteamID, the friends list; the pool starts empty and GSI writes its own cfg. The data move (`adapters/src/data_move.rs`, `legacy_settings.rs`, `win/aes_gcm.rs`) is gone. 0.9's folder stays on disk untouched; the uninstaller still removes it with the data when "Delete app data" is ticked. Removing 0.9 itself and the updater path from 0.9 are not data and stay as they are. The sections on data below are history; those on the updater and on removing 0.9 still hold.
+
 Users of 0.9.x should land on 1.0 by themselves, with their settings, their key, their friends and their pool, and without having to restart CS2 for GSI.
 
 ## What 0.9.x leaves on a machine
@@ -57,8 +59,7 @@ electron-updater in 0.9.x only knows the releases of `skik4/cs2-casual-enjoyer` 
     - 0.9's folder, its uninstall entry and electron-builder's key beside it are gone;
     - "Casual Enjoyer" on the desktop and in the Start menu starts 1.0;
     - the data folder and the GSI cfg are still there;
-  - the first start of 1.0 with the imported data;
-  - CS2 still posting without a restart.
+  - the first start of 1.0, empty: the first-start setup, an empty pool; a running CS2 is asked to restart once, for 1.0's own GSI cfg (since 2026-12-15).
   - Also worth a try: installing 1.0 by hand while 0.9 is open. 0.9 should close and go, and 1.0 should start from the finish page.
 
 ## Removing 0.9
@@ -74,7 +75,7 @@ Decided by the owner on 2026-11-08: **1.0's installer removes 0.9**, through 0.9
   - On a Yes they run a copy of 0.9's uninstaller as `/S /currentuser --updated _?=<folder>`, or for an install for all users as `/S /allusers --updated _?=<folder>` with administrator rights, and wait for it to end.
   - When 0.9's entry is still there afterwards, they stop the install with a message.
 - **Why not "remove it by hand, then install".** The owner asked about it. In the move from 0.9's updater, the setup it downloaded sits in a hidden cache, and 0.9's removal takes the updater with it, so the user would have to fetch 1.0 from GitHub.
-- **The data.** The data folder and the GSI cfg stay. 0.9 is gone before 1.0 brings the data over, which changes the decision of 2026-11-07, "only once 0.9's data has come over": the data is still in place when 1.0 first starts. Going back to 0.9 means installing 0.9.7 again, and it finds its data where it was.
+- **The data.** The data folder and the GSI cfg stay. 0.9 is gone before 1.0 starts. Since 2026-12-15 1.0 brings no data over at all; before that, the move came after the removal, which changed the decision of 2026-11-07, "only once 0.9's data has come over": the data is still in place when 1.0 first starts. Going back to 0.9 means installing 0.9.7 again, and it finds its data where it was.
 - **Checked:**
   - On the owner's 0.9.7, read-only on 2026-11-08: the entry's name matches the derived UUID.
   - Both hooks compile with makensis, inside the headers and macros of Tauri's template (NSIS 3.0.4.1 from electron-builder's cache, in a scratch harness). For that, the one call into Tauri's own plugin, the start after a Yes, was swapped for a stand-in, since the plugin comes only with the NSIS Tauri downloads. That line is the one Tauri's own finish page uses.

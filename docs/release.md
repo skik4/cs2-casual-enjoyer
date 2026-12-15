@@ -61,8 +61,7 @@ The release candidate is tried without publishing it: 0.9.7's updater is pointed
    - 0.9 gone, with its entry and shortcuts;
    - the shortcuts starting 1.0;
    - the data and the cfg kept;
-   - 1.0's first start with the data;
-   - CS2 still posting.
+   - 1.0's first start, empty (nothing comes over from 0.9 since 2026-12-15), and a running CS2 asked to restart once.
 5. The uninstaller, with "Delete app data" unticked: the data folder stays. Then ticked, on a second install: the data folder goes, and the GSI cfg stays (P5).
 6. Once more with 0.9.7 installed for all users (P10). The question says Windows will ask for administrator rights, and Windows does.
    - With the rights given, 0.9 goes, its shortcuts on the shared desktop and Start menu too, and 1.0 installs.

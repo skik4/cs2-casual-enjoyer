@@ -1,6 +1,6 @@
 //! What the map finder keeps across runs, `map-finder.json` version 1 (04 §13).
 //!
-//! 1.0 reads and writes 0.9's file in 0.9's shape, so going back to 0.9 keeps the pool.
+//! The file keeps 0.9's shape; 1.0 reads only its own, in its own folder (07 P13, 2026-12-15).
 //! Fields a later version adds are kept as they are.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -231,7 +231,7 @@ impl MapStore {
                     .collect(),
             ),
         );
-        // Written only when there is one, so 0.9's file keeps 0.9's shape (04 §13.1).
+        // Written only when there is one, so the file keeps 0.9's shape (04 §13.1).
         if !self.not_prime_servers.is_empty() {
             object.insert(
                 "notPrimeServers".into(),

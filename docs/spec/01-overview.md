@@ -53,7 +53,7 @@ CS2 Casual Enjoyer ("Casual Enjoyer") is a Windows app for Counter-Strike 2's ca
 - **Credentials stay local and encrypted** with the operating system's facilities. They are sent only to Steam.
 - **The window never navigates away.** Only allowed external links open, in the OS.
 - **Data lives in `%APPDATA%\cs2-casual-enjoyer`**. Uninstalling keeps it.
-  - **1.0:** in `%LOCALAPPDATA%\Casual Enjoyer\data`, the app's one folder, brought over from 0.9's on the first start ([07](07-ui-shell-security-and-updates.md), P13). The paths `%APPDATA%\cs2-casual-enjoyer\…` in the area documents are 0.9's; 1.0 keeps the same files under `data`.
+  - **1.0:** in `%LOCALAPPDATA%\Casual Enjoyer\data`, the app's one folder, brought over from 0.9's on the first start ([07](07-ui-shell-security-and-updates.md), P13). Not since 2026-12-15: nothing comes over. The paths `%APPDATA%\cs2-casual-enjoyer\…` in the area documents are 0.9's; 1.0 keeps the same files under `data`.
 
 ## The rest of the specification
 
@@ -126,5 +126,6 @@ The owner's decisions that shaped the app. Areas documents hold the details.
   - Later the same day: the installer asks before it removes 0.9, for an install for this user or for all users. No stops the install, so 1.0 is never installed beside 0.9 (07, 11, P10).
   - 1.0's installer keeps Tauri's own pages. The uninstaller's "Delete app data" also deletes the data folder ([07](07-ui-shell-security-and-updates.md), 11, P1 and P5).
   - Everything in one folder, `%LOCALAPPDATA%\Casual Enjoyer`: the program, `data` and `webview`. 0.9's folder is brought over on the first start and then removed; going back to 0.9 starts from nothing (07, 11, P13).
+  - **2026-12-15 (owner):** nothing comes over from 0.9 any more; 0.9 users set 1.0 up anew (07 P13).
   - Fake friends are removed from 1.0: no tab, nothing polled or kept for them, nothing brought over from 0.9 ([02](02-account-and-friends.md), 15).
-  - 1.0's settings file is `settings.json`, without `-v1`. 0.9's file of that name is brought over, never taken as 1.0's ([07](07-ui-shell-security-and-updates.md), 11, P13).
+  - 1.0's settings file is `settings.json`, without `-v1`. 0.9's file of that name is never read since 2026-12-15 ([07](07-ui-shell-security-and-updates.md), 11, P13).

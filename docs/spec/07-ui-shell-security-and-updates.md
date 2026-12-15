@@ -719,6 +719,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - _Measured_ 2026-11-04: values were decrypted in memory this way, for a research script.
   - The layout after the prefix (12-byte nonce, ciphertext, 16-byte tag) follows Chromium's source and was not re-measured.
   - The synchronous calls are deprecated in Electron 45 and gone in 46. Values written by them still decrypt (_Measured_ 2026-11-06: 0.9.1's encrypted token decrypted under Electron 45, on a copy of settings.json and Local State).
+- **2026-12-15 (owner):** 1.0 imports nothing from 0.9 (P13), so what this section says of reading 0.9's file and opening its credentials is history.
 - S11. The fields:
 
   | Field             | Shape                      | Written by                                                         | Meaning                                                      |
@@ -1159,7 +1160,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - P5. Uninstalling keeps the app's data folder (`%APPDATA%\cs2-casual-enjoyer`), with the settings, the key file and the journal.
   - In electron-builder 26 the assisted uninstaller removes that folder only when run with `--delete-app-data`. `deleteAppDataOnUninstall: false` is a one-click-only option, so it changes nothing here.
   - **1.0, decided by the owner on 2026-11-08:** the data, in `%LOCALAPPDATA%\Casual Enjoyer\data` (P13), stays unless the user ticks "Delete app data" on the uninstaller's first page. The box is unticked by default.
-    - Ticked, the data goes: the settings with the sealed token and key, the journal and the pool. So does 0.9's old folder, when 1.0 never started to bring it over.
+    - Ticked, the data goes: the settings with the sealed token and key, the journal and the pool. So does 0.9's old folder, which 1.0 never reads since 2026-12-15 (P13).
     - The `webview` folder beside it goes on every uninstall, ticked or not: it is a cache of the window's page.
     - The app's folder goes once nothing is left in it.
     - An update never deletes anything.
@@ -1196,7 +1197,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - Why before any file and before 1.0 runs: 0.9's uninstaller does two things that would hurt 1.0 later.
     - When a program named exactly `Casual-Enjoyer.exe` runs for the user, it closes every program of that name. `taskkill` compares names without case, so 1.0's `casual-enjoyer.exe` would close too.
     - It deletes 0.9's shortcuts "Casual Enjoyer" on the desktop and in the Start menu. For an install for this user, those are the paths of 1.0's own.
-  - 0.9 is gone before 1.0 first starts. Its data stays in place for 1.0 to bring over. Going back means installing 0.9.7 again, and it finds its data where it was.
+  - 0.9 is gone before 1.0 first starts. Its data stays in place; since 2026-12-15 1.0 brings nothing over (P13). Going back means installing 0.9.7 again, and it finds its data where it was.
   - Earlier the same day the hooks removed an install for this user silently, with no question, and left one for all users in place. The owner chose the question instead.
 - P11. **1.0:** 0.9's updater runs 1.0's installer as `--updated /S --force-run` after the user's Yes, and as `--updated /S` when it installs at 0.9's quit.
   - Tauri's installer starts the app after a silent install only for `/R`.
@@ -1213,6 +1214,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - `data\`: the settings (`settings.json`), `gsi.json`, the pool, the journal and the app's log;
   - `webview\`: the WebView2 data of the window's page, a cache. Tauri would put it in a folder named after the identifier.
   - The data's folder is fixed. A user who installs the program elsewhere keeps the data in `%LOCALAPPDATA%\Casual Enjoyer` all the same.
+  - **Dropped by the owner on 2026-12-15:** 1.0 brings nothing over from 0.9. Few people have 0.9, and they set 1.0 up anew: the key, the SteamID, the friends list; the pool starts empty and GSI writes its own cfg. The data move (`adapters/src/data_move.rs`, `legacy_settings.rs`, `win/aes_gcm.rs`) is gone. 0.9's folder stays on disk untouched; the uninstaller still removes it with the data when "Delete app data" is ticked. Removing 0.9 itself and the updater path from 0.9 are not data and stay as they are. What follows records the move as it was.
   - Every start that finds 0.9's folder, `%APPDATA%\cs2-casual-enjoyer`, brings it over before anything opens a file in the data folder (`adapters/src/data_move.rs`):
     - the files 1.0 uses move over, and a file 1.0 already has stays as it is. 0.9's `settings.json` never moves: it has the name of 1.0's file but not its format;
     - the GSI token and port move with `gsi.json`, so the cfg in CS2's folder keeps its text and a running CS2 keeps posting;
@@ -1265,7 +1267,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - A read failure turns into data loss. Any failure to read settings.json other than "no file" reads as "no settings": broken JSON, a file locked by an antivirus or a backup tool. That shows the first-start tutorial, and the next patch writes a file holding only that patch.
   - The rewrite should keep the unreadable file, never write over it on a failed read, and write atomically (a temporary file, then a rename).
   - Reads are also not queued behind writes.
-  - **1.0** (`adapters/src/settings_store.rs`): its own file, `settings.json` in its own data folder (P13), with a `version` field. It was `settings-v1.json` until the owner dropped the suffix on 2026-11-08. 0.9's file of the same name, in 0.9's folder and format, is brought over and never read as 1.0's. Every write is atomic. A file that is no JSON object is moved aside as `settings.json.broken-<ms>` and never written over. A file that cannot be read blocks every write until a load works. Fields 1.0 does not know are kept. Credentials are sealed with DPAPI as `{"dpapi": "<base64>"}`; one that cannot be sealed is left out of the file rather than kept in the clear, unlike S6. One owner writes the file, so changes no longer race.
+  - **1.0** (`adapters/src/settings_store.rs`): its own file, `settings.json` in its own data folder (P13), with a `version` field. It was `settings-v1.json` until the owner dropped the suffix on 2026-11-08. 0.9's file of the same name, in 0.9's folder and format, is brought over and never read as 1. Not since 2026-12-15 (P13).0's. Every write is atomic. A file that is no JSON object is moved aside as `settings.json.broken-<ms>` and never written over. A file that cannot be read blocks every write until a load works. Fields 1.0 does not know are kept. Credentials are sealed with DPAPI as `{"dpapi": "<base64>"}`; one that cannot be sealed is left out of the file rather than kept in the clear, unlike S6. One owner writes the file, so changes no longer race.
 - No schema, anywhere:
   - The core accepts any patch keys and values.
   - The `AppSettings` type in `src/shared/types.js:137-142` lists 3 of the 7 fields.
@@ -1364,7 +1366,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 
 **Not settled here**
 
-- Whether values written by the asynchronous encryption calls (0.9.2 and later) keep the "v10" layout measured on 2026-11-04 for older values. **Settled 2026-11-08**, read-only on the owner's file written by 0.9.7: they do, and the key in `Local State` is sealed by DPAPI with no entropy (`adapters/src/legacy_settings.rs`).
+- Whether values written by the asynchronous encryption calls (0.9.2 and later) keep the "v10" layout measured on 2026-11-04 for older values. **Settled 2026-11-08**, read-only on the owner's file written by 0.9.7: they do, and the key in `Local State` is sealed by DPAPI with no entropy (`adapters/src/legacy_settings.rs`, removed 2026-12-15 (P13)).
 - Whether a `steam://` link click passes through navigation, through the external-protocol permission, or both. The allow-list guards both paths, so either is safe.
 - Where the user's install actually is (Part 11, Stored).
 - For the rewrite's own checks (live-app-checks): a development window steals focus from a running game, and the development app writes the user's real settings. The new app should allow an overridden data folder and a hidden or offscreen run, and its checks must block `steam://` link clicks and never touch the clipboard.

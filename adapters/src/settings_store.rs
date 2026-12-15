@@ -1,9 +1,8 @@
 //! 1.0's settings file, `settings.json` in the data folder (07 §7).
 //!
 //! 0.9's file has the same name, in 0.9's own folder, and another format: 1.0 never reads
-//! it as its own, and brings it over only through `data_move` and `legacy_settings`
-//! (`docs/migration.md`). The name was `settings-v1.json` until the owner dropped the
-//! suffix on 2026-11-08.
+//! it, and brings nothing over from 0.9 (owner's decision of 2026-12-15; 07 P13). The name
+//! was `settings-v1.json` until the owner dropped the suffix on 2026-11-08.
 //!
 //! - Credentials are sealed with DPAPI, `{"dpapi": "<base64>"}`; one that cannot be sealed
 //!   is left out rather than written in the clear (07 S4, S6).
@@ -197,8 +196,7 @@ impl SettingsStore {
 }
 
 /// The settings at the start: 1.0's file, else none (07 S3). What could not be read or
-/// opened goes to the log, by name only. 0.9's settings come over before this, when
-/// `data_move` brings 0.9's folder over.
+/// opened goes to the log, by name only.
 #[must_use]
 pub fn load_at_start(data_dir: &Path) -> (Settings, SettingsStore) {
     let mut store = SettingsStore::new(data_dir);
