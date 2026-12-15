@@ -472,7 +472,7 @@ fn the_tutorial_stops_the_refresh_and_is_remembered_once_it_ends() {
     assert!(test.snapshot().tutorial_done);
 }
 
-// spec: 02 LD-6, 02 AP-2, 02 LD-7, 02 NT-6
+// spec: 02 LD-6, 02 AP-2, 02 LD-7, 02 NT-6, 02 SV-5
 #[test]
 fn a_load_saves_the_account_and_its_list_and_a_closed_list_warns_about_privacy() {
     let (mut test, _) = Test::new(settings(None, None, &[]), SteamLog::unusable());
@@ -492,7 +492,11 @@ fn a_load_saves_the_account_and_its_list_and_a_closed_list_warns_about_privacy()
         load,
         result: Err(SteamError::PrivateFriendsList),
     });
-    assert_eq!(saves(&effects).len(), 0);
+    // Steam knows the key: it is saved, with no list for an account never loaded (SV-5).
+    let saved = saves(&effects)[0];
+    assert_eq!(saved.steam_id, Some(id(1)));
+    assert_eq!(saved.auth, Some(Secret::new(KEY)));
+    assert_eq!(saved.friends_ids, Vec::<SteamId64>::new());
     let notification = test.snapshot().notification.unwrap();
     assert_eq!(notification.kind, NotificationKind::Privacy);
     assert_eq!(notification.keys, vec!["notice.privacy"]);
@@ -515,6 +519,50 @@ fn a_load_saves_the_account_and_its_list_and_a_closed_list_warns_about_privacy()
     assert_eq!(friend_rounds(&effects), 1);
     assert_eq!(test.snapshot().account.panel, "working");
     assert_eq!(test.snapshot().notification, None);
+}
+
+// spec: 02 SV-5
+#[test]
+fn a_key_that_meets_a_private_list_is_kept_with_the_saved_friends() {
+    let token = token(1, 10 * HOUR, 1);
+    let (mut test, _) = Test::new(
+        settings(Some(1), Some(&token), &[2, 3]),
+        SteamLog::unusable(),
+    );
+    test.input(Input::TokenInput(KEY.to_owned()));
+    let effects = test.input(Input::Load);
+    let Some(Effect::ReadOwnFriends { load, credentials }) = effects
+        .iter()
+        .find(|effect| matches!(effect, Effect::ReadOwnFriends { .. }))
+        .cloned()
+    else {
+        panic!("a load");
+    };
+    assert_eq!(credentials.user, id(1));
+    let effects = test.input(Input::OwnFriends {
+        load,
+        result: Err(SteamError::PrivateFriendsList),
+    });
+    let saved = saves(&effects)[0];
+    assert_eq!(
+        saved.auth,
+        Some(Secret::new(KEY)),
+        "the key replaces the token"
+    );
+    assert_eq!(
+        saved.friends_ids,
+        vec![id(2), id(3)],
+        "the list stays as it was"
+    );
+    assert_eq!(
+        friend_rounds(&effects),
+        1,
+        "the refresh goes on with the key"
+    );
+    assert_eq!(
+        test.snapshot().notification.map(|n| n.kind),
+        Some(NotificationKind::Privacy)
+    );
 }
 
 // spec: 02 §2, 07 §8

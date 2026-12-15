@@ -712,21 +712,44 @@ impl App {
             }
             Ok(friends) => {
                 self.notification = None;
-                let commands = self
-                    .joins
-                    .credentials_changed(now, &credentials, &mut self.log);
-                self.join_commands(commands, out);
-                self.account.load_worked(&credentials, friends);
-                self.account.write_into(&mut self.settings);
-                out.push(Effect::SaveSettings(self.settings.clone()));
-                self.start_refresh(now, out);
-                self.validated(now, out);
+                self.load_saved(now, &credentials, friends, out);
+            }
+            // A key Steam knows meets a private list with 401 (a made-up key gets 403): the
+            // key is saved with the list as it was, and the privacy notice stays (02 SV-5).
+            Err(SteamError::PrivateFriendsList) => {
+                let friends = if self.account.saved_steam_id() == Some(credentials.user) {
+                    self.account.friends().to_vec()
+                } else {
+                    Vec::new()
+                };
+                self.load_saved(now, &credentials, friends, out);
+                self.load_error(SteamError::PrivateFriendsList, credentials.user);
             }
             Err(error) => {
                 self.account.load_failed();
                 self.load_error(error, credentials.user);
             }
         }
+    }
+
+    /// A load that worked (02 LD-6, SV-5): its account, credential and list become the saved
+    /// ones, and the refresh starts.
+    fn load_saved(
+        &mut self,
+        now: UnixMs,
+        credentials: &Credentials,
+        friends: Vec<SteamId64>,
+        out: &mut Vec<Effect>,
+    ) {
+        let commands = self
+            .joins
+            .credentials_changed(now, credentials, &mut self.log);
+        self.join_commands(commands, out);
+        self.account.load_worked(credentials, friends);
+        self.account.write_into(&mut self.settings);
+        out.push(Effect::SaveSettings(self.settings.clone()));
+        self.start_refresh(now, out);
+        self.validated(now, out);
     }
 
     /// What a failed friends list says to the user (02 LD-7).

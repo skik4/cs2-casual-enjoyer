@@ -181,18 +181,24 @@ Texts: `account.tokenRejected` ("Steam turned the token down, get a new one"), `
   - Why: commit `68b063d` (2026-11-03). A new token used to be kept only by the next friends reload, so the settings file held a token that had expired days before (the research note names one that expired on 2026-10-30), and a restart brought it back.
 - **SV-3** A token for another account is not saved until that account's friends list loads, so the saved account and its friends list always belong together.
 - **SV-4** Never saved: an expired token, a credential that only passed the format check, a key typed without a successful load.
+- **SV-5 A key Steam knows is saved even when the list is private** (owner, 2026-12-15).
+  - **When:** the load of LD-6 asked with a key, and Steam answered `PRIVATE_FRIENDS_LIST`.
+  - **Why the 401 proves the key:** it means Steam knows the key; a made-up key gets 403 (LD-7, **measured** 2026-11-03). So the key counts as checked by use (SV-1), and the load ends as LD-6's success, with these differences:
+    - **The friends list.** It stays as it was when the SteamID is the saved one. For another SteamID it is empty, since a key cannot read a private list.
+    - **The privacy notice** (NT-6) stays, so the user knows the list was not read.
+  - **Why the rule changed:** until then such a key was never saved. It worked for the run, and a restart asked for the credential again (the owner's app log, 2026-12-14). Steam's token page has given no token since early December 2026, which left the key as the only credential that lasts.
 
 **Stored.** `%APPDATA%\cs2-casual-enjoyer\settings.json` (Electron's userData; `src/main/main.js:15`), one JSON object owned by the main process.
 
 - The UI sends patches. A key set to null is removed, any other value replaces the stored one, keys not in the patch stay. Patches apply one at a time on top of the file. The answer is the merged settings, or null when the write failed. Reading a missing or broken file gives null (`src/main/settings-store.js:50-91`). Tests: `main-settings.test.js` "merges a patch into what is stored", "a null field removes it", "patches sent at the same time all land", "a failed write reports null and does not block later patches", "a broken file reads as no settings and is reported", "reads nothing when there is no file yet, without an error".
 - Fields of this part:
 
-| Field             | Shape                                                          | Written by    | Read by                                     |
-| ----------------- | -------------------------------------------------------------- | ------------- | ------------------------------------------- |
-| `steam_id`        | string, SteamID64                                              | a load (LD-6) | startup, SV-2, FF-1, UL-1                   |
-| `auth`            | string: a bare token or a key, never the JSON                  | a load, SV-2  | startup (fills the field), VA-1, VA-2, TF-3 |
-| `friends_ids`     | array of SteamID64 strings, confirmed friends in Steam's order | a load        | startup, AR, AP-1                           |
-| `fake_friend_ids` | array of SteamID64 strings in the order added                  | FF-1, FF-8    | AR, FF-5, FF-6, the Maps tab                |
+| Field             | Shape                                                          | Written by         | Read by                                     |
+| ----------------- | -------------------------------------------------------------- | ------------------ | ------------------------------------------- |
+| `steam_id`        | string, SteamID64                                              | a load (LD-6)      | startup, SV-2, FF-1, UL-1                   |
+| `auth`            | string: a bare token or a key, never the JSON                  | a load, SV-2, SV-5 | startup (fills the field), VA-1, VA-2, TF-3 |
+| `friends_ids`     | array of SteamID64 strings, confirmed friends in Steam's order | a load             | startup, AR, AP-1                           |
+| `fake_friend_ids` | array of SteamID64 strings in the order added                  | FF-1, FF-8         | AR, FF-5, FF-6, the Maps tab                |
 
 - `auth` is encrypted at rest, as is the Maps key `fof_api_key`. A value that cannot be decrypted reads as absent, and the app asks for the credential again (`src/main/settings-store.js:4-33`); the settings spec owns the details. Test: "are the only fields touched".
 - The same file holds other features' fields: `language`, `fof_api_key`, `maps_prime_only`.
@@ -214,6 +220,7 @@ In this order (`src/core/app-friends-manager.js:232-351`):
 - **LD-6** Ask Steam for the friends list (CR-4) and keep confirmed friends only: token entries with `efriendrelationship` 3, key entries with `relationship` "friend" (`src/steam/steam-api-utils.js:59-92`). Pending and blocked friends have not been listed since 0.3.1.
   - On success: hide the notification; enable Load again; the result becomes the friends list in use; ask Steam for the presence of friends and fake friends; save `{steam_id, auth, friends_ids}` and take the merged settings as the saved account; if it is not the same account, end all running joins; build the list keeping friends whose join runs (FL-3); draw both tabs; close the panel (AP-2); validate; start the auto-refresh unless the tutorial runs (AR-1).
   - On failure of the list request: show the error (LD-7, section 17), enable Load, stop. The friends list, the running auto-refresh and running joins stay as they were.
+  - **The exception is a key with a private list.** It counts as a success with the old list, and the privacy notice stays (SV-5).
 - **LD-7 Errors of the list request** (`src/steam/steam-api-utils.js:16-37`, `src/steam/http-client.js:31-47`). Tests: `steam-friends-list-errors.test.js` "with %s, Steam's %i reads as %s", "a friends list Steam cannot be reached for is a network error".
 
 | Steam's answer                      | With a key                                         | With a token                             |
@@ -233,7 +240,7 @@ In this order (`src/core/app-friends-manager.js:232-351`):
 - Why 401 differs: a key meets a private list with 401, while a token reads its owner's own list, so a 401 there is Steam turning the token down; Steam answers a made-up token the same way (**measured** 2026-11-03, `src/steam/steam-api-utils.js:10-15`).
 - **LD-8 Running joins across a reload.** A reload of the same account keeps running join attempts and their rows; another account or another credential ends them, since each attempt goes on with the ones it started with. Tests: `friends-reload-joins.test.js` "a reload of the same account keeps the running join and its row", "a reload for another account ends the running joins", "a reload with another credential ends the running joins".
   - Why: commit `dbf1c6b` (2026-11-04). **Measured** that night: a reload ended two attempts that were waiting for a slot on a friend's full server, and each new attempt resent the refused token at once.
-- **LD-9** The friends list changes only by a load: new Steam friends appear after the user reloads. With a key and a private list a reload fails with the privacy warning and the old list stays; the help tells key users to make the list public for a load and private again afterwards (`help.apiKey.option2Bullet2`, `help.apiKey.option2Bullet3`, `notifications.privacy.note`).
+- **LD-9** The friends list changes only by a load: new Steam friends appear after the user reloads. With a key and a private list a reload shows the privacy warning, the old list stays, and the key is saved (SV-5); the help tells key users to make the list public for a load and private again afterwards (`help.apiKey.option2Bullet2`, `help.apiKey.option2Bullet3`, `notifications.privacy.note`).
 
 ## 9. Startup
 
