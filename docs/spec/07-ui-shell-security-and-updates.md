@@ -719,6 +719,11 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - _Measured_ 2026-11-04: values were decrypted in memory this way, for a research script.
   - The layout after the prefix (12-byte nonce, ciphertext, 16-byte tag) follows Chromium's source and was not re-measured.
   - The synchronous calls are deprecated in Electron 45 and gone in 46. Values written by them still decrypt (_Measured_ 2026-11-06: 0.9.1's encrypted token decrypted under Electron 45, on a copy of settings.json and Local State).
+- **S11 in 1.0, the saved account and its friends in a file of their own (owner, 2026-12-15).** `steam_id` and `friends_ids` leave `settings.json` for `friends.json` beside it: `{"version": 1, "steam_id": "<SteamID64>", "friends_ids": ["<SteamID64>", …]}` (`adapters/src/settings_store.rs`). `settings.json` keeps the credentials and the choices.
+  - **Why:** the settings can be reset, deleted or broken without losing the list, which a key cannot read again while the list is private ([02](02-account-and-friends.md) SV-5). With the account kept, a key pasted after a reset is for the saved account: SV-6 saves it at its first answer, and a load of a private list keeps the list.
+  - **One answer:** the saved account lives in this file alone, written together with its list, so a list never shows for another account. `steam_id` and `friends_ids` left in `settings.json` are not read and go at the next save.
+  - **Written:** with every settings save that knows a saved account. A save that knows none writes nothing there, so a list on disk is never lost to a run that read none. A file that could not be read is read again before a write and never written over unread; the log says so once a run. Its write failing leaves the settings written.
+  - _Test_: `adapters/src/settings_store.rs` "the account and its friends have a file of their own that outlives the settings", "a save that knows no account leaves the friends file alone", "a friends file that cannot be read is not written over and the settings still are", "ids that are not steamid64s are dropped and each is kept once".
 - **2026-12-15 (owner):** 1.0 imports nothing from 0.9 (P13), so what this section says of reading 0.9's file and opening its credentials is history.
 - S11. The fields:
 
@@ -1211,7 +1216,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - Every 1.x release carries `latest.yml`, so a 0.9 that skipped releases still moves to the newest 1.x.
 - P13. **1.0, decided by the owner on 2026-11-08:** everything 1.0 keeps is in one folder, `%LOCALAPPDATA%\Casual Enjoyer`, Tauri's default install folder (`adapters/src/data_dir.rs`):
   - the program, `casual-enjoyer.exe` and `uninstall.exe`;
-  - `data\`: the settings (`settings.json`), `gsi.json`, the pool, the journal and the app's log;
+  - `data\`: the settings (`settings.json`), the saved account and its friends list (`friends.json`, since 2026-12-15, S11), `gsi.json`, the pool, the journal and the app's log;
   - `webview\`: the WebView2 data of the window's page, a cache. Tauri would put it in a folder named after the identifier.
   - The data's folder is fixed. A user who installs the program elsewhere keeps the data in `%LOCALAPPDATA%\Casual Enjoyer` all the same.
   - **Dropped by the owner on 2026-12-15:** 1.0 brings nothing over from 0.9. Few people have 0.9, and they set 1.0 up anew: the key, the SteamID, the friends list; the pool starts empty and GSI writes its own cfg. The data move (`adapters/src/data_move.rs`, `legacy_settings.rs`, `win/aes_gcm.rs`) is gone. 0.9's folder stays on disk untouched; the uninstaller still removes it with the data when "Delete app data" is ticked. Removing 0.9 itself and the updater path from 0.9 are not data and stay as they are. What follows records the move as it was.

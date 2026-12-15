@@ -32,7 +32,7 @@ Each of these looks like a workaround but answers a measured problem or a decisi
 - **Token**: the Steam Web API access token (a JWT) that Steam's store showed on its token page until 2026-12-01/02 ([research](../research/2026-12-steam-token-source.md)). **Key**: a Steam Web API key, 32 letters and digits. **Credential**: either.
 - **Account in use**: the SteamID and the credential as the account fields hold them right now (trimmed, the token taken out of pasted JSON).
 - **Saved account**: `steam_id` and `auth` in the settings file.
-- **Friends list**: `friends_ids`, the confirmed Steam friends at the last successful load.
+- **Friends list**: `friends_ids`, the confirmed Steam friends at the last successful load. In 1.0 it is kept with the saved account's `steam_id` in `friends.json`, beside the settings, so deleting the settings loses only the credentials and the choices ([07](07-ui-shell-security-and-updates.md) S11, 2026-12-15).
 - **Fake friends**: SteamID64s the user tracks by hand, `fake_friend_ids`. 0.9.7 only; 1.0 has none (section 15).
 - **In casual**: rich presence `game:mode` is `casual` and `game:state` is neither empty nor `lobby` (`src/steam/rich-presence.js:144-149`).
 - **Free slot / joinable**: in casual and rich presence `connect` matches `GC_CONNECT`, a single `+gcconnect` value with nothing riding along (`src/steam/rich-presence.js:124-128`, `156-160`).

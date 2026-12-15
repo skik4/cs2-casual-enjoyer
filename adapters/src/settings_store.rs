@@ -11,6 +11,10 @@
 //!   them out.
 //! - Reading and writing go through [`JsonFile`]: atomic writes, a broken file moved aside,
 //!   and no write after a failed read (07 §12).
+//! - The saved account, its account id and its friends list, sits in a file of its own,
+//!   `friends.json` (owner's decision of 2026-12-15; 07 S11): settings can be reset or lost
+//!   without losing the list, which a key cannot read again while it is private. The
+//!   account and its list are written together, so they never belong to two accounts.
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -28,12 +32,16 @@ use crate::json_file::{JsonFile, JsonLoad, Layout, SaveError};
 /// The file's name in the data folder.
 pub const FILE_NAME: &str = "settings.json";
 
-/// The file's format.
+/// The friends file's name in the data folder (07 S11).
+pub const FRIENDS_FILE_NAME: &str = "friends.json";
+
+/// The files' format.
 const VERSION: u64 = 1;
 
 /// Fields earlier builds of 1.0 wrote that this one has given up: `fake_friend_ids`, the
-/// fake friends, removed by the owner on 2026-11-08 (02 §15).
-const RETIRED: [&str; 1] = ["fake_friend_ids"];
+/// fake friends, removed by the owner on 2026-11-08 (02 §15); `steam_id` and `friends_ids`,
+/// which moved to [`FRIENDS_FILE_NAME`] on 2026-12-15.
+const RETIRED: [&str; 3] = ["fake_friend_ids", "steam_id", "friends_ids"];
 
 /// What a load found.
 #[derive(Debug, PartialEq, Eq)]
@@ -66,12 +74,17 @@ pub enum Problem {
     NotSealed(&'static str),
 }
 
-/// The settings file.
+/// The settings file, and the friends file beside it.
 #[derive(Debug)]
 pub struct SettingsStore {
     file: JsonFile,
     /// Fields this version does not know, kept as they were.
     other: Map<String, Value>,
+    friends: JsonFile,
+    /// The saved account and its list, as the friends file held them at the load.
+    account: Option<(SteamId64, Vec<SteamId64>)>,
+    /// The friends file could not be read, and the log has said so this run.
+    friends_unreadable_told: bool,
 }
 
 impl SettingsStore {
@@ -81,6 +94,9 @@ impl SettingsStore {
         Self {
             file: JsonFile::new(data_dir.join(FILE_NAME), Layout::Pretty, None),
             other: Map::new(),
+            friends: JsonFile::new(data_dir.join(FRIENDS_FILE_NAME), Layout::Pretty, None),
+            account: None,
+            friends_unreadable_told: false,
         }
     }
 
@@ -91,13 +107,15 @@ impl SettingsStore {
     /// The file is there but could not be read, or a broken file could not be moved aside.
     /// The store then writes nothing until a later load works.
     pub fn load(&mut self) -> io::Result<Loaded> {
+        self.account = self.load_friends();
         Ok(match self.file.load()? {
             JsonLoad::Missing => {
                 self.other.clear();
                 Loaded::Missing
             }
             JsonLoad::Object(fields) => {
-                let (settings, problems) = self.read_fields(fields);
+                let (mut settings, problems) = self.read_fields(fields);
+                self.put_account(&mut settings);
                 Loaded::Read { settings, problems }
             }
             JsonLoad::Broken { kept_as } => {
@@ -107,21 +125,52 @@ impl SettingsStore {
         })
     }
 
-    /// Writes `settings` whole, in place of the file, and names what was left out.
+    /// Puts the saved account and its list, as the friends file held them, into `settings`.
+    /// They come from that file alone (07 S11), also when the settings file is missing or
+    /// broken.
+    pub fn put_account(&self, settings: &mut Settings) {
+        if let Some((owner, ids)) = &self.account {
+            settings.steam_id = Some(*owner);
+            settings.friends_ids.clone_from(ids);
+        }
+    }
+
+    /// The friends file's account and list, when it names an account. A file that cannot be
+    /// read gives none and is not written over, as [`JsonFile`] keeps it; a broken one is
+    /// kept aside.
+    fn load_friends(&mut self) -> Option<(SteamId64, Vec<SteamId64>)> {
+        match self.friends.load() {
+            Ok(JsonLoad::Object(fields)) => {
+                let owner = fields
+                    .get("steam_id")
+                    .and_then(Value::as_str)
+                    .and_then(SteamId64::parse)?;
+                Some((owner, ids_from_json(fields.get("friends_ids"))))
+            }
+            Ok(JsonLoad::Missing) => None,
+            Ok(JsonLoad::Broken { .. }) => {
+                log::warn!("friends: the file held no list and was kept aside");
+                None
+            }
+            Err(error) => {
+                log::warn!("friends could not be read: {}", error.kind());
+                None
+            }
+        }
+    }
+
+    /// Writes `settings` whole, in place of the file, and names what was left out. The
+    /// account and its friends list go to their own file.
     ///
     /// # Errors
     ///
     /// [`SaveError::NotLoaded`] before a load has worked, and [`SaveError::Io`] when the
-    /// write fails.
-    pub fn save(&self, settings: &Settings) -> Result<Vec<Problem>, SaveError> {
+    /// settings' write fails. The friends file's own failure goes to the log.
+    pub fn save(&mut self, settings: &Settings) -> Result<Vec<Problem>, SaveError> {
         let mut problems = Vec::new();
         let mut fields = self.other.clone();
         fields.insert("version".into(), json!(VERSION));
-        if let Some(id) = settings.steam_id {
-            fields.insert("steam_id".into(), json!(id.to_string()));
-        }
         insert_sealed(&mut fields, "auth", settings.auth.as_ref(), &mut problems);
-        fields.insert("friends_ids".into(), ids_to_json(&settings.friends_ids));
         insert_sealed(
             &mut fields,
             "fof_api_key",
@@ -147,7 +196,36 @@ impl SettingsStore {
             fields.insert("tutorial_done".into(), json!(true));
         }
         self.file.save(fields)?;
+        self.save_friends(settings);
         Ok(problems)
+    }
+
+    /// The friends file: the version, the account and its list (07 S11). With no saved
+    /// account nothing is written, so a list on disk is never lost to a save that knows none.
+    /// A file that could not be read at the start is read again first, and is never written
+    /// over unread; the log says so once a run.
+    fn save_friends(&mut self, settings: &Settings) {
+        let Some(owner) = settings.steam_id else {
+            return;
+        };
+        let mut fields = Map::new();
+        fields.insert("version".into(), json!(VERSION));
+        fields.insert("steam_id".into(), json!(owner.to_string()));
+        fields.insert("friends_ids".into(), ids_to_json(&settings.friends_ids));
+        match self.friends.save(fields.clone()) {
+            Err(SaveError::NotLoaded) => {
+                if self.friends.load().is_ok() {
+                    if let Err(error) = self.friends.save(fields) {
+                        log::error!("friends.json could not be written: {error:?}");
+                    }
+                } else if !self.friends_unreadable_told {
+                    self.friends_unreadable_told = true;
+                    log::warn!("friends.json could not be read, so it is not written over");
+                }
+            }
+            Err(error) => log::error!("friends.json could not be written: {error:?}"),
+            Ok(()) => {}
+        }
     }
 
     /// The settings in `fields`, and what was left out. Unknown fields are kept; retired
@@ -155,13 +233,10 @@ impl SettingsStore {
     fn read_fields(&mut self, mut fields: Map<String, Value>) -> (Settings, Vec<Problem>) {
         let mut problems = Vec::new();
         let settings = Settings {
-            steam_id: fields
-                .remove("steam_id")
-                .as_ref()
-                .and_then(Value::as_str)
-                .and_then(SteamId64::parse),
+            // The account and its list are the friends file's alone (07 S11): see `load`.
+            steam_id: None,
             auth: open_sealed(fields.remove("auth"), "auth", &mut problems),
-            friends_ids: ids_from_json(fields.remove("friends_ids").as_ref()),
+            friends_ids: Vec::new(),
             fof_api_key: open_sealed(fields.remove("fof_api_key"), "fof_api_key", &mut problems),
             maps_prime_only: fields.remove("maps_prime_only") == Some(Value::Bool(true)),
             lobby_maps: fields
@@ -200,7 +275,7 @@ impl SettingsStore {
 #[must_use]
 pub fn load_at_start(data_dir: &Path) -> (Settings, SettingsStore) {
     let mut store = SettingsStore::new(data_dir);
-    let settings = match store.load() {
+    let mut settings = match store.load() {
         Ok(Loaded::Read { settings, problems }) => {
             for problem in problems {
                 log::warn!("settings: {problem:?}");
@@ -217,6 +292,8 @@ pub fn load_at_start(data_dir: &Path) -> (Settings, SettingsStore) {
             Settings::default()
         }
     };
+    // The saved account and its list come back with no settings file too (07 S11).
+    store.put_account(&mut settings);
     (settings, store)
 }
 
@@ -346,14 +423,22 @@ mod tests {
     #[test]
     fn a_start_reads_the_file_or_starts_empty_and_can_save_either_way() {
         let dir = TestDir::new();
-        let (settings, store) = load_at_start(dir.path());
+        let (settings, mut store) = load_at_start(dir.path());
         assert_eq!(settings, Settings::default(), "no file yet");
         store.save(&full()).unwrap();
         assert!(dir.path().join("settings.json").exists());
         assert_eq!(load_at_start(dir.path()).0, full());
         fs::write(dir.path().join(FILE_NAME), "{ broken").unwrap();
-        let (settings, store) = load_at_start(dir.path());
-        assert_eq!(settings, Settings::default(), "a broken file");
+        let (settings, mut store) = load_at_start(dir.path());
+        assert_eq!(
+            settings,
+            Settings {
+                steam_id: full().steam_id,
+                friends_ids: full().friends_ids,
+                ..Settings::default()
+            },
+            "a broken file: the account and its friends have their own file (S11)"
+        );
         store.save(&full()).unwrap();
         assert_eq!(load_at_start(dir.path()).0, full());
     }
@@ -399,7 +484,6 @@ mod tests {
             &path,
             json!({
                 "version": 1,
-                "steam_id": id(1).to_string(),
                 "auth": { "dpapi": BASE64.encode(b"sealed for another user") },
                 "fof_api_key": { "dpapi": "not base64 at all" },
             })
@@ -411,7 +495,6 @@ mod tests {
         let Loaded::Read { settings, problems } = store.load().unwrap() else {
             panic!("settings");
         };
-        assert_eq!(settings.steam_id, Some(id(1)));
         assert_eq!((settings.auth, settings.fof_api_key), (None, None));
         assert_eq!(
             problems,
@@ -443,29 +526,111 @@ mod tests {
         assert!(!fs::read_to_string(&path).unwrap().contains(KEY));
     }
 
+    fn write_json(dir: &TestDir, name: &str, value: &Value) {
+        fs::write(dir.path().join(name), value.to_string()).unwrap();
+    }
+
+    fn read_json(dir: &TestDir, name: &str) -> Value {
+        serde_json::from_slice(&fs::read(dir.path().join(name)).unwrap()).unwrap()
+    }
+
     // spec: 07 S11
     #[test]
     fn ids_that_are_not_steamid64s_are_dropped_and_each_is_kept_once() {
         let dir = TestDir::new();
-        fs::write(
-            dir.path().join(FILE_NAME),
-            json!({
+        write_json(
+            &dir,
+            FRIENDS_FILE_NAME,
+            &json!({
                 "version": 1,
-                "steam_id": "not an id",
+                "steam_id": id(1).to_string(),
                 "friends_ids": [id(2).to_string(), "123", 76_561_198_000_000_003_u64, id(2).to_string()],
-            })
-            .to_string(),
-        )
-        .unwrap();
-
-        let (settings, _) = read(&dir);
-        assert_eq!(settings.steam_id, None);
+            }),
+        );
+        let settings = load_at_start(dir.path()).0;
+        assert_eq!(settings.steam_id, Some(id(1)));
         assert_eq!(settings.friends_ids, vec![id(2)]);
+        write_json(
+            &dir,
+            FRIENDS_FILE_NAME,
+            &json!({ "version": 1, "steam_id": "not an id", "friends_ids": [id(2).to_string()] }),
+        );
+        let settings = load_at_start(dir.path()).0;
+        assert_eq!((settings.steam_id, settings.friends_ids), (None, vec![]));
     }
 
-    // spec: 02 §15
+    // spec: 07 S11
     #[test]
-    fn the_fake_friends_an_earlier_build_wrote_are_left_out_of_the_next_save() {
+    fn the_account_and_its_friends_have_a_file_of_their_own_that_outlives_the_settings() {
+        let dir = TestDir::new();
+        let (_, mut store) = load_at_start(dir.path());
+        store.save(&full()).unwrap();
+        let settings = read_json(&dir, FILE_NAME);
+        assert!(settings.get("steam_id").is_none(), "{settings}");
+        assert!(settings.get("friends_ids").is_none(), "{settings}");
+        let friends = read_json(&dir, FRIENDS_FILE_NAME);
+        assert_eq!(friends["steam_id"], json!(id(1).to_string()));
+        assert_eq!(friends["friends_ids"], ids_to_json(&full().friends_ids));
+        assert_eq!(load_at_start(dir.path()).0, full());
+        // The settings deleted: the account and its list come back without them.
+        fs::remove_file(dir.path().join(FILE_NAME)).unwrap();
+        let settings = load_at_start(dir.path()).0;
+        assert_eq!(settings.steam_id, Some(id(1)));
+        assert_eq!(settings.friends_ids, vec![id(2), id(3)]);
+        assert_eq!(settings.auth, None, "the key went with the settings");
+        // The settings broken: the same.
+        fs::write(dir.path().join(FILE_NAME), "{ broken").unwrap();
+        assert_eq!(load_at_start(dir.path()).0.friends_ids, vec![id(2), id(3)]);
+    }
+
+    // spec: 07 S11
+    #[test]
+    fn a_save_that_knows_no_account_leaves_the_friends_file_alone() {
+        let dir = TestDir::new();
+        let (_, mut store) = load_at_start(dir.path());
+        store.save(&Settings::default()).unwrap();
+        assert!(
+            !dir.path().join(FRIENDS_FILE_NAME).exists(),
+            "nothing to keep"
+        );
+        store.save(&full()).unwrap();
+        let before = fs::read(dir.path().join(FRIENDS_FILE_NAME)).unwrap();
+        // A run that read no account, its settings gone, saves its language: the list stays.
+        fs::remove_file(dir.path().join(FRIENDS_FILE_NAME)).unwrap();
+        let (_, mut store) = load_at_start(dir.path());
+        fs::write(dir.path().join(FRIENDS_FILE_NAME), &before).unwrap();
+        store
+            .save(&Settings {
+                language: Some(Language::En),
+                ..Settings::default()
+            })
+            .unwrap();
+        assert_eq!(
+            fs::read(dir.path().join(FRIENDS_FILE_NAME)).unwrap(),
+            before
+        );
+    }
+
+    // spec: 07 S11, 07 §12
+    #[test]
+    fn a_friends_file_that_cannot_be_read_is_not_written_over_and_the_settings_still_are() {
+        let dir = TestDir::new();
+        // A folder where the file should be: it cannot be read, nor written over.
+        fs::create_dir(dir.path().join(FRIENDS_FILE_NAME)).unwrap();
+        let (settings, mut store) = load_at_start(dir.path());
+        assert_eq!(settings.steam_id, None);
+        store.save(&full()).unwrap();
+        assert!(dir.path().join(FRIENDS_FILE_NAME).is_dir());
+        assert_eq!(read_json(&dir, FILE_NAME)["language"], json!("ru"));
+        // Readable again within the run: the next save writes it.
+        fs::remove_dir(dir.path().join(FRIENDS_FILE_NAME)).unwrap();
+        store.save(&full()).unwrap();
+        assert_eq!(load_at_start(dir.path()).0, full());
+    }
+
+    // spec: 02 §15, 07 S11
+    #[test]
+    fn the_fake_friends_and_the_friends_an_earlier_build_wrote_are_left_out_of_the_next_save() {
         let dir = TestDir::new();
         let path = dir.path().join(FILE_NAME);
         fs::write(
@@ -483,11 +648,14 @@ mod tests {
         let Loaded::Read { settings, .. } = store.load().unwrap() else {
             panic!("settings");
         };
-        assert_eq!(settings.friends_ids, vec![id(2)]);
+        assert!(
+            settings.friends_ids.is_empty(),
+            "a list in the settings file is not read: the friends file holds it"
+        );
         store.save(&settings).unwrap();
         let saved: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
         assert!(saved.get("fake_friend_ids").is_none(), "{saved}");
-        assert_eq!(saved["friends_ids"], json!([id(2).to_string()]));
+        assert!(saved.get("friends_ids").is_none(), "{saved}");
     }
 
     #[test]
