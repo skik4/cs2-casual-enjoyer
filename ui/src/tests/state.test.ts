@@ -337,7 +337,7 @@ describe("the state block", () => {
     expect(drawn()).toMatchObject({
       shown: true,
       cap: "Lobby",
-      title: "Steam token needed",
+      title: "Steam API key needed",
       sentence: "The lobby and joins work once the friends list has loaded.",
       cancel: null,
       steps: ["Waiting", "Connecting", "On the server"],
@@ -358,7 +358,7 @@ describe("the state block", () => {
     document.querySelector<HTMLElement>("#language-btn")?.click();
     expect(drawn()).toMatchObject({
       cap: "Лобби",
-      title: "Нужен токен Steam",
+      title: "Нужен ключ Steam API",
       sentence: "Лобби и подключение доступны после загрузки списка друзей.",
     });
     document.querySelector<HTMLElement>("#language-btn")?.click();

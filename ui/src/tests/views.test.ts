@@ -90,10 +90,10 @@ describe("the Account tab's words", () => {
     ).toBe("Token expires in 1 min");
     expect(
       statusLine({ ...account, state: "expired", expiresAt: now }, now)
-    ).toEqual({ tone: "red", text: "Token expired, get a new one" });
+    ).toEqual({ tone: "red", text: "Token expired" });
     expect(statusLine({ ...account, state: "turnedDown" }, now)).toEqual({
       tone: "red",
-      text: "Steam turned the token down, get a new one",
+      text: "Steam turned the token down",
     });
     expect(
       statusLine({ ...account, kind: "key", expiresAt: null }, now)
@@ -119,10 +119,10 @@ describe("the Account tab's words", () => {
       "API key saved. Paste another one to replace it."
     );
     expect(fieldPlaceholder({ ...account, state: "expired" })).toBe(
-      "The saved token has expired. Paste a new one."
+      "The saved token has expired. An API key replaces it."
     );
     expect(fieldPlaceholder({ ...account, savedKind: null })).toBe(
-      "The token page's contents"
+      "The API key page's contents"
     );
   });
 

@@ -1,11 +1,12 @@
 //! Where Steam and CS2 are installed (05 §3). Steam's folder is found once per run and
-//! handed to everything that needs it: the game log, the GSI setup and the coplay file
-//! (05 S1).
+//! handed to everything that needs it: the game log, the GSI setup, the coplay file
+//! (05 S1) and the account Steam last signed in with (02 SI-7).
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use casual_core::keyvalues;
+use casual_core::steam_id::SteamId64;
 
 use crate::win::registry::{self, Hive};
 
@@ -62,6 +63,15 @@ pub fn find_cs2_dir(steam_dir: &Path) -> Option<PathBuf> {
                 .join(keyvalues::install_dir(&manifest));
             folder.join("game").join("csgo").is_dir().then_some(folder)
         })
+}
+
+/// The account Steam last signed in with on this computer, from `config/loginusers.vdf` in
+/// Steam's folder (02 SI-7). Read when asked, so an account switched since the start counts;
+/// a file that is not there or cannot be read gives none.
+#[must_use]
+pub fn last_steam_account(steam_dir: &Path) -> Option<SteamId64> {
+    let bytes = fs::read(steam_dir.join("config").join("loginusers.vdf")).ok()?;
+    keyvalues::last_account(&String::from_utf8_lossy(&bytes))
 }
 
 #[cfg(test)]

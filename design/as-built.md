@@ -110,3 +110,12 @@ Built on 2026-12-15 by the main session, on the owner's decisions of that day (0
 
 - The line under the state block's steps and the server rows' Return and "not Prime" are as `components.md` and `texts.md` now describe them.
 - The stand has two scenes for the line, `18-current-server` and `19-last-server`. They were not rendered on 2026-12-15: headless Edge 159 gave an empty page there, even for a bare data URL, so the line's look in a real window is unchecked.
+
+## Key first
+
+Built on 2026-12-15 by the main session, on the owner's decision of that day: Steam's pages stopped showing the token on 2026-12-01/02 (`docs/research/2026-12-steam-token-source.md`). The renders predate it.
+
+- The setup's step 1 opens the API key page, the field takes that page copied whole, and the SteamID fills itself from Steam on this computer (02 CR-1, SI-7). The step's look is as before; its words are in `texts.md`.
+- The profile's token row and its "Ключ Steam Web API вместо токена" row became one credential row that names the credential in use, so the profile has two rows where 06 drew three. With no token to get, a row offering a token had nothing to offer.
+- The notices of an expired or turned-down token offer "Ввести ключ" in Join's look, where the design had "Новый токен".
+- The help leads with the key and its page; the token follows with no link.

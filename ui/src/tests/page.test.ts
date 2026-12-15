@@ -111,9 +111,9 @@ describe("the page", () => {
 
   // spec: 07 C6
   it("sends every link through the shell, never navigating", () => {
-    click("#token-page-btn");
+    click("#key-page-btn");
     expect(shell.opened).toEqual([
-      "steam://openurl/https://store.steampowered.com/pointssummary/ajaxgetasyncconfig",
+      "steam://openurl/https://steamcommunity.com/dev/apikey",
     ]);
   });
 

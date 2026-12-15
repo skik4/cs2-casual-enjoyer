@@ -22,7 +22,7 @@ Every part of the window, as [style.css](style.css) draws it. Class names are th
 
 ## State block (`.state`)
 
-What the app does now. It is always there; before the first friends list loads, it says "Нужен токен Steam".
+What the app does now. It is always there; before the first friends list loads, it says "Нужен ключ Steam API" ("Нужен токен Steam" until 2026-12-15).
 
 - Left column, top to bottom:
   - the capital line, 11.5 bold, letter-spaced 1.2, upper-case, `text-2` (Лобби · Dust II, Подключение, CS2);
@@ -159,12 +159,11 @@ What the app does now. It is always there; before the first friends list loads, 
   - name, 20 medium;
   - the token line with a 7 dot: green while valid, yellow in its last hour, red when expired or turned down;
   - Обновить друзей.
-- Rows, each with a sentence and one long button or none:
-  - Токен Steam, with Новый токен;
-  - SteamID;
-  - Ключ Steam Web API вместо токена, with Ввести ключ.
+- Rows, each with a sentence and one long button or none (one credential row since 2026-12-15):
+  - the credential: Ключ Steam Web API, with Новый ключ; or, while a token is in use, Токен Steam, with Ввести ключ;
+  - SteamID.
 
-## Setup (first start, or a new token)
+## Setup (first start, or a new key)
 
 - Three numbered steps, 18 apart.
 - The number sits in a 26 circle outlined in `edge`: `blue` for the current step, `green` with a drawn check for a done one.
@@ -180,7 +179,7 @@ What the app does now. It is always there; before the first friends list loads, 
   - `yellow` for warnings;
   - `text-2` for info.
 - Then a bold line (14 medium) over one sentence (13.5 `text-2`).
-- At the right: its action (a long button; Join look when it is the way out, such as Новый токен) and a square close.
+- At the right: its action (a long button; Join look when it is the way out, such as Ввести ключ) and a square close.
 
 ## Empty list (`.empty`)
 

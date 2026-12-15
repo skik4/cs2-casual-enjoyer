@@ -151,12 +151,12 @@ describe("the Account tab", () => {
     shell.push(with_({ state: "expired", expiresAt: NOW }));
     expect(line()).toEqual({
       dot: "account-dot dot-red",
-      text: "Token expired, get a new one",
+      text: "Token expired",
     });
     shell.push(with_({ state: "turnedDown" }));
     expect(line()).toEqual({
       dot: "account-dot dot-red",
-      text: "Steam turned the token down, get a new one",
+      text: "Steam turned the token down",
     });
     shell.push(with_({ kind: "key", expiresAt: null, state: "ok" }));
     expect(line()).toEqual({
@@ -184,19 +184,22 @@ describe("the Account tab", () => {
     );
   });
 
-  // spec: 02 §16, 02 SI-1, 02 SI-3, 02 NT-2, 02 TF-2, 02 LD-5, 02 AP-4
-  it("lists the token, the SteamID and the key, each with its sentence and one long button or none", () => {
+  // spec: 02 §16, 02 SI-1, 02 SI-3, 02 SI-7, 02 NT-2, 02 TF-2, 02 LD-5, 02 AP-4
+  it("lists the credential and the SteamID, each with its sentence and one long button or none", () => {
+    // A token in use: its row offers the key, which does not expire.
     shell.push(with_({}));
     expect(rows()).toEqual([
-      "Steam token / Lasts about a day. A new one comes from the token page in Steam. / [New token]",
+      "Steam token / Lasts about a day. A Steam Web API key does not expire. / [Enter key]",
       "SteamID / Taken from the token",
-      "Steam Web API key instead of a token / Does not expire; SteamID64 is then entered by hand. / [Enter key]",
     ]);
     for (const button of document.querySelectorAll(".account-row button"))
       expect(button.className).toBe("action-btn cancel-btn");
-    // With a key, the SteamID was entered by hand: the row names it so.
+    // A key in use: its row, and the SteamID64 alone, typed or taken from Steam.
     shell.push(with_({ kind: "key", expiresAt: null }));
-    expect(rows()[1]).toBe(`SteamID / ${USER}, entered by hand`);
+    expect(rows()).toEqual([
+      "Steam Web API key / Does not expire. It comes from the key page in Steam. / [New key]",
+      `SteamID / ${USER}`,
+    ]);
     // Refresh friends loads, as Load friends does (02 §8).
     element("#refresh-friends-btn").click();
     expect(shell.sent.at(-1)).toEqual({ type: "load" });
@@ -210,12 +213,45 @@ describe("the Account tab", () => {
     expect(text("#update-friends-btn")).toBe("Loading…");
   });
 
+  // spec: 02 SI-7, 02 SI-4
+  it("puts the steamid the core fills into the field", () => {
+    const fresh = {
+      panel: "setup",
+      kind: "key",
+      expiresAt: null,
+      steamId: null,
+      savedSteamId: null,
+    } as const;
+    shell.push(with_(fresh));
+    const field = element("#steam-id") as HTMLInputElement;
+    expect(field.value).toBe("");
+    const filled = "76561190000000004";
+    shell.push(
+      with_({
+        ...fresh,
+        steamId: filled,
+        steamIdFill: { serial: 7, value: filled },
+      })
+    );
+    expect(field.value).toBe(filled);
+    // The same fill again leaves what the user typed since.
+    field.value = "7656";
+    shell.push(
+      with_({
+        ...fresh,
+        steamId: null,
+        steamIdFill: { serial: 7, value: filled },
+      })
+    );
+    expect(field.value).toBe("7656");
+  });
+
   // spec: 02 AP-1, 02 TF-2, 02 NT-2
   it("opens its setup for editing from a row, the keyboard in the token field, and Close brings the profile back", () => {
     shell.push(with_({}));
     app.showView("account");
     expect(shown("#account-close-btn")).toBe(false);
-    element("#new-token-btn").click();
+    element("#credential-btn").click();
     expect(shell.sent.at(-1)).toEqual({ type: "editAccount", open: true });
     shell.push(with_({ panel: "editing" }));
     expect(shown("#account-setup")).toBe(true);
@@ -228,7 +264,8 @@ describe("the Account tab", () => {
     shell.push(with_({}));
     expect(shown("#account-profile")).toBe(true);
     (document.activeElement as HTMLElement | null)?.blur();
-    element("#enter-key-btn").click();
+    shell.push(with_({ kind: "key", expiresAt: null }));
+    element("#credential-btn").click();
     expect(shell.sent.at(-1)).toEqual({ type: "editAccount", open: true });
     expect(document.activeElement?.id, "one field for a token or a key").toBe(
       "auth"
@@ -281,14 +318,14 @@ describe("the Account tab", () => {
       'ahead step-num ahead "3"',
     ]);
     const auth = element("#auth") as HTMLInputElement;
-    expect(auth.placeholder).toBe("The token page's contents");
+    expect(auth.placeholder).toBe("The API key page's contents");
     expect(element("#update-friends-btn").hasAttribute("disabled")).toBe(true);
     expect(text("#update-friends-btn")?.trim()).toBe("Load friends");
     expect(shown("#steamid-input-row"), "no SteamID64 field for a token").toBe(
       false
     );
     // Open in Steam: the page's step is done, and the keyboard waits in the field.
-    element("#token-page-btn").click();
+    element("#key-page-btn").click();
     expect(document.activeElement).toBe(auth);
     expect(steps()[0]).toBe('done step-num done ""');
     expect(steps()[1]).toBe('current step-num current "2"');
@@ -357,7 +394,7 @@ describe("the Account tab", () => {
     expect(app.currentView()).toBe("account");
     expect(shown("#account-setup")).toBe(true);
     expect(shown("#state-block")).toBe(true);
-    expect(text("#state-block .state-title")).toBe("Steam token needed");
+    expect(text("#state-block .state-title")).toBe("Steam API key needed");
     // Later snapshots leave the tab where the user puts it.
     app.showView("friends");
     shell.push(with_({}));
@@ -367,7 +404,7 @@ describe("the Account tab", () => {
     shell.push(with_({ panel: "setup", state: "expired", expiresAt: NOW }));
     expect(app.currentView(), "yesterday's token").toBe("account");
     expect((element("#auth") as HTMLInputElement).placeholder).toBe(
-      "The saved token has expired. Paste a new one."
+      "The saved token has expired. An API key replaces it."
     );
 
     ({ shell, app } = mount());
@@ -383,9 +420,8 @@ describe("the Account tab", () => {
   it("speaks Russian, impersonally", () => {
     shell.push(with_({}, { language: "ru" }));
     expect(rows()).toEqual([
-      "Токен Steam / Действует около суток. Новый токен — со страницы токена в Steam. / [Новый токен]",
+      "Токен Steam / Действует около суток. Ключ Steam Web API не истекает. / [Ввести ключ]",
       "SteamID / Берётся из токена",
-      "Ключ Steam Web API вместо токена / Не истекает; SteamID64 тогда вводится вручную. / [Ввести ключ]",
     ]);
     expect(text("#refresh-friends-btn")).toBe("Обновить друзей");
     expect(text("#account-status .account-status-text")).toBe(
@@ -393,7 +429,10 @@ describe("the Account tab", () => {
     );
     expect(text(".view-tab[data-view=account] span")).toBe("Аккаунт");
     shell.push(with_({ kind: "key", expiresAt: null }, { language: "ru" }));
-    expect(rows()[1]).toBe(`SteamID / ${USER}, введён вручную`);
+    expect(rows()).toEqual([
+      "Ключ Steam Web API / Не истекает. Берётся со страницы ключа в Steam. / [Новый ключ]",
+      `SteamID / ${USER}`,
+    ]);
     shell.push(
       with_({ loading: true, loadEnabled: false }, { language: "ru" })
     );
@@ -407,7 +446,7 @@ describe("the Account tab", () => {
     expect(text("#update-friends-btn")).toBe("Загрузка…");
     shell.push(with_({ state: "turnedDown" }, { language: "ru" }));
     expect(text("#account-status .account-status-text")).toBe(
-      "Steam отклонил токен, нужен новый"
+      "Steam отклонил токен"
     );
     shell.push(
       with_(
@@ -422,8 +461,8 @@ describe("the Account tab", () => {
       ])
     ).toEqual([
       [
-        "Страница токена в Steam",
-        "Страница может открыться чёрной, это не ошибка.",
+        "Страница ключа API в Steam",
+        "Один раз: там регистрируется ключ с доменом localhost.",
       ],
       [
         "Всё содержимое страницы — в это поле",
@@ -431,14 +470,14 @@ describe("the Account tab", () => {
       ],
       [
         "SteamID",
-        "Берётся из токена. С ключом API SteamID64 вводится вручную.",
+        "Берётся из Steam на этом компьютере или из токена. Другой SteamID64 вводится вручную.",
       ],
     ]);
-    expect(text("#token-page-btn")).toBe("Открыть в Steam");
-    expect(text("#api-key-help")).toBe("Токен или ключ API: как получить");
+    expect(text("#key-page-btn")).toBe("Открыть в Steam");
+    expect(text("#api-key-help")).toBe("Ключ API: как получить");
     expect(text("#update-friends-btn")).toBe("Загрузить друзей");
     expect((element("#auth") as HTMLInputElement).placeholder).toBe(
-      "Содержимое страницы токена"
+      "Содержимое страницы ключа API"
     );
     // No "ты" or "вы" in what the tab says (design/README.md, "Plain, impersonal copy").
     const said = element("#account-view").textContent;
@@ -474,8 +513,8 @@ describe("the token's last hour", () => {
       tone: "warning",
       icon: "warning",
       line: "Token expires in 45 min",
-      sentence: "A new token comes from the token page in Steam.",
-      action: "New token (join)",
+      sentence: "A Steam Web API key does not expire.",
+      action: "Enter key (join)",
     });
     vi.setSystemTime(NOW + 30 * MINUTE);
     app.tick();
@@ -486,8 +525,8 @@ describe("the token's last hour", () => {
     setLanguage("ru");
     expect(drawnNotice()).toMatchObject({
       line: "Токен истекает через 15 мин",
-      sentence: "Новый токен — со страницы токена в Steam.",
-      action: "Новый токен (join)",
+      sentence: "Ключ Steam Web API не истекает.",
+      action: "Ввести ключ (join)",
     });
     setLanguage("en");
     // At the expiry the core sends its notice in its place.
@@ -519,13 +558,13 @@ describe("the token's last hour", () => {
     shell.push(with_({}));
     shell.push(with_(setup, expired));
     expect(app.currentView()).toBe("friends");
-    expect(drawnNotice()?.action).toBe("New token (join)");
+    expect(drawnNotice()?.action).toBe("Enter key (join)");
     // On the Account tab the setup is on screen: New token would open what is open.
     app.showView("account");
     expect(drawnNotice()).toMatchObject({
       kind: "tokenExpired",
       line: "Steam token expired",
-      sentence: "Joins and the lobby are off until a new token.",
+      sentence: "Joins and the lobby are off until an API key or a new token.",
       action: null,
     });
     expect(closeShown(), "its close stays").toBe(true);
@@ -535,13 +574,14 @@ describe("the token's last hour", () => {
     setLanguage("ru");
     expect(drawnNotice()).toMatchObject({
       line: "Токен Steam истёк",
-      sentence: "Подключение и лобби недоступны до нового токена.",
+      sentence:
+        "Подключение и лобби недоступны до ключа API или нового токена.",
       action: null,
     });
     expect(closeShown()).toBe(true);
     // Away from the setup the action is back.
     app.showView("friends");
-    expect(drawnNotice()?.action).toBe("Новый токен (join)");
+    expect(drawnNotice()?.action).toBe("Ввести ключ (join)");
     setLanguage("en");
     // New token opens the setup, and goes once the setup shows.
     element("#notifications .notice-action").click();
@@ -550,7 +590,7 @@ describe("the token's last hour", () => {
     expect(drawnNotice()?.action).toBeNull();
     // The Account tab's profile is no setup: the action stays there.
     shell.push(with_({}, expired));
-    expect(drawnNotice()?.action).toBe("New token (join)");
+    expect(drawnNotice()?.action).toBe("Enter key (join)");
     shell.push(with_({ panel: "editing" }, expired));
     expect(drawnNotice()?.action, "the setup opened for editing").toBeNull();
     // The close still tells the core.
@@ -572,7 +612,7 @@ describe("the token's last hour", () => {
       shell.push(with_({}));
       const shown = notice([key], { expiresAt: String(NOW + 20 * MINUTE) });
       shell.push(with_(setup, shown));
-      expect(drawnNotice()?.action).toBe("New token (join)");
+      expect(drawnNotice()?.action).toBe("Enter key (join)");
       app.showView("account");
       expect(drawnNotice()?.action).toBeNull();
       expect(
@@ -580,7 +620,7 @@ describe("the token's last hour", () => {
         "its close stays"
       ).not.toBeNull();
       app.showView("friends");
-      expect(drawnNotice()?.action).toBe("New token (join)");
+      expect(drawnNotice()?.action).toBe("Enter key (join)");
     }
   );
 

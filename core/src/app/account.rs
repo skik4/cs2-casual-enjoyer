@@ -326,6 +326,15 @@ impl Account {
         fresh
     }
 
+    /// SI-7: the field holds a key, the account id field is empty and no account is saved, so a
+    /// key waits for the account Steam last signed in with.
+    #[must_use]
+    pub fn wants_steam_account(&self) -> bool {
+        matches!(self.token, TokenField::Valid(Credential::Key(_)))
+            && self.steam_id == SteamIdField::Empty
+            && self.saved_id.is_none()
+    }
+
     /// The account id field changed (02 SI-1, SI-2).
     pub fn steam_id_input(&mut self, text: &str) {
         let text = text.trim();

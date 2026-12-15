@@ -46,13 +46,14 @@ export const ru: Messages = {
     },
     tokenExpired: {
       line: "Токен Steam истёк",
-      sentence: "Подключение и лобби недоступны до нового токена.",
-      action: "Новый токен",
+      sentence:
+        "Подключение и лобби недоступны до ключа API или нового токена.",
+      action: "Ввести ключ",
     },
     tokenRejected: {
       line: "Steam отклонил токен",
-      sentence: "Подключение остановлено. Нужен новый токен.",
-      action: "Новый токен",
+      sentence: "Подключение остановлено. Нужен ключ API или новый токен.",
+      action: "Ввести ключ",
     },
     rateLimited: {
       line: "Steam просит подождать",
@@ -65,8 +66,8 @@ export const ru: Messages = {
     },
     tokenSoon: {
       line: "Токен истекает через {minutes} мин",
-      sentence: "Новый токен — со страницы токена в Steam.",
-      action: "Новый токен",
+      sentence: "Ключ Steam Web API не истекает.",
+      action: "Ввести ключ",
     },
   },
 
@@ -87,29 +88,25 @@ export const ru: Messages = {
       note: "SteamID64 указывает аккаунт в запросах к Steam Web API.",
     },
     apiKey: {
-      title: "Токен или ключ Steam API: как получить",
-      option1Title: "Токен (рекомендуется)",
-      getTokenLinkText: "Открыть страницу токена в Steam",
-      getTokenLinkTitle: "Открывает страницу токена в клиенте Steam.",
-      option1Body:
-        "Страница может открыться чёрной или пустой. **Ctrl+A** и **Ctrl+C** на ней, затем **Ctrl+V** в поле токена.",
-      option1Bullet1: "Токен и SteamID берутся со страницы",
-      option1Bullet2: "Список друзей может оставаться закрытым",
-      option1Bullet3: "Токен действует около 24 часов",
-      option2Title: "Ключ Steam Web API",
+      title: "Ключ Steam Web API: как получить",
+      option1Title: "Ключ Steam Web API (рекомендуется)",
       getApiKeyLinkText: "Открыть страницу ключа API в Steam",
       getApiKeyLinkTitle: "Открывает страницу ключа API в клиенте Steam.",
-      option2Body1:
-        "Ключ регистрируется с доменом **localhost** после принятия условий и копируется в поле.",
-      option2Body2:
-        "Ключ не указывает аккаунт, поэтому нужен и **SteamID64**: ссылка «SteamID64» рядом с его полем объясняет, где его взять.",
-      option2Bullet1:
-        "Steam может запросить подтверждение через Steam Guard или почту",
-      option2Bullet2:
+      option1Body1:
+        "Ключ регистрируется там один раз, с доменом **localhost**, после принятия условий. **Ctrl+A** и **Ctrl+C** на странице, затем **Ctrl+V** в поле: ключ берётся со страницы.",
+      option1Body2:
+        "Ключ не указывает аккаунт, поэтому **SteamID64** берётся из Steam на этом компьютере. Другой вводится вручную: ссылка «SteamID64» рядом с его полем объясняет, где его взять.",
+      option1Bullet1: "Не истекает",
+      option1Bullet2:
+        "Steam может потребовать мобильный аутентификатор Steam Guard",
+      option1Bullet3:
         "Список друзей должен хотя бы раз быть открытым, чтобы его можно было сохранить",
-      option2Bullet3:
+      option1Bullet4:
         "Чтобы обновить его позже, его снова нужно на время открыть",
-      note1: "Токен и ключ хранятся только на этом компьютере.",
+      option2Title: "Токен",
+      option2Body:
+        "Страницы Steam перестали показывать токен в декабре 2026 года. Поле по-прежнему его принимает: SteamID тогда берётся из токена, а действует он около 24 часов.",
+      note1: "Ключ и токен хранятся только на этом компьютере.",
       note2: "Все запросы идут только в официальный Steam Web API.",
     },
   },
@@ -127,35 +124,36 @@ export const ru: Messages = {
   },
 
   account: {
-    savedToken: "Токен сохранён, действует до {date}. Новый токен заменит его.",
-    savedTokenExpired: "Сохранённый токен истёк. Нужен новый.",
+    savedToken:
+      "Токен сохранён, действует до {date}. Ключ API или новый токен заменит его.",
+    savedTokenExpired: "Сохранённый токен истёк. Ключ API заменит его.",
     savedKey: "Ключ API сохранён. Другой ключ заменит его.",
-    fieldPlaceholder: "Содержимое страницы токена",
+    fieldPlaceholder: "Содержимое страницы ключа API",
     tokenValidUntil: "Токен действует до {date}",
     tokenExpiresIn: "Токен истекает через {minutes} мин",
-    tokenExpired: "Токен истёк, нужен новый",
-    tokenRejected: "Steam отклонил токен, нужен новый",
+    tokenExpired: "Токен истёк",
+    tokenRejected: "Steam отклонил токен",
     keyRejected: "Steam отклонил ключ, его нужно проверить",
     apiKey: "Ключ Steam Web API",
     refresh: "Обновить друзей",
     tokenRow: "Токен Steam",
-    tokenRowSub:
-      "Действует около суток. Новый токен — со страницы токена в Steam.",
-    newToken: "Новый токен",
+    tokenRowSub: "Действует около суток. Ключ Steam Web API не истекает.",
     steamIdRow: "SteamID",
     steamIdFromTokenShort: "Берётся из токена",
-    steamIdEntered: "{steamid}, введён вручную",
-    keyRow: "Ключ Steam Web API вместо токена",
-    keyRowSub: "Не истекает; SteamID64 тогда вводится вручную.",
+    steamIdEntered: "{steamid}",
+    keyRow: "Ключ Steam Web API",
+    keyRowSub: "Не истекает. Берётся со страницы ключа в Steam.",
+    newKey: "Новый ключ",
     enterKey: "Ввести ключ",
-    step1: "Страница токена в Steam",
+    step1: "Страница ключа API в Steam",
     openInSteam: "Открыть в Steam",
-    step1Hint: "Страница может открыться чёрной, это не ошибка.",
+    step1Hint: "Один раз: там регистрируется ключ с доменом localhost.",
     step2: "Всё содержимое страницы — в это поле",
     step2Hint: "Ctrl+A и Ctrl+C на странице, затем Ctrl+V здесь.",
     step3: "SteamID",
-    step3Hint: "Берётся из токена. С ключом API SteamID64 вводится вручную.",
-    help: "Токен или ключ API: как получить",
+    step3Hint:
+      "Берётся из Steam на этом компьютере или из токена. Другой SteamID64 вводится вручную.",
+    help: "Ключ API: как получить",
     close: "Закрыть",
   },
 
@@ -233,7 +231,7 @@ export const ru: Messages = {
     quiet: "Пауза в меню",
     quietSub:
       "Поиск продолжится со следующего матча casual или сразу по кнопке «Начать поиск».",
-    noToken: "Нужен токен Steam",
+    noToken: "Нужен ключ Steam API",
     noTokenSub: "Лобби и подключение доступны после загрузки списка друзей.",
     start: "Начать поиск",
     stop: "Остановить",
@@ -447,7 +445,7 @@ export const ru: Messages = {
     turnedDown: {
       line: "Steam отклонил токен или ключ",
       sentence: "Сначала нужен новый.",
-      action: "Новый токен",
+      action: "Ввести ключ",
     },
   },
 
@@ -460,8 +458,8 @@ export const ru: Messages = {
     noFriendsFound: "Список друзей пуст.",
     tokenRejected: {
       line: "Steam отклонил токен",
-      sentence: "Нужен новый токен.",
-      action: "Новый токен",
+      sentence: "Нужен ключ API или новый токен.",
+      action: "Ввести ключ",
     },
     keyRejected: {
       line: "Steam отклонил ключ",
@@ -501,9 +499,9 @@ export const ru: Messages = {
     keyHint: "Enter — дальше, Backspace — назад, Esc — пропустить.",
     step1Title: "Casual Enjoyer",
     step1Content: "Короткий обзор окна.",
-    step2Title: "Токен Steam",
+    step2Title: "Ключ Steam API",
     step2Content:
-      "Страница токена открывается в Steam; всё её содержимое — в поле.",
+      "Страница ключа API открывается в Steam; всё её содержимое — в поле.",
     step3Title: "Друзья",
     step3Content:
       "«Загрузить друзей» читает список друзей из Steam вместе с тем, во что каждый играет.",

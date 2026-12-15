@@ -164,17 +164,15 @@ export class AccountTab {
       });
     }
     // 02 TF-2: the keyboard waits in the token field for the paste.
-    byId("token-page-btn").addEventListener("click", () => {
+    byId("key-page-btn").addEventListener("click", () => {
       this.opened = true;
       this.auth.focus();
       this.draw();
     });
-    // The rows' New token and Enter key: one field takes a token or a key (02 §2).
-    for (const id of ["new-token-btn", "enter-key-btn"]) {
-      byId(id).addEventListener("click", () => {
-        this.edit();
-      });
-    }
+    // The credential row's New key or Enter key: one field takes a key or a token (02 §2).
+    byId("credential-btn").addEventListener("click", () => {
+      this.edit();
+    });
     byId("account-close-btn").addEventListener("click", () => {
       this.shell.send({ type: "editAccount", open: false });
     });
@@ -299,8 +297,23 @@ export class AccountTab {
     const dot = status.querySelector(".account-dot");
     if (dot) dot.className = `account-dot dot-${line.tone}`;
     setText(status.querySelector(".account-status-text"), line.text);
-    // The SteamID row: a token carries it; with a key it was entered by hand, and the row
-    // names it (the design session's review of stage 6).
+    // The credential's row names the credential in use: a token while one is, else the key
+    // (02 §16, 1.0 of 2026-12-15).
+    const token = account.kind === "token";
+    setText(
+      byId("credential-row-title"),
+      t(token ? "account.tokenRow" : "account.keyRow")
+    );
+    setText(
+      byId("credential-row-sub"),
+      t(token ? "account.tokenRowSub" : "account.keyRowSub")
+    );
+    setText(
+      byId("credential-btn"),
+      t(token ? "account.enterKey" : "account.newKey")
+    );
+    // The SteamID row: a token carries it; with a key the row names the SteamID64, typed or
+    // taken from Steam (02 SI-7).
     setText(
       byId("account-steamid"),
       account.kind === "key"

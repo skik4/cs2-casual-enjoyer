@@ -117,8 +117,9 @@ describe("the notice", () => {
           tone: "error",
           icon: "warning",
           line: "Steam token expired",
-          sentence: "Joins and the lobby are off until a new token.",
-          action: "New token (join)",
+          sentence:
+            "Joins and the lobby are off until an API key or a new token.",
+          action: "Enter key (join)",
         },
       ],
       [
@@ -128,8 +129,8 @@ describe("the notice", () => {
           tone: "error",
           icon: "warning",
           line: "Steam turned the token down",
-          sentence: "Joins stopped. A new token is needed.",
-          action: "New token (join)",
+          sentence: "Joins stopped. An API key or a new token is needed.",
+          action: "Enter key (join)",
         },
       ],
       [
@@ -185,14 +186,14 @@ describe("the notice", () => {
       [
         error(["notice.tokenExpired"]),
         "Токен Steam истёк",
-        "Подключение и лобби недоступны до нового токена.",
-        "Новый токен (join)",
+        "Подключение и лобби недоступны до ключа API или нового токена.",
+        "Ввести ключ (join)",
       ],
       [
         error(["notice.tokenRejected"]),
         "Steam отклонил токен",
-        "Подключение остановлено. Нужен новый токен.",
-        "Новый токен (join)",
+        "Подключение остановлено. Нужен ключ API или новый токен.",
+        "Ввести ключ (join)",
       ],
       [
         error(["notice.rateLimited"]),
@@ -240,8 +241,8 @@ describe("the notice", () => {
     expect(told(["errors.tokenRejected"])).toEqual({
       ...red,
       line: "Steam turned the token down",
-      sentence: "A new token is needed.",
-      action: "New token (join)",
+      sentence: "An API key or a new token is needed.",
+      action: "Enter key (join)",
     });
     expect(told(["errors.keyRejected"])).toEqual({
       ...red,
@@ -259,7 +260,7 @@ describe("the notice", () => {
       ...red,
       line: "Steam turned the token or key down",
       sentence: "A new one is needed first.",
-      action: "New token (join)",
+      action: "Enter key (join)",
     });
     expect(told(["validation.vanityNotResolved"])).toEqual({
       ...red,
@@ -323,7 +324,7 @@ describe("the notice", () => {
         ["errors.tokenRejected"],
         {},
         "Steam отклонил токен",
-        "Новый токен (join)",
+        "Ввести ключ (join)",
       ],
       [["errors.keyRejected"], {}, "Steam отклонил ключ", "Ввести ключ (grey)"],
       [["joinBlocked.steamId"], {}, "Нужен SteamID64", "Аккаунт (grey)"],
@@ -331,7 +332,7 @@ describe("the notice", () => {
         ["joinBlocked.turnedDown"],
         {},
         "Steam отклонил токен или ключ",
-        "Новый токен (join)",
+        "Ввести ключ (join)",
       ],
       [
         ["joinBlocked.credential"],
@@ -353,7 +354,7 @@ describe("the notice", () => {
     }
     const sentences: [string, string][] = [
       ["errors.steamUnavailable", "Список друзей не загружен."],
-      ["errors.tokenRejected", "Нужен новый токен."],
+      ["errors.tokenRejected", "Нужен ключ API или новый токен."],
       ["errors.keyRejected", "Ключ нужно проверить."],
       ["joinBlocked.steamId", "Ключ API не указывает аккаунт."],
       ["joinBlocked.turnedDown", "Сначала нужен новый."],
@@ -373,10 +374,10 @@ describe("the notice", () => {
       ["notice.noConnection", {}, "Retry (grey)", load],
       ["errors.steamUnavailable", {}, "Retry (grey)", load],
       ["errors.steamError", { status: "503" }, "Retry (grey)", load],
-      ["notice.tokenExpired", {}, "New token (join)", edit],
-      ["notice.tokenRejected", {}, "New token (join)", edit],
-      ["errors.tokenRejected", {}, "New token (join)", edit],
-      ["joinBlocked.turnedDown", {}, "New token (join)", edit],
+      ["notice.tokenExpired", {}, "Enter key (join)", edit],
+      ["notice.tokenRejected", {}, "Enter key (join)", edit],
+      ["errors.tokenRejected", {}, "Enter key (join)", edit],
+      ["joinBlocked.turnedDown", {}, "Enter key (join)", edit],
       // The panel has one field for a token or a key: Enter key takes the keyboard there.
       ["errors.keyRejected", {}, "Enter key (grey)", edit],
       ["joinBlocked.steamId", {}, "Account (grey)", edit],
@@ -445,8 +446,8 @@ describe("the notice", () => {
     expect(drawn()).toMatchObject({
       kind: "tokenRejected",
       line: "Steam отклонил токен",
-      sentence: "Подключение остановлено. Нужен новый токен.",
-      action: "Новый токен (join)",
+      sentence: "Подключение остановлено. Нужен ключ API или новый токен.",
+      action: "Ввести ключ (join)",
       close: `BUTTON icon-btn notice-close "Закрыть"`,
     });
     app.notifications.showHelp("steamId");
@@ -462,7 +463,7 @@ describe("the notice", () => {
       kind: "help",
       tone: "info",
       icon: "info",
-      line: "Steam token or API key: how to get one",
+      line: "Steam Web API key: how to get one",
       sentence: null,
       action: null,
       close: CLOSE,
@@ -471,7 +472,6 @@ describe("the notice", () => {
       ...area().querySelectorAll<HTMLAnchorElement>(".notice-more a"),
     ];
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "steam://openurl/https://store.steampowered.com/pointssummary/ajaxgetasyncconfig",
       "steam://openurl/https://steamcommunity.com/dev/apikey",
     ]);
     for (const link of links) expect(link.className).toBe("link-btn");
@@ -479,7 +479,7 @@ describe("the notice", () => {
       [...area().querySelectorAll(".notice-section-title")].map(
         (title) => title.textContent
       )
-    ).toEqual(["Token (recommended)", "Steam Web API key"]);
+    ).toEqual(["Steam Web API key (recommended)", "Token"]);
     app.notifications.showHelp("steamId");
     expect(area().querySelector(".notice-more a")?.getAttribute("href")).toBe(
       "steam://url/SteamIDMyProfile"
@@ -509,21 +509,24 @@ describe("the notice", () => {
     };
     const token = help("token");
     expect(token).toMatchObject({
-      line: "Steam token or API key: how to get one",
-      ways: ["Token (recommended)", "Steam Web API key"],
+      line: "Steam Web API key: how to get one",
+      ways: ["Steam Web API key (recommended)", "Token"],
       links: [
-        "Open the token page in Steam / Opens the token page in the Steam client.",
         "Open the API key page in Steam / Opens the API key page in the Steam client.",
       ],
-      bold: ["Ctrl+A", "Ctrl+C", "Ctrl+V", "localhost", "SteamID64"],
+      bold: ["localhost", "Ctrl+A", "Ctrl+C", "Ctrl+V", "SteamID64"],
     });
-    // 02 smell 28: the key's way names the SteamID64 link for what it does (SI-5).
+    // 02 SI-7 and smell 28: the SteamID64 comes from Steam, and the link explains another.
     expect(token.text).toContain(
-      "A key does not name the account, so the SteamID64 is entered too: the «SteamID64» link next to its field explains where to find it."
+      "A key does not name the account, so the SteamID64 is taken from Steam on this computer. Another one is entered by hand: the «SteamID64» link next to its field explains where to find it."
     );
     expect(token.text).not.toMatch(/field label/);
+    // 02 NT-7 (1.0): the token stays, with no link, since Steam's pages show none.
     expect(token.text).toContain(
-      "The token and the key are kept on this computer only. Every request goes to the official Steam Web API only."
+      "Steam's pages stopped showing the token in December 2026. The field still takes one"
+    );
+    expect(token.text).toContain(
+      "The key and the token are kept on this computer only. Every request goes to the official Steam Web API only."
     );
     expect(help("steamId")).toMatchObject({
       line: "SteamID64: where to find it",
@@ -535,10 +538,9 @@ describe("the notice", () => {
     });
     setLanguage("ru");
     expect(help("token")).toMatchObject({
-      line: "Токен или ключ Steam API: как получить",
-      ways: ["Токен (рекомендуется)", "Ключ Steam Web API"],
+      line: "Ключ Steam Web API: как получить",
+      ways: ["Ключ Steam Web API (рекомендуется)", "Токен"],
       links: [
-        "Открыть страницу токена в Steam / Открывает страницу токена в клиенте Steam.",
         "Открыть страницу ключа API в Steam / Открывает страницу ключа API в клиенте Steam.",
       ],
     });

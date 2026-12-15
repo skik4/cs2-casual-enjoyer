@@ -1843,3 +1843,64 @@ fn a_lobby_map_off_casuals_maps_shows_gone_and_is_not_searched() {
     );
     assert!(!lobby.can_start, "Dust II left the rotation");
 }
+
+fn asks_steam_account(effects: &[Effect]) -> bool {
+    effects
+        .iter()
+        .any(|effect| matches!(effect, Effect::ReadSteamAccount))
+}
+
+// spec: 02 SI-7
+#[test]
+fn a_pasted_key_with_no_saved_account_takes_the_account_steam_last_signed_in_with() {
+    let (mut test, _) = Test::new(settings(None, None, &[]), SteamLog::unusable());
+    let effects = test.input(Input::TokenInput(KEY.to_owned()));
+    assert!(asks_steam_account(&effects));
+    assert_eq!(test.snapshot().account.steam_id, None);
+    test.input(Input::SteamAccount(Some(id(4))));
+    let account = test.snapshot().account;
+    assert_eq!(account.steam_id, Some(id(4).to_string()));
+    let fill = account.steam_id_fill.expect("the page's field is filled");
+    assert_eq!(fill.value, id(4).to_string());
+    assert!(account.load_enabled, "the key and the SteamID are valid");
+    // A file with no account fills nothing.
+    let (mut test, _) = Test::new(settings(None, None, &[]), SteamLog::unusable());
+    test.input(Input::TokenInput(KEY.to_owned()));
+    test.input(Input::SteamAccount(None));
+    assert_eq!(test.snapshot().account.steam_id, None);
+    assert!(test.snapshot().account.steam_id_fill.is_none());
+}
+
+// spec: 02 SI-7, 02 SI-1
+#[test]
+fn steams_account_fills_nothing_the_user_typed_a_token_or_a_saved_account_already_names() {
+    // A saved account: the key is for it, and nothing is asked.
+    let (mut test, _) = Test::new(settings(Some(1), None, &[]), SteamLog::unusable());
+    assert!(!asks_steam_account(
+        &test.input(Input::TokenInput(KEY.to_owned()))
+    ));
+    // A token names its account.
+    let (mut test, _) = Test::new(settings(None, None, &[]), SteamLog::unusable());
+    assert!(!asks_steam_account(
+        &test.input(Input::TokenInput(token(2, HOUR, 1)))
+    ));
+    // Something typed in the SteamID field before the paste.
+    let (mut test, _) = Test::new(settings(None, None, &[]), SteamLog::unusable());
+    test.input(Input::SteamIdInput("7656".to_owned()));
+    assert!(!asks_steam_account(
+        &test.input(Input::TokenInput(KEY.to_owned()))
+    ));
+    // Typed after the ask, before the answer: the answer fills nothing.
+    let (mut test, _) = Test::new(settings(None, None, &[]), SteamLog::unusable());
+    test.input(Input::TokenInput(KEY.to_owned()));
+    test.input(Input::SteamIdInput(id(5).to_string()));
+    test.input(Input::SteamAccount(Some(id(4))));
+    assert_eq!(test.snapshot().account.steam_id, Some(id(5).to_string()));
+    assert!(test.snapshot().account.steam_id_fill.is_none());
+    // The key gone from the field before the answer: nothing either.
+    let (mut test, _) = Test::new(settings(None, None, &[]), SteamLog::unusable());
+    test.input(Input::TokenInput(KEY.to_owned()));
+    test.input(Input::TokenInput(String::new()));
+    test.input(Input::SteamAccount(Some(id(4))));
+    assert_eq!(test.snapshot().account.steam_id, None);
+}

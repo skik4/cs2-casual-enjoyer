@@ -759,10 +759,8 @@ describe("the Account tab", () => {
     expect(rule(".account-setup-foot").get("padding-left")).toBe("40px");
     // Open in Steam is in Join's look; the profile's buttons grey.
     const parsed = new DOMParser().parseFromString(page, "text/html");
-    expect(parsed.getElementById("token-page-btn")?.className).toBe(
-      "action-btn"
-    );
-    for (const id of ["refresh-friends-btn", "new-token-btn", "enter-key-btn"])
+    expect(parsed.getElementById("key-page-btn")?.className).toBe("action-btn");
+    for (const id of ["refresh-friends-btn", "credential-btn"])
       expect(parsed.getElementById(id)?.className, id).toBe(
         "action-btn cancel-btn"
       );

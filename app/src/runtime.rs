@@ -425,6 +425,14 @@ impl Loop {
                         log::warn!("a link did not open: {error:?}");
                     }
                 }
+                Effect::ReadSteamAccount => {
+                    let id = self
+                        .steam_dir
+                        .as_deref()
+                        .and_then(locate::last_steam_account);
+                    let more = self.app.handle(at, Input::SteamAccount(id));
+                    self.carry_out(at, more);
+                }
                 Effect::ReadSteamLog { attempt, pids } => {
                     let lines = self.read_log();
                     let gone = cs2_gone(&pids);

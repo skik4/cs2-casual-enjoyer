@@ -133,7 +133,7 @@ describe("the tutorial", () => {
     }
     expect(steps).toEqual([
       ["Casual Enjoyer", "account", null],
-      ["Steam token", "account", "account-steps"],
+      ["Steam API key", "account", "account-steps"],
       ["Friends", "account", "update-friends-btn"],
       ["Join", "friends", "join"],
       ["The lobby", "friends", "lobby"],

@@ -49,13 +49,13 @@ export const en = {
     },
     tokenExpired: {
       line: "Steam token expired",
-      sentence: "Joins and the lobby are off until a new token.",
-      action: "New token",
+      sentence: "Joins and the lobby are off until an API key or a new token.",
+      action: "Enter key",
     },
     tokenRejected: {
       line: "Steam turned the token down",
-      sentence: "Joins stopped. A new token is needed.",
-      action: "New token",
+      sentence: "Joins stopped. An API key or a new token is needed.",
+      action: "Enter key",
     },
     rateLimited: {
       line: "Steam asks to wait",
@@ -69,8 +69,8 @@ export const en = {
     // The token's last hour (02 NT-2, stage 6): {minutes} counts down from its expiry
     tokenSoon: {
       line: "Token expires in {minutes} min",
-      sentence: "A new token comes from the token page in Steam.",
-      action: "New token",
+      sentence: "A Steam Web API key does not expire.",
+      action: "Enter key",
     },
   },
 
@@ -92,30 +92,27 @@ export const en = {
         "A known **SteamID64** (17 digits) goes straight into the field.",
       note: "The SteamID64 names the account in Steam Web API requests.",
     },
+    // The key first since 2026-12-15 (02 NT-7): Steam's pages show no token any more
     apiKey: {
-      title: "Steam token or API key: how to get one",
-      option1Title: "Token (recommended)",
-      getTokenLinkText: "Open the token page in Steam",
-      getTokenLinkTitle: "Opens the token page in the Steam client.",
-      option1Body:
-        "The page may open black or blank. **Ctrl+A** and **Ctrl+C** on it, then **Ctrl+V** in the token field.",
-      option1Bullet1: "The token and the SteamID are read from the page",
-      option1Bullet2: "The friends list may stay private",
-      option1Bullet3: "A token lasts about 24 hours",
-      option2Title: "Steam Web API key",
+      title: "Steam Web API key: how to get one",
+      option1Title: "Steam Web API key (recommended)",
       getApiKeyLinkText: "Open the API key page in Steam",
       getApiKeyLinkTitle: "Opens the API key page in the Steam client.",
-      option2Body1:
-        "The key is registered with **localhost** as its domain, once the terms are accepted, and copied into the field.",
+      option1Body1:
+        "A key is registered there once, with **localhost** as its domain, after the terms are accepted. **Ctrl+A** and **Ctrl+C** on the page, then **Ctrl+V** in the field: the key is taken from the page.",
       // 02 smell 28: the SteamID64 link opens the SteamID help, not the profile (SI-5)
-      option2Body2:
-        "A key does not name the account, so the **SteamID64** is entered too: the «SteamID64» link next to its field explains where to find it.",
-      option2Bullet1: "Steam may ask for a Steam Guard or e-mail confirmation",
-      option2Bullet2:
+      option1Body2:
+        "A key does not name the account, so the **SteamID64** is taken from Steam on this computer. Another one is entered by hand: the «SteamID64» link next to its field explains where to find it.",
+      option1Bullet1: "Does not expire",
+      option1Bullet2: "Steam may require the Steam Guard mobile authenticator",
+      option1Bullet3:
         "The friends list has to be public at least once, so it can be cached",
-      option2Bullet3:
+      option1Bullet4:
         "To refresh it later, it has to be public again for a while",
-      note1: "The token and the key are kept on this computer only.",
+      option2Title: "Token",
+      option2Body:
+        "Steam's pages stopped showing the token in December 2026. The field still takes one: the SteamID is then read from it, and it lasts about 24 hours.",
+      note1: "The key and the token are kept on this computer only.",
       note2: "Every request goes to the official Steam Web API only.",
     },
   },
@@ -139,40 +136,40 @@ export const en = {
   account: {
     // The token field's placeholder: the saved credential (02 §2), else what it takes
     savedToken:
-      "Token saved, valid until {date}. Paste a new one to replace it.",
-    savedTokenExpired: "The saved token has expired. Paste a new one.",
+      "Token saved, valid until {date}. An API key or a new token replaces it.",
+    savedTokenExpired: "The saved token has expired. An API key replaces it.",
     savedKey: "API key saved. Paste another one to replace it.",
-    fieldPlaceholder: "The token page's contents",
+    fieldPlaceholder: "The API key page's contents",
     // The profile's token line (02 EX-2, RJ-3)
     tokenValidUntil: "Token valid until {date}",
     tokenExpiresIn: "Token expires in {minutes} min",
-    tokenExpired: "Token expired, get a new one",
-    tokenRejected: "Steam turned the token down, get a new one",
+    tokenExpired: "Token expired",
+    tokenRejected: "Steam turned the token down",
     keyRejected: "Steam turned the key down, check it",
     apiKey: "Steam Web API key",
     // The profile and its rows
     refresh: "Refresh friends",
     tokenRow: "Steam token",
-    tokenRowSub:
-      "Lasts about a day. A new one comes from the token page in Steam.",
-    newToken: "New token",
+    tokenRowSub: "Lasts about a day. A Steam Web API key does not expire.",
     steamIdRow: "SteamID",
     steamIdFromTokenShort: "Taken from the token",
-    // The SteamID row with a key: the SteamID64 entered (the design session's review of stage 6)
-    steamIdEntered: "{steamid}, entered by hand",
-    keyRow: "Steam Web API key instead of a token",
-    keyRowSub: "Does not expire; SteamID64 is then entered by hand.",
+    // The SteamID row with a key: the SteamID64 alone, typed or taken from Steam (02 SI-7)
+    steamIdEntered: "{steamid}",
+    // The credential's row with a key or none (02 §16, 1.0 of 2026-12-15)
+    keyRow: "Steam Web API key",
+    keyRowSub: "Does not expire. It comes from the key page in Steam.",
+    newKey: "New key",
     enterKey: "Enter key",
     // The setup's three steps
-    step1: "The token page in Steam",
+    step1: "The API key page in Steam",
     openInSteam: "Open in Steam",
-    step1Hint: "The page may open black; that is not an error.",
+    step1Hint: "Once: a key is registered there with the domain localhost.",
     step2: "Everything on the page goes into this field",
     step2Hint: "Ctrl+A and Ctrl+C on the page, then Ctrl+V here.",
     step3: "SteamID",
     step3Hint:
-      "Taken from the token. With an API key, SteamID64 is entered by hand.",
-    help: "Token or API key: how to get one",
+      "Taken from Steam on this computer or from a token. Another SteamID64 is entered by hand.",
+    help: "API key: how to get one",
     close: "Close",
   },
 
@@ -258,7 +255,7 @@ export const en = {
     quiet: "Paused in the menu",
     quietSub:
       "The search resumes at the next casual match, or now with Start search.",
-    noToken: "Steam token needed",
+    noToken: "Steam API key needed",
     noTokenSub: "The lobby and joins work once the friends list has loaded.",
     start: "Start search",
     stop: "Stop",
@@ -486,7 +483,7 @@ export const en = {
     turnedDown: {
       line: "Steam turned the token or key down",
       sentence: "A new one is needed first.",
-      action: "New token",
+      action: "Enter key",
     },
   },
 
@@ -499,8 +496,8 @@ export const en = {
     noFriendsFound: "The friends list is empty.",
     tokenRejected: {
       line: "Steam turned the token down",
-      sentence: "A new token is needed.",
-      action: "New token",
+      sentence: "An API key or a new token is needed.",
+      action: "Enter key",
     },
     keyRejected: {
       line: "Steam turned the key down",
@@ -541,9 +538,9 @@ export const en = {
     keyHint: "Enter: next, Backspace: back, Esc: skip.",
     step1Title: "Casual Enjoyer",
     step1Content: "A short tour of the window.",
-    step2Title: "Steam token",
+    step2Title: "Steam API key",
     step2Content:
-      "The token page opens in Steam; everything on it goes into the field.",
+      "The API key page opens in Steam; everything on it goes into the field.",
     step3Title: "Friends",
     step3Content:
       '"Load friends" reads the friends list from Steam, with what each friend plays.',

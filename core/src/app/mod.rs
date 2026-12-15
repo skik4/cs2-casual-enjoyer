@@ -167,6 +167,8 @@ pub enum Input {
     },
     /// A custom profile name resolved (02 SI-4).
     Vanity(Result<Vanity, SteamError>),
+    /// The account Steam last signed in with on this computer, or none (02 SI-7).
+    SteamAccount(Option<SteamId64>),
     /// Steam answered a credential with a 2xx for the first time this run (02 SV-6).
     CredentialAnswered(Secret),
     /// Steam turned a credential down, or took it again (06 §8).
@@ -259,6 +261,9 @@ pub enum Effect {
         /// The name.
         name: String,
     },
+    /// Read the account Steam last signed in with on this computer, and bring it back as
+    /// [`Input::SteamAccount`] (02 SI-7).
+    ReadSteamAccount,
     /// Right before a connect: read the game log now, ask Windows whether the CS2 processes
     /// it has running still run, and bring both back as [`Input::LogReadFor`] (03 §4.2, step
     /// 13; §4.6).
@@ -462,6 +467,7 @@ impl App {
                 self.map_commands(commands, &mut out);
             }
             Input::Vanity(result) => self.vanity(now, result, &mut out),
+            Input::SteamAccount(id) => self.steam_account(now, id, &mut out),
             Input::CredentialAnswered(secret) => {
                 self.account.credential_answered(&secret);
                 self.keep_answered_key(&mut out);
@@ -653,6 +659,20 @@ impl App {
             self.account.write_into(&mut self.settings);
             out.push(Effect::SaveSettings(self.settings.clone()));
         }
+        self.validated(now, out);
+        if self.account.wants_steam_account() {
+            out.push(Effect::ReadSteamAccount);
+        }
+    }
+
+    /// SI-7: Steam's account fills the account id field, if a key still waits for one.
+    fn steam_account(&mut self, now: UnixMs, id: Option<SteamId64>, out: &mut Vec<Effect>) {
+        let Some(id) = id else { return };
+        if !self.account.wants_steam_account() {
+            return;
+        }
+        self.account.steam_id_input(&id.to_string());
+        self.steam_id_fill = Some((self.number(), id));
         self.validated(now, out);
     }
 

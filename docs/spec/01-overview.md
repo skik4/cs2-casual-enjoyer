@@ -15,6 +15,7 @@ CS2 Casual Enjoyer ("Casual Enjoyer") is a Windows app for Counter-Strike 2's ca
 
 - CS2 players on Windows 10 or 11 (x64), with Steam and CS2 installed.
 - A Steam web token, which is the day's `webapi_token` from Steam's store page and lives about 24 hours, or a Steam Web API key. The key also reads other players' friends lists.
+  - **2026-12-15 (owner):** the key first. Steam's pages have shown no token since 2026-12-01/02 ([research](../research/2026-12-steam-token-source.md)); the app still takes one ([02](02-account-and-friends.md) §1).
 - Nothing else. No CS2 launch option, no second account, no login of the app into Steam (see [working rules](../../CLAUDE.md)).
 
 ## What it must never do
@@ -23,7 +24,7 @@ CS2 Casual Enjoyer ("Casual Enjoyer") is a Windows app for Counter-Strike 2's ca
 - Ask players for setup beyond the token or key.
 - Pull the user out of a competitive, Premier, Wingman or other protected match.
 - Start CS2 again after the user closed it.
-- Contact anything but the Steam Web API, Steam's own sites the user opens (the token page), and GitHub for updates. No telemetry.
+- Contact anything but the Steam Web API, Steam's own sites the user opens (the key page; the token page until December 2026), and GitHub for updates. No telemetry.
 
 ## Glossary
 

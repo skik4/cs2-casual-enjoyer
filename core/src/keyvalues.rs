@@ -1,5 +1,8 @@
 //! Valve's `KeyValues` text, as Steam writes `libraryfolders.vdf` and app manifests, and what
-//! the app reads from those files to find CS2 (05 §3).
+//! the app reads from those files to find CS2 (05 §3) and the account Steam last signed in
+//! with (02 SI-7).
+
+use crate::steam_id::SteamId64;
 
 /// A value: text, or a block of keys.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -204,6 +207,48 @@ pub fn install_dir(manifest: &str) -> String {
         .filter(|dir| !dir.is_empty())
         .unwrap_or(DEFAULT_INSTALL_DIR)
         .to_owned()
+}
+
+/// The account Steam last signed in with on this computer, from its `config/loginusers.vdf`
+/// (02 SI-7): the file's one account; of several, the one marked `MostRecent` "1"; else the
+/// one with the latest `Timestamp`; else none. Only keys of 17 digits that parse as a
+/// Steam account id count.
+#[must_use]
+pub fn last_account(loginusers: &str) -> Option<SteamId64> {
+    let root = parse(loginusers);
+    let accounts: Vec<(SteamId64, &Block)> = root
+        .block("users")?
+        .entries()
+        .filter_map(|(key, value)| match value {
+            Value::Block(block) => SteamId64::parse(key).map(|id| (id, block)),
+            Value::Text(_) => None,
+        })
+        .collect();
+    if let [(id, _)] = accounts.as_slice() {
+        return Some(*id);
+    }
+    let recent: Vec<SteamId64> = accounts
+        .iter()
+        .filter(|(_, block)| block.text("MostRecent") == Some("1"))
+        .map(|(id, _)| *id)
+        .collect();
+    if let [id] = recent.as_slice() {
+        return Some(*id);
+    }
+    let stamped: Vec<(u64, SteamId64)> = accounts
+        .iter()
+        .filter_map(|(id, block)| Some((block.text("Timestamp")?.parse().ok()?, *id)))
+        .collect();
+    let latest = stamped.iter().map(|(at, _)| *at).max()?;
+    match stamped
+        .iter()
+        .filter(|(at, _)| *at == latest)
+        .collect::<Vec<_>>()
+        .as_slice()
+    {
+        [(_, id)] => Some(*id),
+        _ => None,
+    }
 }
 
 #[cfg(test)]

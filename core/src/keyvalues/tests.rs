@@ -106,3 +106,67 @@ fn the_folder_a_manifest_names_or_cs2s_usual_one() {
     );
     assert_eq!(install_dir("not a manifest"), DEFAULT_INSTALL_DIR);
 }
+
+/// A `loginusers.vdf` with these accounts, each an account id and its own keys, as Steam
+/// writes it; the ids are made up.
+fn loginusers(accounts: &[(&str, &str)]) -> String {
+    use std::fmt::Write as _;
+    let mut text = String::from("\"users\"\n{\n");
+    for (id, keys) in accounts {
+        let _ = write!(
+            text,
+            "\t\"{id}\"\n\t{{\n\t\t\"AccountName\"\t\t\"name\"\n{keys}\t}}\n"
+        );
+    }
+    text.push_str("}\n");
+    text
+}
+
+// spec: 02 SI-7
+#[test]
+fn the_account_steam_last_signed_in_with_is_the_only_one_else_the_most_recent_else_the_latest() {
+    const A: &str = "76561198000000001";
+    const B: &str = "76561198000000002";
+    let id = |text: &str| SteamId64::parse(text);
+    // One account, as the owner's file holds it: no MostRecent key needed.
+    assert_eq!(
+        last_account(&loginusers(&[(A, "\t\t\"timestamp\"\t\t\"5\"\n")])),
+        id(A)
+    );
+    // Of several, the one marked MostRecent.
+    let marked = loginusers(&[
+        (
+            A,
+            "\t\t\"MostRecent\"\t\t\"0\"\n\t\t\"Timestamp\"\t\t\"9\"\n",
+        ),
+        (
+            B,
+            "\t\t\"MostRecent\"\t\t\"1\"\n\t\t\"Timestamp\"\t\t\"5\"\n",
+        ),
+    ]);
+    assert_eq!(last_account(&marked), id(B));
+    // Else the latest timestamp, its key in any case.
+    let stamped = loginusers(&[
+        (A, "\t\t\"timestamp\"\t\t\"9\"\n"),
+        (B, "\t\t\"Timestamp\"\t\t\"5\"\n"),
+    ]);
+    assert_eq!(last_account(&stamped), id(A));
+    // Two marked, a tie, or nothing to tell them apart: none.
+    for keys in [
+        (
+            "\t\t\"MostRecent\"\t\t\"1\"\n",
+            "\t\t\"MostRecent\"\t\t\"1\"\n",
+        ),
+        (
+            "\t\t\"Timestamp\"\t\t\"5\"\n",
+            "\t\t\"Timestamp\"\t\t\"5\"\n",
+        ),
+        ("", ""),
+    ] {
+        assert_eq!(last_account(&loginusers(&[(A, keys.0), (B, keys.1)])), None);
+    }
+    // No file content, no users block, or keys that are no SteamID64: none.
+    assert_eq!(last_account(""), None);
+    assert_eq!(last_account("\"other\" { }"), None);
+    assert_eq!(last_account(&loginusers(&[("12345", "")])), None);
+}

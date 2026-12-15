@@ -300,25 +300,17 @@
                 </button>
               </div>
               <div class="account-rows">
+                <!-- The credential's row: the key's, or the token's while one is in use (02 §16) -->
                 <div class="friend account-row">
                   <div class="friend-info">
-                    <span
-                      class="personaname"
-                      data-i18n="account.tokenRow"
-                    ></span>
-                    <span
-                      class="game-line"
-                      data-i18n="account.tokenRowSub"
-                    ></span>
+                    <span id="credential-row-title" class="personaname"></span>
+                    <span id="credential-row-sub" class="game-line"></span>
                   </div>
                   <button
-                    id="new-token-btn"
+                    id="credential-btn"
                     class="action-btn cancel-btn"
                     type="button"
-                    data-i18n="account.newToken"
-                  >
-                    New token
-                  </button>
+                  ></button>
                 </div>
                 <div class="friend account-row">
                   <div class="friend-info">
@@ -328,23 +320,6 @@
                     ></span>
                     <span id="account-steamid" class="game-line"></span>
                   </div>
-                </div>
-                <div class="friend account-row">
-                  <div class="friend-info">
-                    <span class="personaname" data-i18n="account.keyRow"></span>
-                    <span
-                      class="game-line"
-                      data-i18n="account.keyRowSub"
-                    ></span>
-                  </div>
-                  <button
-                    id="enter-key-btn"
-                    class="action-btn cancel-btn"
-                    type="button"
-                    data-i18n="account.enterKey"
-                  >
-                    Enter key
-                  </button>
                 </div>
               </div>
             </div>
@@ -363,9 +338,9 @@
                     ></span>
                   </div>
                   <a
-                    id="token-page-btn"
+                    id="key-page-btn"
                     class="action-btn"
-                    href="steam://openurl/https://store.steampowered.com/pointssummary/ajaxgetasyncconfig"
+                    href="steam://openurl/https://steamcommunity.com/dev/apikey"
                     data-i18n="account.openInSteam"
                     >Open in Steam</a
                   >

@@ -211,6 +211,9 @@ export function helpNotice(card: HelpCard): Notice {
   };
 }
 
+/** Steam's API key page, opened in the client: the setup's step 1 opens it too (02 AP-3). */
+const KEY_PAGE = "steam://openurl/https://steamcommunity.com/dev/apikey";
+
 function link(url: string, text: string, title: string): HTMLElement {
   return h("a", { href: url, class: "link-btn", title }, text);
 }
@@ -236,7 +239,7 @@ function section(
 
 /**
  * The help's ways and closing note, under its line (02 NT-7; 07 N4): every link the app's
- * one link look. The token's way links the token page, the target of the tutorial's step 3.
+ * one link look. The key's way links the key page; the token's has no link (02 NT-7, 1.0).
  */
 export function helpSections(card: HelpCard): Node[] {
   if (card === "steamId") {
@@ -263,35 +266,25 @@ export function helpSections(card: HelpCard): Node[] {
       h("p", { class: "notice-note" }, t("help.steamId.note")),
     ];
   }
+  // 02 NT-7 (1.0, 2026-12-15): the key first, with its page; the token after, with no link,
+  // since Steam's pages show none any more.
   return [
     section(
       t("help.apiKey.option1Title"),
-      [t("help.apiKey.option1Body")],
+      [t("help.apiKey.option1Body1"), t("help.apiKey.option1Body2")],
       [
         t("help.apiKey.option1Bullet1"),
         t("help.apiKey.option1Bullet2"),
         t("help.apiKey.option1Bullet3"),
+        t("help.apiKey.option1Bullet4"),
       ],
       link(
-        "steam://openurl/https://store.steampowered.com/pointssummary/ajaxgetasyncconfig",
-        t("help.apiKey.getTokenLinkText"),
-        t("help.apiKey.getTokenLinkTitle")
-      )
-    ),
-    section(
-      t("help.apiKey.option2Title"),
-      [t("help.apiKey.option2Body1"), t("help.apiKey.option2Body2")],
-      [
-        t("help.apiKey.option2Bullet1"),
-        t("help.apiKey.option2Bullet2"),
-        t("help.apiKey.option2Bullet3"),
-      ],
-      link(
-        "steam://openurl/https://steamcommunity.com/dev/apikey",
+        KEY_PAGE,
         t("help.apiKey.getApiKeyLinkText"),
         t("help.apiKey.getApiKeyLinkTitle")
       )
     ),
+    section(t("help.apiKey.option2Title"), [t("help.apiKey.option2Body")], []),
     h(
       "p",
       { class: "notice-note" },

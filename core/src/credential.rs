@@ -124,21 +124,41 @@ impl Credential {
 }
 
 /// The credential inside what the user pasted (02 CR-1): the token from the JSON that
-/// Steam's token page shows, else the text itself. Either way, trimmed.
+/// Steam's token page showed, else the one key of the key page copied whole, else the text
+/// itself. Either way, trimmed.
 #[must_use]
 pub fn extract(text: &str) -> String {
     let text = text.trim();
-    serde_json::from_str::<serde_json::Value>(text)
-        .ok()
-        .and_then(|json| {
-            json.get("data")?
-                .get("webapi_token")?
-                .as_str()
-                .map(str::trim)
-                .filter(|token| !token.is_empty())
-                .map(str::to_owned)
-        })
+    json_token(text)
+        .or_else(|| page_key(text))
         .unwrap_or_else(|| text.to_owned())
+}
+
+/// The token in the JSON Steam's token page showed until 2026-12 (02 CR-1).
+fn json_token(text: &str) -> Option<String> {
+    let json = serde_json::from_str::<serde_json::Value>(text).ok()?;
+    json.get("data")?
+        .get("webapi_token")?
+        .as_str()
+        .map(str::trim)
+        .filter(|token| !token.is_empty())
+        .map(str::to_owned)
+}
+
+/// The one key on Steam's key page, copied whole (02 CR-1, 1.0): text with a space in it
+/// that holds exactly one run of 32 hex digits standing alone, the same key twice counting
+/// once. A run stands alone when nothing next to it is a letter, a digit, `_`, `-` or `.`,
+/// so no piece of a token or a login cookie is ever taken for a key.
+fn page_key(text: &str) -> Option<String> {
+    if !text.contains(char::is_whitespace) {
+        return None;
+    }
+    let mut keys = text
+        .split(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.')))
+        .filter(|run| run.len() == 32 && run.bytes().all(|byte| byte.is_ascii_hexdigit()));
+    let key = keys.next()?;
+    keys.all(|other| other.eq_ignore_ascii_case(key))
+        .then(|| key.to_owned())
 }
 
 /// A Web API key's shape: 32 letters and digits, either case (02 CR-2).
@@ -245,6 +265,68 @@ mod tests {
             Credential::from_input(&pasted_json(&token())),
             Some(Credential::Token { .. })
         ));
+    }
+
+    /// Ctrl+A on Steam's key page, as the client shows it with a key registered; the key is
+    /// made up.
+    fn key_page(key: &str) -> String {
+        format!(
+            "Register Steam Web API Key\n\nYour Steam Web API Key\n\nKey: {key}\n\n\
+             Domain Name: localhost\n\nRevoke My Steam Web API Key\n\n\
+             By registering for a Steam Web API key you agree to the Steam Web API Terms of Use."
+        )
+    }
+
+    // spec: 02 CR-1
+    #[test]
+    fn takes_the_one_key_out_of_the_key_page_copied_whole() {
+        assert_eq!(extract(&key_page(API_KEY)), API_KEY);
+        assert!(matches!(
+            Credential::from_input(&key_page(API_KEY)),
+            Some(Credential::Key(key)) if key.expose() == API_KEY
+        ));
+        let lower = API_KEY.to_lowercase();
+        assert_eq!(extract(&key_page(&lower)), lower);
+        // The same key twice is still one key.
+        let twice = format!("{}\nKey: {API_KEY}", key_page(API_KEY));
+        assert_eq!(extract(&twice), API_KEY);
+    }
+
+    // spec: 02 CR-1
+    #[test]
+    fn takes_no_key_out_of_a_page_with_two_keys_a_run_in_a_word_or_text_with_no_space() {
+        let other = "0123456789ABCDEF0123456789ABCDEF";
+        for text in [
+            format!("{}\nKey: {other}", key_page(API_KEY)),
+            format!("Key: x{API_KEY}"),
+            format!("Key: {API_KEY}0"),
+            format!("Key: a-{API_KEY}"),
+            format!("Key: {API_KEY}.b"),
+            "Register for a new Steam Web API Key\nDomain Name:".to_owned(),
+        ] {
+            assert_eq!(extract(&text), text.trim(), "{text:?}");
+            assert_eq!(Credential::from_input(&text), None, "{text:?}");
+        }
+        // With no space, a run standing alone is no page: the text is taken as it is.
+        for text in [format!("x|{API_KEY}"), format!("key:{API_KEY};")] {
+            assert_eq!(extract(&text), text.trim(), "{text:?}");
+            assert_eq!(Credential::from_input(&text), None, "{text:?}");
+        }
+        // 32 letters and digits that are not hex make no key out of a page.
+        let text = "Key: GHIJKL0123456789ABCDEF0123456789";
+        assert_eq!(Credential::from_input(text), None);
+    }
+
+    // spec: 02 CR-1
+    #[test]
+    fn a_login_cookie_is_no_credential() {
+        for text in [
+            format!("{STEAM_ID}||{}", token()),
+            format!("{STEAM_ID}%7C%7C{}", token()),
+            format!("steamLoginSecure={STEAM_ID}%7C%7C{}", token()),
+        ] {
+            assert_eq!(Credential::from_input(&text), None, "{text:?}");
+        }
     }
 
     // spec: 02 CR-2
