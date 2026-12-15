@@ -564,7 +564,8 @@ export class MapsTab {
     const s = view.sources;
     const poolReading = s.poolFriendsRead.state === "reading";
     const fofReading = s.fofRead.state === "reading";
-    this.sources.replaceChildren(
+    this.keepSame(
+      this.sources,
       this.sourceRow(
         "pool",
         s.pool,
@@ -598,6 +599,42 @@ export class MapsTab {
         ]
       )
     );
+  }
+
+  /**
+   * Puts `rows` into `list`, keeping each drawn row that reads the same: every snapshot
+   * draws the sources again, and a row replaced under the mouse loses its hover and its
+   * tooltip for a moment, so its buttons blinked. Clicks are read from the list, not from
+   * the rows, so a kept row needs nothing new.
+   */
+  private keepSame(list: HTMLElement, ...rows: HTMLElement[]): void {
+    const drawn = new Map(
+      [...list.children].map((row) => [
+        (row as HTMLElement).dataset.sourceRow,
+        row as HTMLElement,
+      ])
+    );
+    const next = rows.map((row) => {
+      const was = drawn.get(row.dataset.sourceRow);
+      return was?.outerHTML === row.outerHTML ? was : row;
+    });
+    const old = [...list.children];
+    // The same rows in the same order: only the ones that changed are swapped.
+    if (
+      next.length === old.length &&
+      next.every(
+        (row, index) =>
+          (old[index] as HTMLElement | undefined)?.dataset.sourceRow ===
+          row.dataset.sourceRow
+      )
+    ) {
+      next.forEach((row, index) => {
+        const was = old[index];
+        if (was && was !== row) was.replaceWith(row);
+      });
+      return;
+    }
+    list.replaceChildren(...next);
   }
 
   /**

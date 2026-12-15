@@ -1016,6 +1016,7 @@ Why:
 - Read lists is off, not hidden, while its read runs; it stays off without a key or with no list to read, its tooltip saying why.
 - The pool's clear asks in place, in a row of its own under the pool: "Remove from the pool:" ("Удалить из пула:"), then Everyone ("Всех"), "Without Prime: N" ("Без Prime: N"), off when N is 0, and Cancel ("Отмена"). A choice clears at once and the row goes; the question does not expire.
 - The friends-list clears keep their two clicks: the first turns Clear into "Confirm" ("Подтвердить") for 3 s.
+- **1.0 (owner's report, 2026-12-15):** a row that reads the same as drawn is kept, not drawn again, when a snapshot comes. Every round brought a snapshot, and a row drawn anew under the mouse lost its hover and its tooltip for a moment: Clear and Read lists blinked while the mouse rested on them. _Test_: `ui/src/tests/servers.test.ts` "keeps a source row that reads the same, so a button under the mouse does not blink".
 - The design draws one button per source row and keeps the friends-list clears (design/spec-changes.md, "04 Maps"); both fit as the two columns above. Not yet reviewed by the design session.
 - _Test_: `ui/src/tests/servers.test.ts` "lists each source with what it is, its count, and its buttons, in both languages", "shows a read under way in its row with the spinner, Read lists off meanwhile, and a failed read", "asks before clearing the pool, in a row of its own: Everyone, Without Prime: N, Cancel", "clears a friends list on a second click within 3 s, and forgets the first click after".
 

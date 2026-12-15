@@ -681,6 +681,52 @@ describe("the Servers tab", () => {
     );
   });
 
+  // spec: 04 §10.3
+  it("keeps a source row that reads the same, so a button under the mouse does not blink", () => {
+    const before = sources({
+      pool: 10,
+      poolFriends: 20,
+      fof: 30,
+      hasKey: true,
+      friends: 3,
+      poolDue: 4,
+    });
+    shell.push(withMaps(before));
+    const rows = () => [
+      ...document.querySelectorAll("#map-sources .source-row"),
+    ];
+    const first = rows();
+    const button = el("[data-source=fof][data-action=read]");
+    // A round that changes nothing in the sources keeps every row and button.
+    shell.push(withMaps({ ...before, polled: 7 }));
+    expect(rows()).toEqual(first);
+    expect(el("[data-source=fof][data-action=read]")).toBe(button);
+    // A count that changes redraws its row alone.
+    shell.push(
+      withMaps(
+        sources({
+          pool: 10,
+          poolFriends: 21,
+          fof: 30,
+          hasKey: true,
+          friends: 3,
+          poolDue: 4,
+        })
+      )
+    );
+    const after = rows();
+    expect(after[0]).toBe(first[0]);
+    expect(after[1]).not.toBe(first[1]);
+    expect(after[2]).toBe(first[2]);
+    expect(after[1]?.textContent).toContain("21");
+    // A click on a kept row still works.
+    el("[data-source=fof][data-action=read]").click();
+    expect(shell.sent.at(-1)).toEqual({
+      type: "readLists",
+      source: "friendsOfFriends",
+    });
+  });
+
   // spec: 07 V2, 02 §13
   it("keeps the player sources' rows and the key's on two lines, the pool's question on one", () => {
     shell.push(withMaps(sources({ pool: 1214, poolWithoutPrime: 312 })));
