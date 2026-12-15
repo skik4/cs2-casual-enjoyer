@@ -329,3 +329,50 @@ All the footer's links are weight 500, the update notice's included.
 | `common.finish`        | Done                                     | Готово                                               |
 
 Step 10 repeats today's note (`step9ContentNote3`). Step 11 keeps today's GitHub Releases link button.
+
+## The side rail (2026-12-15)
+
+Stage 10's texts. Changed keys keep their names, so the code that reads them stays; `views.account` gives way to `views.settings`.
+
+### Pages and the rail
+
+| Key                         | English                                                                                                                  | Russian                                                                                                                  | Notes                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| `views.friends`             | Friends                                                                                                                  | Друзья                                                                                                                   | kept; also the rail's tooltip                     |
+| `views.servers`             | Servers                                                                                                                  | Серверы                                                                                                                  | kept; also the rail's tooltip                     |
+| `views.settings`            | Settings                                                                                                                 | Настройки                                                                                                                | replaces `views.account`; also the rail's tooltip |
+| `settings.accountTitle`     | Account                                                                                                                  | Аккаунт                                                                                                                  | the Settings page's first section                 |
+| `settings.title`            | Search                                                                                                                   | Поиск                                                                                                                    | changed: the section of the three check boxes     |
+| `mapFinder.sourcesTitle`    | Player sources                                                                                                           | Источники игроков                                                                                                        | kept; now on Settings                             |
+| `index.showTutorialTitle`   | kept                                                                                                                     | Показать обучение                                                                                                        | the rail's tooltip                                |
+| `index.languageSwitchTitle` | kept                                                                                                                     | Сменить язык                                                                                                             | the rail's tooltip                                |
+| `account.apiKey`            | Steam Web API key                                                                                                        | Ключ Steam Web API                                                                                                       | kept: the profile's line with a key               |
+| `mapFinder.noPrimeServers`  | No server with a visible Prime player right now. The others are hidden by "Prime only" in the settings. Still searching. | Сейчас нет серверов, где виден игрок с Prime. Остальные скрыты галочкой «Только Prime» в настройках. Поиск продолжается. | changed: names Settings                           |
+| `joinBlocked.steamId`       | SteamID64 needed / An API key does not name the account. / Settings                                                      | Нужен SteamID64 / Ключ API не указывает аккаунт. / Настройки                                                             | changed: the action                               |
+
+### The lobby
+
+| Key                      | English                                                                                        | Russian                                                                                | Notes                                        |
+| ------------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `lobby.editMaps`         | Change maps                                                                                    | Изменить карты                                                                         | new: the link in the capital line            |
+| `lobby.maps`             | Lobby maps                                                                                     | Карты лобби                                                                            | kept: the window's title                     |
+| `lobby.mapsHint`         | Only servers of the checked maps are searched. With no map checked, the search does not start. | Поиск идёт только по серверам выбранных карт. Без выбранной карты поиск не начинается. | new; 09 LB-1                                 |
+| `lobby.mapsClear`        | Uncheck all                                                                                    | Снять все                                                                              | new                                          |
+| `lobby.mapsDone`         | Done                                                                                           | Готово                                                                                 | new                                          |
+| `lobby.waitingElsewhere` | Lobby server: {map}, {score}, full. Moving once a slot opens.                                  | Сервер лобби: {map}, {score}, мест нет. Переход, когда освободится место.              | changed: the current server is in the footer |
+
+The mock-ups of 12-15 said that with no map any casual server would do; 09 LB-1 says the search does not start, and the hint follows the rule.
+
+### The footer's server line
+
+The keys of "State block: the current or last server" stay; the line moves to the footer and Исключить and Вернуть become links.
+
+### Tutorial
+
+| Key                      | English                                                                                                                                              | Russian                                                                                                                                                  | Notes                                 |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `tutorial.keyBack`       | back                                                                                                                                                 | назад                                                                                                                                                    | after the left arrow's cap            |
+| `tutorial.keyNext`       | next                                                                                                                                                 | дальше                                                                                                                                                   | after the right arrow's cap           |
+| `tutorial.keySkip`       | skip                                                                                                                                                 | пропустить                                                                                                                                               | after the Esc cap; replaces `keyHint` |
+| `tutorial.step6Content`  | Only the checked maps are searched for a server. Lobby members end up on one server of one of these maps. The maps are chosen through "Change maps". | Поиск сервера идёт только по отмеченным картам. Участники лобби попадают на один сервер одной из этих карт. Карты выбираются по ссылке «Изменить карты». | changed                               |
+| `tutorial.step11Content` | The tutorial opens again from the question mark at the foot of the side rail.                                                                        | Обучение снова открывается знаком вопроса внизу боковой панели.                                                                                          | changed                               |

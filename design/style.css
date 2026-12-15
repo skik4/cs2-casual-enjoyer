@@ -1,4 +1,4 @@
-/* Variant 1: one colour for the whole window, no zone dividers, real buttons.
+/* Variant 1 with the side rail (2026-12-15): one colour for the whole window, no zone dividers, real buttons.
    Every colour and translucent value occurs in Steam's sp.css (check-colors.mjs). */
 * {
   box-sizing: border-box;
@@ -24,6 +24,7 @@ button {
   vertical-align: middle;
 }
 
+/* the window: the rail at the left, the page at the right */
 .W {
   --ground: #25282e;
   --hair: rgba(255, 255, 255, 0.1);
@@ -42,23 +43,112 @@ button {
   height: 900px;
   overflow: hidden;
   display: flex;
-  flex-direction: column;
   background: var(--ground);
   color: var(--t1);
   position: relative;
 }
+.W .page {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.W .pg {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 8px 64px 0 20px;
+}
+
+/* the side rail: one tab per page, the tutorial and the language at its foot */
+.W .rail {
+  width: 56px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 52px 0 12px;
+}
+.W .rail .sp {
+  flex: 1;
+}
+.W .rail .wb + .wb {
+  margin-top: 4px;
+}
+.W .ri {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--t2);
+  position: relative;
+  flex: none;
+}
+.W .ri .ic {
+  width: 20px;
+  height: 20px;
+}
+.W .ri.on {
+  color: var(--t1);
+}
+.W .ri.on::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 9px;
+  width: 3px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--blue);
+}
+.W .ri .n {
+  position: absolute;
+  left: 28px;
+  top: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--t2);
+}
+.W .tipbox {
+  position: absolute;
+  left: 50px;
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  background: #3d4450;
+  color: var(--t1);
+  font-size: 12.5px;
+  padding: 6px 10px;
+  border-radius: 2px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  z-index: 4;
+}
+.W .tipbox::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  margin-top: -4px;
+  width: 8px;
+  height: 8px;
+  background: #3d4450;
+  transform: rotate(45deg);
+}
+
+/* the title bar: minimise and close only */
 .W .bar {
   height: 40px;
   flex: none;
   display: flex;
   align-items: center;
-  padding: 0 8px 0 24px;
+  justify-content: flex-end;
+  padding: 0 8px 0 20px;
   gap: 2px;
-  font-size: 13px;
-  color: var(--t2);
-}
-.W .bar .sp {
-  flex: 1;
 }
 .W .wb {
   width: 32px;
@@ -69,31 +159,34 @@ button {
   color: var(--t2);
   font-size: 11.5px;
   font-weight: 700;
+  flex: none;
 }
+
+/* the footer: CS2, the current or last server, the update notice, the version, the logos */
 .W .foot {
   height: 36px;
   flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 24px;
+  padding: 0 64px 0 20px;
   font-size: 12.5px;
   color: var(--t2);
+  white-space: nowrap;
 }
 .W .foot .r {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 14px;
+  flex: none;
 }
 .W .foot .lk {
   color: var(--blue);
   font-weight: 500;
+  font-size: 12.5px;
 }
 .W .foot .hi {
-  color: var(--t1);
-}
-.W .foot .gsi.press {
   color: var(--t1);
 }
 .W .foot .pb {
@@ -108,6 +201,35 @@ button {
   display: block;
   height: 100%;
   background: var(--blue);
+}
+.W .foot .plc {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: 10px;
+  padding-left: 18px;
+  border-left: 1px solid var(--hair);
+  min-width: 0;
+}
+.W .foot .plc .v {
+  color: var(--t1);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.W .foot .plc .check {
+  font-size: 12.5px;
+  flex: none;
+}
+.W .foot .plc .lk {
+  flex: none;
+}
+/* the logos in the footer's grey, by the app's own filter (ui/src/styles/layout.css) */
+.W .soc {
+  width: 18px;
+  height: 18px;
+  filter: brightness(0) saturate(100%) invert(75%) sepia(13%) saturate(456%)
+    hue-rotate(202deg) brightness(91%) contrast(93%);
 }
 .W .dot {
   width: 7px;
@@ -127,17 +249,6 @@ button {
   background: var(--t3);
 }
 
-.W .col {
-  width: 720px;
-  margin: 0 auto;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 26px;
-  padding-top: 14px;
-}
 .W .cap {
   font-size: 11.5px;
   font-weight: 700;
@@ -146,9 +257,8 @@ button {
   color: var(--t2);
 }
 .W .h1 {
-  font-size: 24px;
+  font-size: 19px;
   font-weight: 500;
-  letter-spacing: -0.2px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -165,12 +275,7 @@ button {
 .W .lk {
   color: var(--blue);
   font-weight: 500;
-  font-size: 13.5px;
-}
-.W .sec {
-  font-size: 15px;
-  color: var(--t1);
-  font-weight: 500;
+  font-size: 13px;
 }
 
 /* buttons: one long size (144 x 32, 07 V3), one square size (32 x 32) */
@@ -228,13 +333,19 @@ button {
 }
 .W .state .top .t {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+}
+.W .capl {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
 }
 .W .state .h1 .ic {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
 }
 .W .steps {
   display: grid;
@@ -264,88 +375,25 @@ button {
   color: var(--t1);
 }
 
-/* lobby settings: maps and the full-server mode */
-.W .lob {
+/* the page's head: its name, its count and its tool */
+.W .ph {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.W .line {
-  display: grid;
-  grid-template-columns: 120px 1fr;
-  gap: 12px;
-  align-items: start;
-}
-.W .line > .muted {
-  padding-top: 5px;
-}
-.W .chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.W .chip {
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 14px;
-  box-shadow: inset 0 0 0 1px var(--hair);
-  font-size: 13px;
-  color: var(--t2);
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-.W .chip.on {
-  box-shadow: inset 0 0 0 1px rgba(26, 159, 255, 0.5);
-  color: var(--t1);
-}
-.W .chip.on .ic {
-  color: var(--blue);
-  width: 13px;
-  height: 13px;
-}
-.W .state .side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
   gap: 12px;
+  min-height: 32px;
   flex: none;
 }
-.W .check {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--t2);
+.W .ph .pn {
+  font-size: 17px;
+  font-weight: 500;
 }
-
-/* tabs */
-.W .tabs {
-  display: flex;
-  gap: 24px;
-  align-items: center;
-  margin-bottom: -12px;
-  min-height: 30px;
-}
-.W .tab {
-  font-size: 15px;
-  color: var(--t2);
-  padding-bottom: 6px;
-  border-bottom: 2px solid rgba(0, 0, 0, 0);
-}
-.W .tab i {
+.W .ph .pn i {
   font-style: normal;
+  font-weight: 400;
   color: var(--t3);
-  margin-left: 4px;
+  margin-left: 6px;
 }
-.W .tab.on {
-  color: var(--t1);
-  border-bottom-color: var(--blue);
-}
-.W .tab.on i {
-  color: var(--t2);
-}
-.W .tabs .r {
+.W .ph .r {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
@@ -377,6 +425,15 @@ button {
   color: var(--t1);
   letter-spacing: 2px;
 }
+
+/* check boxes */
+.W .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--t2);
+}
 .W .cb {
   width: 16px;
   height: 16px;
@@ -398,7 +455,64 @@ button {
   height: 12px;
 }
 
-/* rows: no lines, space only */
+/* the lobby maps window, centred over the dimmed window */
+.W .shade {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 2;
+}
+.W .mapsw {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 400px;
+  background: var(--ground);
+  border-radius: 4px;
+  box-shadow: 0 10px 32px 0px rgba(0, 0, 0, 0.6705882353);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  z-index: 3;
+}
+.W .mapsw h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+}
+.W .mapsw .grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px 10px;
+}
+.W .mapsw .grid .check {
+  color: var(--t1);
+  font-size: 13.5px;
+}
+.W .mapsw .grid .check.gone {
+  color: var(--t2);
+  grid-column: span 2;
+}
+.W .mapsw .grid .check.gone i {
+  font-style: normal;
+  font-size: 12.5px;
+}
+.W .mapsw p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--t2);
+  line-height: 1.5;
+}
+.W .mapsw .end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+/* rows: one line, no lines between them, space only */
 .W .rows {
   display: flex;
   flex-direction: column;
@@ -408,18 +522,18 @@ button {
   display: flex;
   align-items: center;
   gap: 14px;
-  height: 52px;
+  height: 40px;
   flex: none;
 }
 .W .row .av {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   border-radius: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 12.5px;
   color: #fff;
   flex: none;
 }
@@ -427,41 +541,48 @@ button {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
 }
 .W .row .t b {
   font-size: 14.5px;
   font-weight: 500;
+  flex: none;
+  max-width: 230px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.W .row .t > span {
+.W .row .meta {
+  font-size: 13px;
+  color: var(--t2);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.W .row .meta i {
+  font-style: normal;
+  color: var(--t3);
+  margin: 0 6px;
+}
+.W .row .meta .prime {
+  vertical-align: 1px;
+}
+.W .row .here {
+  font-size: 12.5px;
+  color: var(--online);
+  flex: none;
+}
+.W .row .meta .here {
+  font-size: 13px;
+}
+.W .row .why {
   font-size: 12.5px;
   color: var(--t2);
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.W .row .t .m {
-  color: var(--t1);
-}
-.W .row .t .pt {
-  color: var(--online);
-}
-.W .row .t .why {
-  color: var(--t2);
-}
-.W .row .t .here {
-  color: var(--online);
+  flex: none;
 }
 .W .row.dim .t b {
   color: var(--t2);
-}
-.W .row .num {
-  width: 80px;
-  flex: none;
-  text-align: right;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
 }
 .W .row.srv {
   padding-left: 30px;
@@ -472,28 +593,28 @@ button {
   flex: none;
   display: inline-flex;
 }
-.W .st {
+.W .row.two {
+  height: 52px;
+}
+.W .row.two .t {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.W .row.two .t > span {
+  font-size: 12.5px;
+  color: var(--t2);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-weight: 500;
-  font-size: 13px;
 }
-.W .st .ic {
-  width: 14px;
-  height: 14px;
-}
-.W .st.wait {
-  color: var(--online);
-}
-.W .st.conn {
-  color: var(--blue);
-}
-.W .st.ok {
-  color: var(--green);
-}
-.W .st.pause {
+.W .row .num {
+  width: 70px;
+  flex: none;
+  text-align: right;
+  font-size: 13.5px;
   color: var(--t2);
+  font-variant-numeric: tabular-nums;
 }
 .W .spin {
   border-radius: 50%;
@@ -503,6 +624,9 @@ button {
   flex: none;
   width: 14px;
   height: 14px;
+}
+.W .spin.bl {
+  border-top-color: var(--blue);
 }
 .W .h1 .spin {
   width: 20px;
@@ -581,21 +705,32 @@ button {
   color: var(--t2);
 }
 
-/* account and setup steps */
+/* the settings page: sections, the profile, the search's check boxes, the setup */
+.W .sect {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.W .sect > .sh {
+  font-size: 15px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
 .W .profile {
   display: flex;
   align-items: center;
   gap: 16px;
+  margin-bottom: 4px;
 }
 .W .profile .av {
-  width: 56px;
-  height: 56px;
+  width: 48px;
+  height: 48px;
   border-radius: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 22px;
+  font-size: 20px;
   color: #fff;
   flex: none;
 }
@@ -606,7 +741,7 @@ button {
   gap: 4px;
 }
 .W .profile .t b {
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 500;
 }
 .W .profile .t span {
@@ -615,6 +750,33 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+.W .opts {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.W .opt {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.W .opt .cb {
+  margin-top: 2px;
+}
+.W .opt .t {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.W .opt .t b {
+  font-size: 14px;
+  font-weight: 500;
+}
+.W .opt .t span {
+  font-size: 13px;
+  color: var(--t2);
+  line-height: 1.45;
 }
 .W .stepn {
   width: 26px;
@@ -644,7 +806,7 @@ button {
 .W .setup {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 22px;
 }
 .W .setup .s {
   display: flex;
@@ -663,7 +825,7 @@ button {
   font-weight: 500;
 }
 .W .setup .s .t span {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--t2);
 }
 .W .setup .s .t .field {
@@ -676,15 +838,20 @@ button {
   gap: 12px;
   padding-left: 40px;
 }
+.W .setup .end .sp {
+  flex: 1;
+}
 
 /* tutorial: the card is the window's own colour, lifted by Steam's menu shadow */
 .W .glow {
   box-shadow: 0 0 0 2px rgba(26, 159, 255, 0.5);
   border-radius: 2px;
+  padding: 2px 6px;
+  margin: -2px -6px;
 }
 .W .pop {
   position: absolute;
-  width: 420px;
+  width: 500px;
   background: var(--ground);
   border-radius: 4px;
   box-shadow: 0 10px 32px 0px rgba(0, 0, 0, 0.6705882353);
@@ -692,6 +859,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  z-index: 3;
 }
 .W .pop .cnt {
   font-size: 12px;
@@ -724,6 +892,30 @@ button {
 .W .pop .keys {
   font-size: 12px;
   color: var(--t3);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.W .kc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  color: var(--t2);
+  font-size: 11px;
+  font-weight: 700;
+  margin-left: 8px;
+}
+.W .kc:first-child {
+  margin-left: 0;
+}
+.W .kc .ic {
+  width: 12px;
+  height: 12px;
 }
 .W .pop .btns {
   justify-content: flex-end;
@@ -735,7 +927,7 @@ button {
   width: 850px;
   background: #25282e;
   color: #dcdedf;
-  padding: 28px 65px 36px;
+  padding: 28px 70px 36px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -770,13 +962,20 @@ button {
   font-size: 12.5px;
 }
 .S .W {
-  width: 720px;
+  width: 710px;
   height: auto;
+  overflow: visible;
+}
+.S .W .pg {
+  padding: 0;
   overflow: visible;
 }
 .S .W.foot-only {
   width: 850px;
-  margin: 0 -65px;
+  margin: 0 -70px;
+}
+.S .W.foot-only .rail {
+  padding: 0;
 }
 .S .icons {
   display: flex;

@@ -10,6 +10,8 @@ export const P = {
   zhenya: { n: "Женя", l: "Ж", c: "#4c5664" },
   vova: { n: "Вова", l: "В", c: "#7b6a2b" },
   tanya: { n: "Таня", l: "Т", c: "#7c3b6e" },
+  olya: { n: "Оля", l: "О", c: "#2b5fae" },
+  igor: { n: "Игорь", l: "И", c: "#7b6a2b" },
 };
 const shade = (hex, k = 0.55) => {
   const n = parseInt(hex.slice(1), 16);
@@ -23,6 +25,29 @@ export const avBg = (p) =>
   `background:linear-gradient(135deg, ${p.c} 0%, ${shade(p.c)} 100%)`;
 export const servers = (n) =>
   `${n} ${n % 10 === 1 && n % 100 !== 11 ? "сервер" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "сервера" : "серверов"}`;
+
+// the Settings page's cog (2026-12-15): eight teeth on a ring, around a hub
+const cogPath = (() => {
+  const teeth = 8,
+    outer = 9.2,
+    inner = 7.2,
+    step = (Math.PI * 2) / teeth,
+    at = (a, r) =>
+      [12 + r * Math.cos(a), 12 + r * Math.sin(a)]
+        .map((v) => v.toFixed(2))
+        .join(" ");
+  const points = [];
+  for (let i = 0; i < teeth; i++) {
+    const a = i * step;
+    points.push(
+      at(a - step * 0.28, inner),
+      at(a - step * 0.16, outer),
+      at(a + step * 0.16, outer),
+      at(a + step * 0.28, inner)
+    );
+  }
+  return `M${points.join(" L")} Z`;
+})();
 
 // ---------- icons: one geometry, three treatments ----------
 // each: list of [kind, data, closed?]; kind p=path, c=circle(cx,cy,r), r=rect(x,y,w,h,rx)
@@ -108,13 +133,12 @@ const G = {
     ["c", [12, 16.8, 0.5], 1],
   ],
   refresh: [["p", "M19 12a7 7 0 1 1-2.1-5M19 4.5v4h-4"]],
-  gear: [
+  cog: [
+    ["p", cogPath],
     ["c", [12, 12, 3]],
-    [
-      "p",
-      "M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M6 18l1.6-1.6M16.4 7.6L18 6",
-    ],
   ],
+  arrowL: [["p", "M19 12H5M11 6l-6 6 6 6"]],
+  arrowR: [["p", "M5 12h14M13 6l6 6-6 6"]],
   globe: [
     ["c", [12, 12, 8.6]],
     [

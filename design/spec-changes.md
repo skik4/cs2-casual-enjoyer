@@ -205,3 +205,56 @@ Answered by the owner on 2026-11-27, who took each recommendation:
 1. **Lobby members outside casual (LB-8).** The owner decided that friends outside casual are not listed. Lobby members stay listed, so that they can be taken out of the lobby.
 2. **Several running attempts.** 03 §10 allows several, and the join bar listed each (decided 2026-11-07). The state block shows the one started last; every running row keeps its Cancel.
 3. **Is the lobby kept across restarts?** Pins last the run (decided 2026-11-07). The lobby's maps and the check box are kept in the settings; the members last the run only.
+
+## The side rail (2026-12-15)
+
+What the owner's redesign of 2026-12-15 changes in `docs/spec/`, for stage 10 of [plan.md](plan.md). The look is in [components.md](components.md), the words in [texts.md](texts.md).
+
+### 01 Overview
+
+- The decisions log takes the day's decisions, as [README.md](README.md), "The side rail", lists them.
+
+### 02 Account and friends
+
+- **§12, the Friends tab (FL):** the Friends page. Its count is on the rail's item and in the page's head.
+- **§13, friend rows (RW):** one line, 40 high: avatar 28, the name, the map and score after it in grey, then at most one word ("сервер лобби", "тот же сервер", "вне casual"), the in-lobby square and the long button. RW-7 (show but block) stays.
+- **§16, the Account tab (AP):** the Settings page ("Настройки"), with a cog on the rail.
+  - Its sections: "Аккаунт" (the profile, the credential row and SteamID, or the setup in their place), "Поиск" (AP-8's three check boxes, as they are) and "Источники игроков" (04 §10.3, moved here).
+  - Every start that needs the setup opens Settings, where the Account tab opened before (AP-1).
+  - A notice's or a blocked join's "Аккаунт" action reads "Настройки" and opens Settings (NT-2).
+
+### 04 Maps
+
+- **§7.7, where the current or last server shows:** in the footer, after the CS2 state, behind a hairline, in place of the line under the steps. "Exclude" and "Return" become links, as the footer's other actions are. The rest of §7.7 stays.
+- **§8.4:** the empty list's sentence names Settings: "Остальные скрыты галочкой «Только Prime» в настройках."
+- **§10, the Maps view:** the Servers page.
+  - 10.1, 10.2: the page's head holds its name, its count and the status line, at the right.
+  - 10.3: the sources block and the key's rows move to Settings, under "Источники игроков". With the main credential a key, the key's rows give way to one line, `mapFinder.fofUsesMainKey`.
+  - 10.4, 10.5: map and server rows are one line, 40 high: the name, then the grey line after it, then the button.
+
+### 07 UI shell
+
+- **§1, the title bar:** no name; minimise and close only. W3 adds the rail's top 40 to the drag region. W5 (the taskbar's title) stays.
+- **§2, the page layout:**
+  - L1: the rail, the title bar and the footer stay; the page's list scrolls, and Settings scrolls whole.
+  - L3: the content runs from 20 after the rail to 64 before the window's edge, at any width; parts 22 apart.
+  - L4, L5: the tabs become the rail: Friends, Servers, Settings, with the counts on the first two. The tutorial and the language move to the rail's foot, as 32 x 32 window buttons.
+  - L6: the page's tool sits in its head: the nickname filter on Friends, the status line on Servers.
+  - L7: the rail is a tab list, each item a tab with its selected state and its name as the accessible name; each item's tooltip shows on hover and on focus.
+  - New: the state block is on Friends and Servers, not on Settings.
+  - New: the lobby's maps are chosen in a window (09 LB-16).
+- **§3, visual rules:** V3 and V4 stay: the rail's page items are tabs, not buttons. The tooltip's colour is the button grey #3d4450 and its shadow `rgba(0, 0, 0, 0.5)`, both in `sp.css`.
+- **§4, languages:** the language's square moves from the title bar to the rail's foot.
+- **§5, tutorial:**
+  - The keys: left arrow back, right arrow next, Esc skip. Enter and Backspace are no longer taken. The rule that typing in a field keeps its keys stays.
+  - The keys' line draws the keys as caps, with no typed arrow signs (V12).
+  - Step 6 points at the link "Изменить карты"; step 8 at the check box in Settings; steps that opened the Account tab open Settings.
+  - Step 11 names the question mark at the rail's foot.
+  - T8: Enter on the last step no longer finishes; the right arrow does.
+- **§6:** the current or last server joins the footer's channels.
+
+### 09 Lobby
+
+- **LB-14:** a map that left the rotation shows in the lobby maps window, after the rotation's maps.
+- **LB-16:** the state block's capital line carries "Изменить карты", which opens the lobby maps window: the maps as check boxes in three columns, a hint, "Снять все" and "Готово". Each tick is saved at once; Готово, Esc and a click outside close it. The chips row goes.
+- The sentence of `lobby.waitingElsewhere` no longer names the current server, which the footer shows.

@@ -70,4 +70,15 @@ Stages 1 to 6 change the look and the wording only. Stages 7 and 8 add behaviour
    - Eleven steps, impersonal, as [texts.md](texts.md) lists them; the made-up friend stays for steps 4 and 5.
    - Tests: 07 §5's T rules for the new steps.
 
+10. **The side rail** (owner, 2026-12-15; [spec-changes.md](spec-changes.md), "The side rail"). Before the 1.0 release.
+    - The window: the rail with Друзья, Серверы and Настройки, their counts, the tutorial and the language at its foot, tooltips on hover and focus; the title bar without the name; the content from 20 after the rail to 64 before the edge.
+    - The pages: a head with the name, the count and the page's tool. The Account tab becomes Настройки, with Аккаунт, Поиск and Источники игроков; the sources and the key's rows leave Серверы.
+    - The state block: the title at 19, the link "Изменить карты" in the capital line, hidden on Настройки. The chips row goes for the lobby maps window.
+    - One-line rows for friends, maps, servers and the profile's rows.
+    - The current or last server moves to the footer, with its actions as links.
+    - The tutorial: the arrow keys and Esc, drawn as caps; step 6 at the link; steps that opened the Account tab open Настройки.
+    - Tests: the rail's items, counts, selection and tooltips; the state block hidden on Настройки only; the maps window (ticks saved at once; Готово, Esc and a click outside close it; the focus back on the link); the footer's server line with Не Prime, Исключить and Вернуть; the tutorial's keys, Enter and Backspace taken no more; the page's colours in `sp.css`; the two button sizes.
+    - `tokens.json` gains `shade`, rgba(0, 0, 0, 0.5), with the stage: the dimmed window and the tooltip's shadow. The style test binds every colour token to a variable of the page, so the token waits for the code.
+    - Unverified in the real window (WebView2): the rail's drag region, the tooltips' timing, the maps window over the page.
+
 Texts move with their stage: each stage adds its keys of [texts.md](texts.md) to `en.ts` and `ru.ts`, removes the keys it ends, and keeps both locales with the same keys.

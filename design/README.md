@@ -1,6 +1,6 @@
 # The design of 1.0: variant 1
 
-The window's look and the lobby, as the owner chose them on 2026-11-26 and corrected them on 2026-11-27. The design was drawn in a static stand, rendered by headless Edge, and is the reference for the UI work in [plan.md](plan.md). Nothing in the app follows it yet.
+The window's look and the lobby, as the owner chose them on 2026-11-26, corrected them on 2026-11-27 and moved the tabs into a side rail on 2026-12-15. The design was drawn in a static stand, rendered by headless Edge, and is the reference for the UI work in [plan.md](plan.md). Stages 1 to 9 built the design of 11-27; stage 10 builds the side rail.
 
 | File                               | What it holds                                                           |
 | ---------------------------------- | ----------------------------------------------------------------------- |
@@ -37,29 +37,48 @@ The design's open questions were answered on 2026-11-27, each as recommended (se
 
 Also decided on 2026-11-27: the whole of [plan.md](plan.md), the lobby included, comes before the 1.0 release, so 0.9's users move once, to this design, and the pins never ship.
 
+### The side rail (2026-12-15)
+
+Made by the owner over four rounds of variants on 2026-12-15, before the 1.0 release. The aim: use the window's space with thought, with less empty space, without overload or loss of structure, and with the left and right sides in visual balance.
+
+- **Pages in a side rail.** The tabs leave the column for a rail of icons down the window's left side: Друзья, Серверы, Настройки (a drawn cog). Each icon names its page in a tooltip on hover. Друзья and Серверы carry their counts. The tutorial's question mark and the language sit at the rail's foot.
+- **"Аккаунт" becomes "Настройки".** The page holds the account, the search's settings (there since 2026-11-29, 02 AP-8) and, new, the player sources with their reads and clears. The Servers page keeps only its list.
+- **No name in the title bar.** It keeps minimise and close and stays the drag region; the taskbar names the window.
+- **The lobby's maps in a window.** The chips leave the page. The state block's capital line carries the link "Изменить карты", which opens a window centred over the page, with the page dimmed behind it: the maps as check boxes in three columns, a hint, "Снять все" and "Готово". Rejected: unfolding the chips in place (the list jumps down) and a window anchored at the link.
+- **A shorter state block.** The title at 19, the sentence on one line where it fits, the steps with their names. "Ждать на другом сервере" stays in Настройки only, as decided on 2026-11-29; the mock-ups of 12-15 had it under Остановить by mistake.
+  - The sentence no longer repeats the current server (`lobby.waitingElsewhere`), since the footer shows it.
+  - The block shows on Друзья and Серверы, and not on Настройки, which then fits the window whole.
+- **The current or last server in the footer.** After the CS2 state, behind a hairline: the label, the map and score, "Не Prime" and the link "Исключить" (a link, where 04 §7.7 had a long button). Rejected: a line under the steps (one row more in the block) and a line under the sentence.
+- **One-line rows.** A friend row is 40 high: avatar 28, the name, then the map and score in grey right after it ("Дима Mirage · 5 : 6"), and the reason word after that. The in-lobby square and the long Join stay at the right. Map and server rows follow the same shape. Rejected: the map and score as columns (aligned, but the name gets a fixed width) and a square Join with an icon.
+- **Balance.** The content runs from 20 after the rail to 64 before the window's right edge, so the heavy right column of buttons does not press against the edge.
+- **The tutorial walks with the arrow keys:** left back, right next, Esc skip, drawn as key caps. Enter and Backspace came from 0.4.5 with no recorded reason (07 §5).
+
 ## Screens
 
-| Render                                           | Shows                                                                 |
-| ------------------------------------------------ | --------------------------------------------------------------------- |
-| [01-idle](screens/01-idle.png)                   | The lobby set up, before the search; a row blocked as "тот же сервер" |
-| [02-wait](screens/02-wait.png)                   | Waiting for a slot, check box off: waiting in the menu                |
-| [03-any](screens/03-any.png)                     | Waiting for a slot, check box on: playing on another server meanwhile |
-| [04-together](screens/04-together.png)           | Everyone on one server                                                |
-| [05-lobby-states](screens/05-lobby-states.png)   | Every state of the lobby's block                                      |
-| [06-join](screens/06-join.png)                   | A plain join to a friend, waiting                                     |
-| [07-join-states](screens/07-join-states.png)     | Every state of a join, with its row; rows that cannot be joined       |
-| [08-servers](screens/08-servers.png)             | The Servers tab: maps and their servers                               |
-| [09-sources](screens/09-sources.png)             | The Servers tab, further down: player sources and the API key         |
-| [10-account](screens/10-account.png)             | The Account tab                                                       |
-| [11-first-start](screens/11-first-start.png)     | First start: no token yet                                             |
-| [12-empty](screens/12-empty.png)                 | No friends in casual                                                  |
-| [13-notices](screens/13-notices.png)             | Notices: errors, warnings, info                                       |
-| [14-launch](screens/14-launch.png)               | CS2 not running when a join starts                                    |
-| [15-launch-footer](screens/15-launch-footer.png) | Every phase of the CS2 launch; the footer's CS2 and update states     |
-| [16-tutorial](screens/16-tutorial.png)           | A tutorial step                                                       |
-| [17-icons](screens/17-icons.png)                 | The drawn icons                                                       |
+Redrawn on 2026-12-15 for the side rail. Every screen of the window has the rail, the title bar without the name and the footer with the current or last server.
 
-People, avatars and scores in the renders are invented.
+| Render                                           | Shows                                                                                                                               |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| [01-idle](screens/01-idle.png)                   | The lobby set up, before the search; a row blocked as "тот же сервер"; the current server in the footer                             |
+| [02-wait](screens/02-wait.png)                   | Waiting for a slot in the menu ("Ждать на другом сервере" off); every Join off while the search runs; the last server in the footer |
+| [03-any](screens/03-any.png)                     | Waiting for a slot, playing on another server meanwhile                                                                             |
+| [04-together](screens/04-together.png)           | Everyone on one server                                                                                                              |
+| [05-lobby-states](screens/05-lobby-states.png)   | Every state of the lobby's block                                                                                                    |
+| [06-join](screens/06-join.png)                   | A plain join to a friend, waiting                                                                                                   |
+| [07-join-states](screens/07-join-states.png)     | Every state of a join, with its row; rows that cannot be joined                                                                     |
+| [08-servers](screens/08-servers.png)             | The Servers page: maps and their servers, the status line in the head                                                               |
+| [09-settings](screens/09-settings.png)           | The Settings page: account, search, player sources; clearing the pool asks in place                                                 |
+| [10-maps-window](screens/10-maps-window.png)     | The lobby maps window over the dimmed window; a map that left the rotation                                                          |
+| [11-first-start](screens/11-first-start.png)     | First start: no key yet, Settings with the setup                                                                                    |
+| [12-empty](screens/12-empty.png)                 | No friends in casual                                                                                                                |
+| [13-notices](screens/13-notices.png)             | Notices: errors, warnings, info                                                                                                     |
+| [14-launch](screens/14-launch.png)               | CS2 not running when a join starts                                                                                                  |
+| [15-launch-footer](screens/15-launch-footer.png) | Every phase of the CS2 launch; the footer's CS2, server and update states                                                           |
+| [16-tutorial](screens/16-tutorial.png)           | A tutorial step, with the arrow keys                                                                                                |
+| [17-icons](screens/17-icons.png)                 | The drawn icons                                                                                                                     |
+| [18-tooltip](screens/18-tooltip.png)             | A rail item's tooltip on hover                                                                                                      |
+
+People, avatars, scores, the SteamID and the map that left the rotation in the renders are invented.
 
 ## Drawing it again
 
