@@ -90,9 +90,47 @@
   color: var(--text-2);
 }
 
+/* The keys line, 12 in the third grey: each key a drawn cap, 6 before its
+   word, and 8 more before the next key (design/components.md, "Tutorial
+   card") */
 .tutorial-keys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   color: var(--text-3);
+}
+
+.key-word + .key-cap {
+  margin-left: 8px;
+}
+
+/* At least 22 x 20, a 1 outline in the edge colour, 11 bold */
+.key-cap {
+  min-width: 22px;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  color: var(--text-2);
+}
+
+/* The arrows drawn 12 square, as masks over the cap's text colour */
+.key-arrow {
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  mask: url("/assets/icons-svg/arrow-left.svg") center / contain no-repeat;
+}
+
+.key-arrow-right {
+  mask-image: url("/assets/icons-svg/arrow-right.svg");
 }
 
 .tutorial-controls {

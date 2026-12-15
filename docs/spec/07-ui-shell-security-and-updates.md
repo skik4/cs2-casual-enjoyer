@@ -478,6 +478,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - A floating card walks through ten steps. It shows the step's title, "N of 10" with a progress bar, the text, and three buttons: Skip Tutorial, Previous and Next (Finish on the last step).
 - The control a step talks about glows blue.
 - Keys: Enter goes on, Backspace goes back and Esc skips, except while the user is typing in a field.
+  - **1.0, the side rail (owner, 2026-12-15; design/components.md, "Tutorial card"):** the right arrow goes on, finishing on the last step, the left arrow goes back, and Esc skips, still except while typing in a field. Enter and Backspace are no longer taken: Enter presses the focused button, and the keyboard stays on the same button of the next step's card, or on Next where Back is off. A held arrow walks one step, and an arrow with Alt, Ctrl or the Windows key is left to the browser. The keys line draws each key as a cap, at least 22 x 20 with a 1 px `edge` outline, radius 2, 11 px bold `text-2`: the arrows drawn 12 px square, named "Left arrow" and "Right arrow" for screen readers, and Esc in letters, each followed by its word, "back", "next", "skip" ("назад", "дальше", "пропустить"), 12 px `text-3`; no typed arrow signs (V12). _Test_: `ui/src/tests/tutorial.test.ts` "walks with the arrows, leaves Enter and Backspace to the page, stops with Esc, and a second start does nothing", "walks the eleven steps on their tabs, outlining each target, and leaves Friends at its end", "keeps the keyboard on the card's button from step to step"; `ui/src/tests/style.test.ts` "draws the tutorial's key caps: 22 x 20, an edge outline, 11 bold, the arrows drawn 12".
 
 | #   | Step (index)     | Title (en)                | Points at                                   | What happens                                                 |
 | --- | ---------------- | ------------------------- | ------------------------------------------- | ------------------------------------------------------------ |
@@ -517,6 +518,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - While the tutorial runs, clicks on the lobby's controls (chips, the in-lobby squares, Start search, Stop, the check box) tell the core nothing, on every step; a click on the step's own target goes on. Clicks in the friends list do nothing from step 4 on, except Join on step 4 and the square on step 5, which go on.
 - The token help card of 0.9.7's steps 2 and 3 is no longer opened by the tutorial.
 - **1.0, the side rail (owner, 2026-12-15; design/texts.md, "Tutorial"):** step 6 points at "Change maps" in the state block's capital line, as the chips went ([09](09-lobby.md) LB-16). A click on it goes on and opens nothing; while the tutorial runs, the link opens nothing on any step. Its text ends with "The maps are chosen through "Change maps"." ("Карты выбираются по ссылке «Изменить карты».").
+- **1.0, the side rail (owner, 2026-12-15):** the steps that showed the Account tab, 1 to 3 and 8, show Settings, which took its place. Step 11 reads "The tutorial opens again from the question mark at the foot of the side rail." ("Обучение снова открывается знаком вопроса внизу боковой панели."). _Test_: `ui/src/tests/tutorial.test.ts` "shows the current step again in the new language".
 - _Test_: `ui/src/tests/tutorial.test.ts`.
 
 **Rules**
@@ -549,10 +551,10 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - On stop, the refresh resumes after 500 ms if there are saved friends and saved settings.
   - Nothing else pauses: running joins, GSI, the updater and the footer go on.
   - The tutorial does not block the page: its overlay is transparent and lets clicks through.
-- T8. Stop (Skip, Esc, or Finish or Enter on the last step):
+- T8. Stop (Skip, Esc, or Finish or Enter on the last step; **1.0, 2026-12-15:** the right arrow in Enter's place, §5):
   - removes the card, the highlights and the made-up data;
   - closes the account panel, unless the credentials still need entering;
-    - **1.0, variant 1, stage 6:** shows the Friends tab, or the Account tab while the account still needs its setup. _Test_: `ui/src/tests/tutorial.test.ts` "leaves the Account tab open at its end while the account still needs its setup".
+    - **1.0, variant 1, stage 6:** shows the Friends tab, or the Account tab while the account still needs its setup. _Test_: `ui/src/tests/tutorial.test.ts` "leaves Settings open at its end while the account still needs its setup".
   - resumes the refresh (T7).
   - Listeners hear `true` on start and `false` on stop, once each. A listener that throws does not stop the others.
 - T9. A language switch rebuilds the steps and shows the current step again in the new language.
@@ -563,6 +565,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - A nickname filter typed on step 6 that hides the made-up friend leaves steps 7 to 9 without targets, and the card centres.
 - An error card open when step 3 begins blocks the help card. The step then waits for a link that never comes (Part 12).
 - Enter, Backspace and Esc are captured app-wide while the tutorial runs. Enter on a focused button moves the tutorial on instead of pressing the button, and Esc never reaches the update question.
+  - **1.0, the side rail (2026-12-15, §5):** the arrows and Esc are captured app-wide, outside fields. Enter presses the focused button. The arrows no longer scroll a list or Settings while the tutorial runs. Esc on the update question answers No and ends the tutorial too.
 - Starting, stopping and leaving step 3 hide whatever card is open, not only the help the tutorial opened.
 - Join clicks on steps 1 to 6 are not intercepted: a real friend's Join starts a real join.
 - A broken settings file also reads as a first start.

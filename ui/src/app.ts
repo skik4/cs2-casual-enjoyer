@@ -112,8 +112,8 @@ export class App {
     this.tutorial = new Tutorial(shell, this.lists, (view) => {
       this.showView(view);
     });
-    // 07 T8: the tutorial's end leaves the Account tab for Friends, unless the account
-    // still needs its setup.
+    // 07 T8: the tutorial's end leaves Settings for Friends, unless the account still needs
+    // its setup.
     this.tutorial.onRunning((running) => {
       if (!running) this.showView(this.needsSetup() ? "account" : "friends");
     });

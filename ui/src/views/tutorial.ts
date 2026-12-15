@@ -48,7 +48,7 @@ const TARGETS: string[][] = [
   // "Change maps", which opens the lobby maps window (09 LB-16).
   ["#state-block [data-action=editMaps]"],
   ["#state-block [data-action=lobbyStart]"],
-  // The check box is in the Account tab's settings (02 AP-8).
+  // The check box is in the Search section of Settings (02 AP-8).
   ["#setting-wait-elsewhere"],
   ["#state-block .steps"],
   [],
@@ -67,9 +67,9 @@ const LOBBY_CONTROLS =
   "[data-lobby-map], #state-block [data-action^=lobby], #state-block [data-action=editMaps], #settings .setting-row";
 
 /**
- * The tab each step shows (07 T1): the Account tab for the first three, whose targets are in
- * its setup, the Friends tab from Join on, but for the Account tab's "Wait on another
- * server" (02 AP-8).
+ * The page each step shows (07 T1): Settings for the first three, whose targets are in its
+ * setup, Friends from Join on, but for Settings' "Wait on another server" (02 AP-8). The
+ * core still names Settings `account`.
  */
 export const STEP_VIEWS: ViewName[] = [
   "account",
@@ -84,6 +84,33 @@ export const STEP_VIEWS: ViewName[] = [
   "friends",
   "friends",
 ];
+
+/**
+ * The keys line (design/components.md, "Tutorial card"): each key a drawn cap, the arrows
+ * drawn and Esc in letters, then its word; no typed arrow signs (07 V12).
+ */
+function keysLine(): HTMLElement {
+  const cap = (content: Node | string) =>
+    h("span", { class: "key-cap" }, content);
+  // The arrows are named for screen readers, as Esc reads itself.
+  const arrow = (side: "Left" | "Right") =>
+    h("span", {
+      class: `key-arrow key-arrow-${side.toLowerCase()}`,
+      role: "img",
+      "aria-label": t(`tutorial.key${side}`),
+    });
+  const word = (key: string) => h("span", { class: "key-word" }, t(key));
+  return h(
+    "div",
+    { class: "tutorial-keys" },
+    cap(arrow("Left")),
+    word("tutorial.keyBack"),
+    cap(arrow("Right")),
+    word("tutorial.keyNext"),
+    cap("Esc"),
+    word("tutorial.keySkip")
+  );
+}
 
 /** Where the card goes (07 T3): below, above, right, left, else centred. */
 export function placeCard(
@@ -149,7 +176,7 @@ export class Tutorial {
   }
 
   /**
-   * Starts at the first step, on the Account tab, where its first steps point; a start
+   * Starts at the first step, on Settings, where its first steps point; a start
    * while running does nothing (07 T1).
    */
   start(): void {
@@ -243,12 +270,22 @@ export class Tutorial {
         t(`tutorial.step${String(number)}Title`)
       ),
       h("div", { class: "tutorial-content" }, ...this.content(number)),
-      h("div", { class: "tutorial-keys" }, t("tutorial.keyHint")),
+      keysLine(),
       h("div", { class: "tutorial-controls" }, skip, previous, next)
     );
+    // The keyboard stays on the same button of the new card, or on Next where Back went
+    // off: Enter presses the focused button now (07 §5, 2026-12-15).
+    const buttons = [skip, previous, next];
+    const focused = this.card
+      ? [...this.card.querySelectorAll(".tutorial-controls button")].findIndex(
+          (button) => button === document.activeElement
+        )
+      : -1;
     this.card?.remove();
     this.card = h("div", { class: "tutorial-overlay" }, modal);
     document.body.append(this.card);
+    const again = buttons[focused];
+    if (again) (again.disabled ? next : again).focus();
     this.highlight();
     this.place();
   }
@@ -356,17 +393,24 @@ export class Tutorial {
       this.go(this.step + 1);
   }
 
-  /** Enter goes on, Backspace back, Esc skips, except while typing in a field. */
+  /**
+   * The right arrow goes on, finishing on the last step, the left arrow goes back, and Esc
+   * skips, except while typing in a field (07 §5, 2026-12-15). Enter and Backspace are left
+   * to the page: Enter presses the focused button.
+   */
   private key(event: KeyboardEvent): void {
     if (!this.running) return;
+    // A held key walks one step, not the whole tutorial to its end; Alt with an arrow is
+    // the browser's back and forward, not the tutorial's.
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
     const typing =
       event.target instanceof Element &&
       event.target.closest("input, textarea") !== null;
     if (typing) return;
-    if (event.key === "Enter") {
+    if (event.key === "ArrowRight") {
       event.preventDefault();
       this.go(this.step + 1);
-    } else if (event.key === "Backspace") {
+    } else if (event.key === "ArrowLeft") {
       event.preventDefault();
       this.go(this.step - 1);
     } else if (event.key === "Escape") {

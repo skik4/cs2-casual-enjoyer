@@ -536,7 +536,11 @@ export const en = {
   // The tutorial's eleven steps (07 §5; design/texts.md, "Tutorial"), impersonal.
   tutorial: {
     stepCounter: "{current} of {total}",
-    keyHint: "Enter: next, Backspace: back, Esc: skip.",
+    keyLeft: "Left arrow",
+    keyRight: "Right arrow",
+    keyBack: "back",
+    keyNext: "next",
+    keySkip: "skip",
     step1Title: "Casual Enjoyer",
     step1Content: "A short tour of the window.",
     step2Title: "Steam API key",
@@ -567,7 +571,7 @@ export const en = {
       "While waiting, CS2 may show connection error dialogs. Holding Esc closes them all.",
     step11Title: "Done",
     step11Content:
-      "The tutorial opens again from the question mark in the title bar.",
+      "The tutorial opens again from the question mark at the foot of the side rail.",
     githubReleases: "GitHub Releases",
     linkCopied: "Link copied",
     copyFailed: "Copy failed",

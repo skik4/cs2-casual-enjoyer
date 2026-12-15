@@ -240,7 +240,7 @@ export const SCENES = {
       document.getElementById("tutorial-btn")?.click();
       for (let step = 1; step < 6; step += 1)
         document.dispatchEvent(
-          new KeyboardEvent("keydown", { key: "Enter", bubbles: true })
+          new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
         );
     },
   },

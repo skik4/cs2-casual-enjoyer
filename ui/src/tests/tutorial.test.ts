@@ -94,16 +94,47 @@ describe("the tutorial", () => {
   });
 
   // spec: 07 T1, 07 T8, 07 §5
-  it("walks with Enter and Backspace, stops with Esc, and a second start does nothing", () => {
+  it("walks with the arrows, leaves Enter and Backspace to the page, stops with Esc, and a second start does nothing", () => {
     shell.push(snapshot());
     app.tutorial.start();
     app.tutorial.start();
     expect(
       shell.sent.filter((input) => input.type === "tutorial")
     ).toHaveLength(1);
-    key("Enter");
+    key("ArrowRight");
     expect(counter()).toBe("2 of 11");
+    key("ArrowLeft");
+    expect(counter()).toBe("1 of 11");
+    // Enter and Backspace are no longer the tutorial's: Enter reaches the page.
+    const enter = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(false);
+    expect(counter()).toBe("1 of 11");
+    key("ArrowRight");
     key("Backspace");
+    expect(counter()).toBe("2 of 11");
+    // A held arrow walks one step; Alt with an arrow is the browser's.
+    for (const init of [{ repeat: true }, { altKey: true }])
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "ArrowLeft",
+          bubbles: true,
+          ...init,
+        })
+      );
+    expect(counter()).toBe("2 of 11");
+    key("ArrowLeft");
+    expect(counter()).toBe("1 of 11");
+    // Typing in a field keeps its keys.
+    const field = document.querySelector<HTMLInputElement>("input");
+    expect(field).not.toBeNull();
+    field?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
+    );
     expect(counter()).toBe("1 of 11");
     key("Escape");
     expect(counter()).toBeUndefined();
@@ -129,7 +160,7 @@ describe("the tutorial", () => {
         app.currentView(),
         target ? targetName(target) : null,
       ]);
-      if (step < 11) key("Enter");
+      if (step < 11) key("ArrowRight");
     }
     expect(steps).toEqual([
       ["Casual Enjoyer", "account", null],
@@ -149,15 +180,31 @@ describe("the tutorial", () => {
         (button) => button.textContent
       )
     ).toEqual(["Skip", "Back", "Done"]);
-    expect(document.querySelector(".tutorial-keys")?.textContent).toBe(
-      "Enter: next, Backspace: back, Esc: skip."
+    // The keys line: each key a cap, the arrows drawn and named, then its word.
+    expect(
+      [...document.querySelectorAll(".tutorial-keys > span")].map(
+        (part) =>
+          part.querySelector("[role=img]")?.getAttribute("aria-label") ??
+          part.textContent
+      )
+    ).toEqual(["Left arrow", "back", "Right arrow", "next", "Esc", "skip"]);
+    expect(document.querySelectorAll(".tutorial-keys .key-cap")).toHaveLength(
+      3
     );
-    key("Escape");
+    // Step 11 names the question mark at the rail's foot.
+    expect(document.querySelector(".tutorial-content")?.textContent).toContain(
+      "The tutorial opens again from the question mark at the foot of the side rail."
+    );
+    // Enter on the last step no longer finishes; the right arrow does (07 T8).
+    key("Enter");
+    expect(counter()).toBe("11 of 11");
+    key("ArrowRight");
+    expect(counter()).toBeUndefined();
     expect(app.currentView()).toBe("friends");
   });
 
   // spec: 07 T8, 02 AP-1
-  it("leaves the Account tab open at its end while the account still needs its setup", () => {
+  it("leaves Settings open at its end while the account still needs its setup", () => {
     const base = snapshot();
     shell.push(
       snapshot({
@@ -166,7 +213,7 @@ describe("the tutorial", () => {
       })
     );
     expect(counter()).toBe("1 of 11");
-    for (let step = 1; step <= 3; step += 1) key("Enter");
+    for (let step = 1; step <= 3; step += 1) key("ArrowRight");
     expect(app.currentView()).toBe("friends");
     key("Escape");
     expect(app.currentView()).toBe("account");
@@ -176,7 +223,7 @@ describe("the tutorial", () => {
   it("puts the made-up friend first on steps 4 and 5, where Join and the square go on and reach nobody", () => {
     shell.push(snapshot({ lobby: LOBBY }));
     app.tutorial.start();
-    for (let step = 1; step < 4; step += 1) key("Enter");
+    for (let step = 1; step < 4; step += 1) key("ArrowRight");
     expect(counter()).toBe("4 of 11");
     const first = () =>
       document.querySelector("#friends .friend")?.getAttribute("data-id");
@@ -194,7 +241,7 @@ describe("the tutorial", () => {
       shell.sent.slice(sent).filter((input) => input.type !== "setView")
     ).toEqual([]);
     expect(first(), "gone after step 5").toBeUndefined();
-    key("Backspace");
+    key("ArrowLeft");
     expect(first()).toBe(MOCK_FRIEND.steamId);
   });
 
@@ -202,7 +249,7 @@ describe("the tutorial", () => {
   it("lets no click on the lobby's controls reach the core, and goes on from the step's target", () => {
     shell.push(snapshot({ lobby: LOBBY }));
     app.tutorial.start();
-    for (let step = 1; step < 6; step += 1) key("Enter");
+    for (let step = 1; step < 6; step += 1) key("ArrowRight");
     expect(counter()).toBe("6 of 11");
     const sent = shell.sent.length;
     // Step 6 names the link it points at (07 §5).
@@ -258,7 +305,7 @@ describe("the tutorial", () => {
       })
     );
     app.tutorial.start();
-    key("Enter");
+    key("ArrowRight");
     expect(counter()).toBe("2 of 11");
     const sent = shell.sent.length;
     document
@@ -274,8 +321,8 @@ describe("the tutorial", () => {
     ).toEqual([]);
     expect(counter()).toBe("2 of 11");
 
-    key("Enter");
-    key("Enter");
+    key("ArrowRight");
+    key("ArrowRight");
     expect(counter()).toBe("4 of 11");
     const join = () =>
       document.querySelector(
@@ -297,20 +344,40 @@ describe("the tutorial", () => {
   });
 
   // spec: 07 T1, 07 §5, 02 AP-8
-  it("shows step 8's check box on the Account tab, members or none", () => {
+  it("shows step 8's check box on Settings, members or none", () => {
     shell.push(snapshot({ lobby: { ...LOBBY, members: [] } }));
     app.tutorial.start();
-    for (let step = 1; step < 8; step += 1) key("Enter");
+    for (let step = 1; step < 8; step += 1) key("ArrowRight");
     expect(counter()).toBe("8 of 11");
     expect(app.currentView()).toBe("account");
     expect(document.querySelector(".tutorial-highlight")?.id).toBe(
       "setting-wait-elsewhere"
     );
-    key("Enter");
+    key("ArrowRight");
     expect(app.currentView()).toBe("friends");
   });
 
-  // spec: 07 T9
+  // spec: 07 §5
+  it("keeps the keyboard on the card's button from step to step", () => {
+    shell.push(snapshot());
+    app.tutorial.start();
+    const controls = () => [
+      ...document.querySelectorAll<HTMLButtonElement>(
+        ".tutorial-controls button"
+      ),
+    ];
+    controls()[2]?.focus();
+    controls()[2]?.click();
+    expect(counter()).toBe("2 of 11");
+    expect(document.activeElement).toBe(controls()[2]);
+    // Back on step 2 leads to step 1, where Back is off: the keyboard goes to Next.
+    controls()[1]?.focus();
+    controls()[1]?.click();
+    expect(counter()).toBe("1 of 11");
+    expect(document.activeElement).toBe(controls()[2]);
+  });
+
+  // spec: 07 T9, 07 §5
   it("shows the current step again in the new language", () => {
     shell.push(snapshot());
     app.tutorial.start();
@@ -318,6 +385,25 @@ describe("the tutorial", () => {
     expect(counter()).toBe("1 из 11");
     expect(document.querySelector(".tutorial-content")?.textContent).toBe(
       "Короткий обзор окна."
+    );
+    // The keys' words and the arrows' names in Russian; step 11 names the rail's foot.
+    expect(
+      [...document.querySelectorAll(".tutorial-keys > span")].map(
+        (part) =>
+          part.querySelector("[role=img]")?.getAttribute("aria-label") ??
+          part.textContent
+      )
+    ).toEqual([
+      "Стрелка влево",
+      "назад",
+      "Стрелка вправо",
+      "дальше",
+      "Esc",
+      "пропустить",
+    ]);
+    for (let step = 1; step < 11; step += 1) key("ArrowRight");
+    expect(document.querySelector(".tutorial-content")?.textContent).toContain(
+      "Обучение снова открывается знаком вопроса внизу боковой панели."
     );
   });
 });

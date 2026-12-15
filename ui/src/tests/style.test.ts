@@ -916,3 +916,45 @@ describe("the Account tab", () => {
       );
   });
 });
+
+describe("the tutorial's card", () => {
+  /** The declarations of the one rule whose selector is `selector`. */
+  function rule(selector: string): Map<string, string> {
+    const found = rules().filter((each) => each.selectors.includes(selector));
+    expect(
+      found.map((each) => each.sheet),
+      selector
+    ).toHaveLength(1);
+    return found[0]?.declarations ?? new Map<string, string>();
+  }
+
+  // spec: 07 §5, 07 V12
+  it("draws the tutorial's key caps: 22 x 20, an edge outline, 11 bold, the arrows drawn 12", () => {
+    const line = rule(".tutorial-keys");
+    expect(line.get("font-size")).toBe("12px");
+    expect(line.get("color")).toBe("var(--text-3)");
+    const cap = rule(".key-cap");
+    expect(cap.get("min-width")).toBe("22px");
+    expect(cap.get("height")).toBe("20px");
+    expect(cap.get("box-shadow")).toBe("inset 0 0 0 1px var(--edge)");
+    expect(cap.get("border-radius")).toBe("var(--radius-control)");
+    expect(cap.get("font-size")).toBe("11px");
+    expect(cap.get("font-weight")).toBe("var(--font-weight-bold)");
+    expect(cap.get("color")).toBe("var(--text-2)");
+    const arrow = rule(".key-arrow");
+    expect([arrow.get("width"), arrow.get("height")]).toEqual(["12px", "12px"]);
+    expect(arrow.get("mask")).toContain("arrow-left.svg");
+    expect(rule(".key-arrow-right").get("mask-image")).toContain(
+      "arrow-right.svg"
+    );
+    for (const name of ["arrow-left", "arrow-right"]) {
+      const svg = read(`ui/public/assets/icons-svg/${name}.svg`);
+      for (const attribute of [
+        `viewBox="0 0 24 24"`,
+        `fill="none"`,
+        `stroke-width="1.6"`,
+      ])
+        expect(svg, `${name}: ${attribute}`).toContain(attribute);
+    }
+  });
+});

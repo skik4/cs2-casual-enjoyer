@@ -495,7 +495,11 @@ export const ru: Messages = {
 
   tutorial: {
     stepCounter: "{current} из {total}",
-    keyHint: "Enter — дальше, Backspace — назад, Esc — пропустить.",
+    keyLeft: "Стрелка влево",
+    keyRight: "Стрелка вправо",
+    keyBack: "назад",
+    keyNext: "дальше",
+    keySkip: "пропустить",
     step1Title: "Casual Enjoyer",
     step1Content: "Короткий обзор окна.",
     step2Title: "Ключ Steam API",
@@ -526,7 +530,7 @@ export const ru: Messages = {
       "Пока идёт ожидание, CS2 может показывать окна ошибок подключения. Удержание Esc закрывает их все.",
     step11Title: "Готово",
     step11Content:
-      "Обучение снова открывается знаком вопроса в заголовке окна.",
+      "Обучение снова открывается знаком вопроса внизу боковой панели.",
     githubReleases: "GitHub Releases",
     linkCopied: "Ссылка скопирована",
     copyFailed: "Не удалось скопировать",
