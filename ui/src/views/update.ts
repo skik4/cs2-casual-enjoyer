@@ -171,7 +171,8 @@ export class UpdateNotice {
     this.version.disabled = view.phase === "off";
     this.version.classList.toggle("offered", OFFERED.has(view.phase));
     this.version.classList.toggle("busy", BUSY.has(view.phase));
-    this.version.dataset.tipText = versionTitle(view);
+    // 07 L9: no tooltip while the question shows; it would sit on the question's line.
+    this.version.dataset.tipText = this.asking ? "" : versionTitle(view);
     const version = view.version ?? "";
     const link = (action: string, text: string) =>
       h(

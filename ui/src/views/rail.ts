@@ -27,6 +27,11 @@ export class RailTips {
   private readonly items: HTMLElement[];
   /** The element whose tooltip shows, if any. */
   private shown: HTMLElement | null = null;
+  /**
+   * The version, clicked: its tooltip stays away until the mouse leaves it, as it sits on
+   * the footer's line where the click's question shows (07 L9; owner, 2026-12-15).
+   */
+  private clicked: HTMLElement | null = null;
 
   constructor() {
     const rail = this.tip.parentElement;
@@ -41,8 +46,14 @@ export class RailTips {
         this.show(item);
       });
       item.addEventListener("mouseleave", () => {
+        if (this.clicked === item) this.clicked = null;
         this.hide(item);
       });
+      if (item.id === "app-version")
+        item.addEventListener("click", () => {
+          this.clicked = item;
+          this.hide(item);
+        });
       item.addEventListener("blur", () => {
         this.hide(item);
       });
@@ -62,7 +73,7 @@ export class RailTips {
 
   /** Shows the item's tooltip; one with no text, the version of a development run, has none. */
   private show(item: HTMLElement): void {
-    if (!tipText(item)) return;
+    if (!tipText(item) || this.clicked === item) return;
     if (this.shown && this.shown !== item)
       this.shown.removeAttribute("aria-describedby");
     this.shown = item;

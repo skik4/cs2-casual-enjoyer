@@ -68,6 +68,8 @@ const hidden = (selector: string) =>
 const version = () => element("#app-version");
 /** The rail's tooltip for the version, as hover shows it. */
 const versionTip = (): string => {
+  // The mouse comes from elsewhere: a click before it was made with the mouse on it.
+  version().dispatchEvent(new MouseEvent("mouseleave"));
   version().dispatchEvent(new MouseEvent("mouseenter"));
   const text = hidden("#rail-tip") ? "" : element("#rail-tip").textContent;
   version().dispatchEvent(new MouseEvent("mouseleave"));
@@ -103,6 +105,28 @@ describe("the update", () => {
     expect(versionTip()).toBe(
       "Update 1.0.1 did not download; a click tries again"
     );
+  });
+
+  // spec: 07 L9, 07 U14
+  it("hides the version's tooltip on a click, so it does not cover the question on the footer's line", () => {
+    shell.push(update({ phase: "available", version: "1.0.1" }));
+    const tipShown = () => !hidden("#rail-tip");
+    version().dispatchEvent(new MouseEvent("mouseenter"));
+    expect(tipShown()).toBe(true);
+    click("#app-version");
+    expect(notice()).toContain("Install 1.0.1? The app restarts");
+    expect(tipShown()).toBe(false);
+    // The keyboard coming back to the version with the mouse still on it shows none.
+    version().dispatchEvent(new FocusEvent("focus"));
+    expect(tipShown()).toBe(false);
+    // While the question shows, hovering the version again shows none either.
+    version().dispatchEvent(new MouseEvent("mouseleave"));
+    version().dispatchEvent(new MouseEvent("mouseenter"));
+    expect(tipShown()).toBe(false);
+    version().dispatchEvent(new MouseEvent("mouseleave"));
+    // Once answered, the tooltip comes back with the next hover.
+    click("[data-action=no]");
+    expect(versionTip()).toBe("Update 1.0.1 available");
   });
 
   // spec: 07 U7, 07 U14
@@ -221,10 +245,12 @@ describe("the update", () => {
     click("#app-version");
     click("#language-btn");
     expect(notice()).toContain("Установить 1.0.1? Приложение перезапустится");
-    expect(versionTip()).toBe("Доступно обновление 1.0.1");
+    // No tooltip while the question shows (07 L9).
+    expect(versionTip()).toBe("");
     shell.push(update({ phase: "downloading", version: "1.0.1" }));
     shell.push(update({ phase: "available", version: "1.0.1" }));
     expect(notice()).toBe("");
     expect(hidden("#gsi-status")).toBe(false);
+    expect(versionTip()).toBe("Доступно обновление 1.0.1");
   });
 });
