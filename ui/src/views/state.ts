@@ -6,10 +6,10 @@
 // - a plain join while one runs or shows that it joined: "Joining", the target's name, one
 //   sentence by status, the three steps and Cancel. With several joins it shows the one
 //   started last, and every running row keeps its own Cancel (owner's answer of
-//   2026-11-27). A join that stopped the lobby says so (09 LB-9);
+//   2026-11-27). While a plain join runs the search cannot start (09 LB-9);
 // - otherwise the lobby: "Lobby", its maps or its state, the sentence, the steps, Start
-//   search or Stop, and the check box while it has members (09 LB-3, LB-16). While the
-//   account cannot work yet (02 AP-1) it says "Steam token needed", with Start search off.
+//   search or Stop (09 LB-3, LB-16). While the account cannot work yet (02 AP-1) it says
+//   "Steam token needed", with Start search off.
 
 import type {
   JoinStatus,
@@ -189,7 +189,6 @@ export class StateBlock {
   /** Where the keyboard was before the launch took the block (05 §10.5). */
   private returnFocus: HTMLElement | null = null;
   private readonly block = byId("state-block");
-  private readonly check = byId("lobby-wait-elsewhere");
 
   constructor(private readonly shell: Shell) {
     this.block.addEventListener("click", (event) => {
@@ -219,11 +218,6 @@ export class StateBlock {
           this.shell.send({ type: "lobbyStop" });
           break;
       }
-    });
-    this.check.addEventListener("click", () => {
-      const lobby = this.snapshot?.lobby;
-      if (!lobby || this.check.classList.contains("hidden")) return;
-      this.shell.send({ type: "lobbyWaitElsewhere", on: !lobby.waitElsewhere });
     });
   }
 
@@ -288,12 +282,12 @@ export class StateBlock {
     if (launch) this.drawLaunch(launch);
     else if (join) this.drawJoin(join, snapshot);
     else if (snapshot.account.panel === "setup")
-      this.drawLobby("noToken", noTokenLook(snapshot.lobby), snapshot);
-    else this.drawLobby("lobby", lobbyLook(snapshot.lobby), snapshot);
+      this.drawLobby("noToken", noTokenLook());
+    else this.drawLobby("lobby", lobbyLook(snapshot.lobby));
   }
 
   /** The lobby, or the account that cannot work yet (09 LB-3; 02 AP-1). */
-  private drawLobby(status: string, look: LobbyLook, snapshot: Snapshot): void {
+  private drawLobby(status: string, look: LobbyLook): void {
     delete this.block.dataset.phase;
     this.block.dataset.status = status;
     this.texts(look.cap, look.title, look.sentence);
@@ -307,11 +301,6 @@ export class StateBlock {
     const start = this.button("lobbyStart");
     if (start && start.disabled !== !look.startEnabled)
       start.disabled = !look.startEnabled;
-    show(this.check, look.check);
-    this.check.setAttribute(
-      "aria-checked",
-      String(snapshot.lobby.waitElsewhere)
-    );
   }
 
   /** The steps: the current one by its tone, those before it done, none before a start. */
@@ -337,19 +326,15 @@ export class StateBlock {
   private hideLobby(): void {
     this.label("lobbyStart", null);
     this.label("lobbyStop", null);
-    show(this.check, false);
   }
 
   private drawJoin(join: JoinView, snapshot: Snapshot): void {
     delete this.block.dataset.phase;
     this.block.dataset.status = join.status;
-    const sentence = joinSentence(join, snapshot);
     this.texts(
       t("joinState.cap"),
       joinName(join, snapshot),
-      snapshot.lobby.stoppedByJoin
-        ? sentence + " " + t("joinState.lobbyStopped")
-        : sentence
+      joinSentence(join, snapshot)
     );
     this.icon(null);
     const { current } = joinStep(join.status);

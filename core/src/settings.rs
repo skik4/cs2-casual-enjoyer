@@ -37,6 +37,10 @@ impl Language {
 
 /// The user's settings (07 S11).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each flag is one saved check box or mark, read on its own"
+)]
 pub struct Settings {
     /// The account the app works for, written by a friends load that worked (02 LD-6).
     pub steam_id: Option<SteamId64>,
@@ -52,6 +56,8 @@ pub struct Settings {
     pub lobby_maps: Vec<String>,
     /// The lobby's "Wait on another server" turned off; on by default (09 LB-1).
     pub lobby_wait_elsewhere_off: bool,
+    /// The lobby's "Pause in the menu", off by default (09 LB-8; owner, 2026-11-29).
+    pub lobby_pause_in_menu: bool,
     /// The language the user picked; none until they switch it (07 I3).
     pub language: Option<Language>,
     /// The tutorial was finished or skipped (07 T2; owner's decision of 2026-11-07).

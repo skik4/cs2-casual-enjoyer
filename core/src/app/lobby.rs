@@ -27,6 +27,8 @@ pub enum LobbyInput {
     Member(SteamId64),
     /// "Wait on another server".
     WaitElsewhere(bool),
+    /// "Pause in the menu" (LB-8).
+    PauseInMenu(bool),
     /// "Stop".
     Stop,
 }
@@ -138,15 +140,15 @@ pub struct LobbyView {
     pub members: Vec<String>,
     /// "Wait on another server".
     pub wait_elsewhere: bool,
-    /// The search runs.
+    /// "Pause in the menu" (LB-8).
+    pub pause_in_menu: bool,
+    /// The search runs, quiet or not: every row's Join is off (LB-9).
     pub running: bool,
-    /// Start search may be clicked: the lobby has a map in casual (LB-1).
+    /// Start search may be clicked: the lobby has a map in casual (LB-1), and no plain join
+    /// runs (LB-9).
     pub can_start: bool,
     /// The state.
     pub state: LobbyState,
-    /// A plain Join stopped the search; the join's sentence says the settings are kept
-    /// (09 LB-9; design/texts.md, `joinState.lobbyStopped`).
-    pub stopped_by_join: bool,
 }
 
 /// The lobby's facts at a moment.
@@ -180,17 +182,22 @@ impl App {
                     out.push(Effect::SaveSettings(self.settings.clone()));
                 }
             }
+            LobbyInput::PauseInMenu(on) => {
+                if self.lobby.set_pause_in_menu(on) {
+                    self.settings.lobby_pause_in_menu = on;
+                    out.push(Effect::SaveSettings(self.settings.clone()));
+                }
+            }
             LobbyInput::Stop => self.stop_lobby(now, "stop", out),
         }
     }
 
-    /// Stops the search, its settings kept (09 LB-9, LB-13): its attempts end.
+    /// Stops the search, its settings kept (09 LB-13): its attempts end.
     pub(super) fn stop_lobby(&mut self, now: UnixMs, why: &str, out: &mut Vec<Effect>) {
         if !self.lobby.running() {
             return;
         }
         self.lobby.stop();
-        self.lobby_stopped_by_join = why == "join";
         out.push(Effect::Journal(
             Record::new(now, "lobby-stop").with("reason", why.to_owned()),
         ));
@@ -204,7 +211,6 @@ impl App {
             return;
         }
         self.lobby.start();
-        self.lobby_stopped_by_join = false;
         out.push(Effect::Journal(
             Record::new(now, "lobby-start")
                 .with("maps", self.lobby.maps().join(","))
@@ -217,9 +223,12 @@ impl App {
     pub(super) fn lobby_target(&self, now: UnixMs) -> LobbyTarget {
         let facts = self.lobby_facts(now);
         LobbyTarget {
-            server: facts
-                .server
-                .map(|server| (server.server, server.map, server.members)),
+            servers: facts.server.as_ref().map_or_else(Vec::new, |server| {
+                server
+                    .targets()
+                    .map(|entry| (entry.server, entry.map.clone(), entry.members.clone()))
+                    .collect()
+            }),
             maps: facts.active,
         }
     }
@@ -414,10 +423,10 @@ impl App {
                 .map(|id| self.roster.name(*id))
                 .collect(),
             wait_elsewhere: self.lobby.wait_elsewhere(),
+            pause_in_menu: self.lobby.pause_in_menu(),
             running: self.lobby.running(),
-            can_start: !facts.active.is_empty(),
+            can_start: !facts.active.is_empty() && !self.joins.any_plain_running(),
             state: self.lobby_state(&facts),
-            stopped_by_join: self.lobby_stopped_by_join,
         }
     }
 

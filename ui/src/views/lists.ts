@@ -48,7 +48,10 @@ export class Lists {
     const snapshot = this.snapshot;
     if (!snapshot) return;
     const friends = [...this.lead, ...[...snapshot.friends].sort(byName)];
-    renderRows(this.friends, filterRows(friends, this.filter.value));
+    // 09 LB-9: Join is off on every row while the search runs; the tutorial's made-up
+    // friend keeps its Join, whose click reaches no core.
+    const searching = snapshot.lobby.running && this.lead.length === 0;
+    renderRows(this.friends, filterRows(friends, this.filter.value), searching);
     show(byId("friends-empty"), friends.length === 0 && snapshot.friendsLoaded);
     byId("tab-count-friends").textContent = tabCount(friends.length);
   }

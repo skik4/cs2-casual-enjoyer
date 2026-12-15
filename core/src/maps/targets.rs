@@ -27,8 +27,9 @@ pub struct PickedServer {
 pub struct LobbyTarget {
     /// The lobby's maps still in casual's maps, in casual's order.
     pub maps: Vec<String>,
-    /// The lobby server, its map, and the members on it.
-    pub server: Option<(GameServerId, String, Vec<SteamId64>)>,
+    /// The lobby server and the servers tied with it (09 LB-2), each with its map and the
+    /// members on it; the first is the one the page names.
+    pub servers: Vec<(GameServerId, String, Vec<SteamId64>)>,
 }
 
 /// The finder, the lobby and the servers picked, as the join engine reads them.
@@ -72,23 +73,28 @@ impl MapSource for MapTargets<'_> {
             JoinId::LobbyMaps => self
                 .finder
                 .candidates_for_maps(&self.lobby.maps, self.location),
-            // The members on the lobby server first, then the finder's players there.
+            // The members on the lobby server and its ties first, then the finder's players
+            // there: whoever shows a slot first is joined (09 LB-2).
             JoinId::LobbyServer => {
-                self.lobby
-                    .server
-                    .as_ref()
-                    .map_or_else(Vec::new, |(server, map, members)| {
-                        let mut ids = members.clone();
-                        for id in self
-                            .finder
-                            .candidates_for_server(map, *server, self.location)
-                        {
-                            if !ids.contains(&id) {
-                                ids.push(id);
-                            }
+                let mut ids: Vec<SteamId64> = Vec::new();
+                for (_, _, members) in &self.lobby.servers {
+                    for id in members {
+                        if !ids.contains(id) {
+                            ids.push(*id);
                         }
-                        ids
-                    })
+                    }
+                }
+                for (server, map, _) in &self.lobby.servers {
+                    for id in self
+                        .finder
+                        .candidates_for_server(map, *server, self.location)
+                    {
+                        if !ids.contains(&id) {
+                            ids.push(id);
+                        }
+                    }
+                }
+                ids
             }
             JoinId::Friend(_) => Vec::new(),
         }
@@ -104,22 +110,29 @@ impl MapSource for MapTargets<'_> {
                 .into_iter()
                 .collect(),
             JoinId::LobbyMaps => self.lobby.maps.clone(),
-            JoinId::LobbyServer => self
-                .lobby
-                .server
-                .as_ref()
-                .map(|(_, map, _)| map.clone())
-                .into_iter()
-                .collect(),
+            JoinId::LobbyServer => {
+                let mut maps: Vec<String> = Vec::new();
+                for (_, map, _) in &self.lobby.servers {
+                    if !maps.contains(map) {
+                        maps.push(map.clone());
+                    }
+                }
+                maps
+            }
             JoinId::Friend(_) => Vec::new(),
         }
     }
 
-    fn server(&self, join: &JoinId) -> Option<GameServerId> {
+    fn servers(&self, join: &JoinId) -> Vec<GameServerId> {
         match join {
-            JoinId::Server(server) => Some(*server),
-            JoinId::LobbyServer => self.lobby.server.as_ref().map(|(server, _, _)| *server),
-            _ => None,
+            JoinId::Server(server) => vec![*server],
+            JoinId::LobbyServer => self
+                .lobby
+                .servers
+                .iter()
+                .map(|(server, _, _)| *server)
+                .collect(),
+            _ => Vec::new(),
         }
     }
 
@@ -130,8 +143,8 @@ impl MapSource for MapTargets<'_> {
             JoinId::LobbyMaps => Some(self.lobby_maps_label()),
             JoinId::LobbyServer => self
                 .lobby
-                .server
-                .as_ref()
+                .servers
+                .first()
                 .map(|(_, map, _)| self.names.label(map))
                 .or_else(|| Some(self.lobby_maps_label())),
             JoinId::Friend(_) => None,
@@ -149,5 +162,54 @@ impl MapSource for MapTargets<'_> {
         self.finder
             .prime_check(server, self.has_key)
             .map(|check| Value::from(check.verdict_str()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::map_store::MapStore;
+    use crate::time::UnixMs;
+
+    fn server(n: u64) -> GameServerId {
+        GameServerId::parse(&n.to_string()).unwrap()
+    }
+
+    fn id(n: u64) -> SteamId64 {
+        SteamId64::parse(&(76_561_198_000_000_000 + n).to_string()).unwrap()
+    }
+
+    // spec: 09 LB-2, 09 LB-5
+    #[test]
+    fn the_lobby_server_attempt_goes_for_every_tied_server_members_first() {
+        let finder = MapFinder::new(MapStore::default(), UnixMs(0));
+        let lobby = LobbyTarget {
+            maps: vec!["de_dust2".to_owned(), "de_mirage".to_owned()],
+            servers: vec![
+                (server(1), "de_dust2".to_owned(), vec![id(3)]),
+                (server(2), "de_mirage".to_owned(), vec![id(4), id(3)]),
+            ],
+        };
+        let location = Location::default();
+        let picked = HashMap::new();
+        let names = MapNames::default();
+        let targets = MapTargets {
+            finder: &finder,
+            lobby: &lobby,
+            location: &location,
+            picked: &picked,
+            has_key: false,
+            names: &names,
+        };
+        let join = JoinId::LobbyServer;
+        assert_eq!(targets.candidates(&join), [id(3), id(4)]);
+        assert_eq!(targets.servers(&join), [server(1), server(2)]);
+        assert_eq!(targets.maps(&join), ["de_dust2", "de_mirage"]);
+        // A server row's join stays on its one server; a map join has none.
+        assert_eq!(targets.servers(&JoinId::Server(server(7))), [server(7)]);
+        assert_eq!(
+            targets.servers(&JoinId::LobbyMaps),
+            Vec::<GameServerId>::new()
+        );
     }
 }

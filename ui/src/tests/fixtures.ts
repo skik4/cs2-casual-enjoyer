@@ -79,10 +79,10 @@ export function snapshot(overrides: Partial<Snapshot> = {}): Snapshot {
       maps: [],
       members: [],
       waitElsewhere: true,
+      pauseInMenu: false,
       running: false,
       canStart: false,
       state: { kind: "setUp" },
-      stoppedByJoin: false,
     },
     update: {
       phase: "idle",

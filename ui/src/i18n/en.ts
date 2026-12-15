@@ -183,6 +183,7 @@ export const en = {
   // The last word of a row's second line, when its Join is off (design/texts.md, "Rows")
   rows: {
     sameServer: "same server",
+    searchOn: "Joins from the lists are off while the lobby searches",
     currentServer: "current server",
     currentMap: "current map",
     lobbyServer: "lobby server",
@@ -194,6 +195,19 @@ export const en = {
   // is not known: texts.md's "{map}, {score}" as one value. {names} and {others} end with
   // "and" before the last name. `quiet` and `quietSub` are not in texts.md: the owner's
   // answer of 2026-11-28 made a quiet search (09 LB-8), which the design did not draw.
+  // The Account tab's settings (02 AP-8; owner, 2026-11-29).
+  settings: {
+    title: "Settings",
+    pauseInMenu: "Pause in the menu",
+    pauseInMenuSub:
+      "After leaving a match for the main menu, the lobby's search joins nothing until the next casual match or Start search.",
+    primeOnly: "Prime only",
+    primeOnlySub:
+      "Lists and joins by map only servers where a player with a sign of Prime is seen. No proof that the server is all Prime.",
+    waitElsewhere: "Wait on another server",
+    waitElsewhereSub:
+      "While the lobby server is full, the search plays on another server of a lobby map and moves over once a slot opens.",
+  },
   lobby: {
     cap: "Lobby",
     capMaps: "Lobby · {maps}",
@@ -232,7 +246,6 @@ export const en = {
     noTokenSub: "The lobby and joins work once the friends list has loaded.",
     start: "Start search",
     stop: "Stop",
-    waitElsewhere: "Wait on another server",
     maps: "Lobby maps",
     mapGone: "not in casual",
     addTitle: "Add to the lobby",
@@ -248,7 +261,6 @@ export const en = {
     waiting: "Waiting for a free slot on the server: {place}.",
     connecting: "Connecting to the server: {place}.",
     joined: "On the server: {place}.",
-    lobbyStopped: "The lobby is stopped; its settings are kept.",
     missing:
       "{name} is not in casual now. The attempt ends if there is no return within a minute.",
     mapOne: "Waiting for a free slot on the {map} server.",
@@ -370,7 +382,6 @@ export const en = {
       "That is not an API key: it should be 32 letters and digits.",
     fofKeyError:
       "No friends list could be read with this key. The key may be wrong.",
-    primeOnly: "Prime only",
     primeOnlyTitle:
       "Lists and joins by map only servers where a player with a sign of Prime is seen: CS2 XP or a Premier match. Not a guarantee: a Prime player may have joined a friend in a match without Prime. A server picked by hand is always joined.",
     primeTag: "Prime",
@@ -396,7 +407,7 @@ export const en = {
     primeServersTitle:
       "Servers where a player with a sign of Prime is seen: {count} of {total}",
     noPrimeServers:
-      "No server with a visible Prime player right now. The others are hidden by “Prime only”. Still searching.",
+      "No server with a visible Prime player right now. The others are hidden by “Prime only” on the Account tab. Still searching.",
   },
 
   update: {

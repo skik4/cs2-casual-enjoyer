@@ -414,6 +414,10 @@ One of the two shows above the join bar and the tabs (`index.html:77-165`). Sinc
   - "Steam Web API key instead of a token" / "Does not expire; SteamID64 is then entered by hand.", with "Enter key" ("Ввести ключ");
   - New token and Enter key open the setup for editing with the keyboard in the token field, which takes a token or a key (section 2);
 - or the **setup**: three numbered steps 18 px apart (AP-3), then the help link at the left and Load friends at the right; Close beside Load friends while editing.
+- **AP-8 Settings (owner, 2026-11-29).** Under the profile or the setup, whichever shows, the head "Settings" ("Настройки") over the app's three check boxes, each a row with the check box at the left and a short sentence under its label. A click on the row asks the core to turn it over; the core's snapshot says how it is checked:
+  - "Pause in the menu" ("Пауза в меню"), off by default ([09](09-lobby.md) LB-8);
+  - "Prime only" ("Только Prime"), which left the Servers tab ([04](04-maps.md) 8.4);
+  - "Wait on another server" ("Ждать на другом сервере"), on by default, which left the lobby's block and shows always ([09](09-lobby.md) LB-6).
 
 _Test_: `ui/src/tests/page.test.ts` "has three tabs, Friends, Servers and Account, and no fake friends anywhere"; `ui/src/tests/account.test.ts` "lists the token, the SteamID and the key, each with its sentence and one long button or none".
 

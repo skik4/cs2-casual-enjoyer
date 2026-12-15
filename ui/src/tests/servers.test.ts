@@ -148,7 +148,7 @@ describe("the Servers tab", () => {
   }
 
   // spec: 07 L4, 07 L5, 07 L6, 04 §10.1
-  it("is named Servers, counts its maps, and has Prime only beside the tabs and the status line over its rows", () => {
+  it("is named Servers, counts its maps, and has no tool beside the tabs and the status line over its rows", () => {
     shell.push(
       withMaps({
         lastRoundAt: ROUND_AT,
@@ -160,8 +160,9 @@ describe("the Servers tab", () => {
     const tab = el(".view-tab[data-view=maps]");
     expect(tab.querySelector("span")?.textContent).toBe("Servers");
     expect(text("#tab-count-maps")).toBe("2");
-    // The tab's tool is the check box, beside the tabs; the status line left the tab bar.
-    expect(el("#maps-prime-only").closest(".view-tools")).not.toBeNull();
+    // "Prime only" left for the Account tab's settings (02 AP-8); the status line left the
+    // tab bar.
+    expect(document.querySelector("[data-tool-for=maps]")).toBeNull();
     expect(el("#map-finder-status").closest(".view-tabs")).toBeNull();
     const view = el("#maps-view");
     expect(view.firstElementChild?.id).toBe("map-finder-status");
@@ -186,7 +187,6 @@ describe("the Servers tab", () => {
         head.textContent.trim()
       )
     ).toEqual(["Источники игроков", "Ключ Steam Web API"]);
-    expect(text("#maps-prime-only")).toBe("Только Prime");
   });
 
   // spec: 04 §10.2, 07 I8
@@ -217,8 +217,8 @@ describe("the Servers tab", () => {
       ],
       [
         { hiddenByPrimeOnly: true, lastRoundAt: ROUND_AT },
-        "No server with a visible Prime player right now. The others are hidden by “Prime only”. Still searching.",
-        "Сейчас нет серверов, где виден игрок с Prime. Остальные скрыты галочкой «Только Prime». Поиск продолжается.",
+        "No server with a visible Prime player right now. The others are hidden by “Prime only” on the Account tab. Still searching.",
+        "Сейчас нет серверов, где виден игрок с Prime. Остальные скрыты галочкой «Только Prime» на вкладке «Аккаунт». Поиск продолжается.",
       ],
       [
         { refreshing: true, lastRoundAt: ROUND_AT },
@@ -415,14 +415,15 @@ describe("the Servers tab", () => {
     ]);
   });
 
-  // spec: 04 §8.4, 07 L6
-  it("has Prime only as a check box, checked as the core says, which a click asks the core to turn over", () => {
+  // spec: 04 §8.4, 02 AP-8
+  it("has Prime only as a check box in the Account tab's settings, which a click asks the core to turn over", () => {
     shell.push(withMaps({}));
-    const box = el("#maps-prime-only");
+    const box = el("#setting-prime-only");
+    expect(box.closest("#account-view")).not.toBeNull();
     expect(box.getAttribute("role")).toBe("checkbox");
     expect(box.getAttribute("aria-checked")).toBe("false");
     expect(box.querySelector(".check-box-mark")).not.toBeNull();
-    expect(text("#maps-prime-only")).toBe("Prime only");
+    expect(text("#setting-prime-only .setting-label")).toBe("Prime only");
     box.click();
     expect(shell.sent.at(-1)).toEqual({ type: "setPrimeOnly", on: true });
     // The core decides: the box follows its snapshot, not the click.
@@ -431,6 +432,41 @@ describe("the Servers tab", () => {
     expect(box.getAttribute("aria-checked")).toBe("true");
     box.click();
     expect(shell.sent.at(-1)).toEqual({ type: "setPrimeOnly", on: false });
+  });
+
+  // spec: 09 LB-9
+  it("turns Join off on map and server rows while the lobby searches, and keeps a running join's Cancel", () => {
+    const maps = [
+      map("de_dust2", "Dust II", { rows: [server("90071992547409921")] }),
+      map("de_mirage", "Mirage", { join: "waiting" }),
+    ];
+    const searching = withMaps({ maps });
+    shell.push({ ...searching, lobby: { ...searching.lobby, running: true } });
+    app.showView("maps");
+    open("de_dust2");
+    const dust = el(".map-row[data-toggle-map=de_dust2]");
+    expect(row(dust)).toMatchObject({
+      button: "Join",
+      disabled: true,
+      off: false,
+    });
+    expect(
+      dust.querySelector<HTMLButtonElement>("button[data-running]")?.title
+    ).toBe("Joins from the lists are off while the lobby searches");
+    expect(row(el(".server-row"))).toMatchObject({
+      button: "Join",
+      disabled: true,
+    });
+    expect(row(el(".map-row[data-toggle-map=de_mirage]"))).toMatchObject({
+      button: "Cancel",
+      disabled: false,
+    });
+
+    shell.push(withMaps({ maps }));
+    expect(row(el(".map-row[data-toggle-map=de_dust2]"))).toMatchObject({
+      button: "Join",
+      disabled: false,
+    });
   });
 
   // spec: 04 §10.3, 07 I8

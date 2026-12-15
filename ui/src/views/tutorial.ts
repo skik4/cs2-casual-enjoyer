@@ -47,8 +47,8 @@ const TARGETS: string[][] = [
   ["#friends .friend:first-child [data-action=lobby]"],
   ["#lobby-maps .lobby-chips"],
   ["#state-block [data-action=lobbyStart]"],
-  // The check box shows only with members; without it the card centres.
-  ["#lobby-wait-elsewhere"],
+  // The check box is in the Account tab's settings (02 AP-8).
+  ["#setting-wait-elsewhere"],
   ["#state-block .steps"],
   [],
   [],
@@ -59,14 +59,15 @@ const MOCK_STEPS = new Set([3, 4]);
 
 /**
  * The lobby's controls, whose clicks tell the core nothing while the tutorial runs (07 §5,
- * stage 9): the chips, the squares, Start search, Stop and the check box.
+ * stage 9): the chips, the squares, Start search, Stop, and the settings' check boxes.
  */
 const LOBBY_CONTROLS =
-  "[data-lobby-map], #state-block [data-action^=lobby], #lobby-wait-elsewhere";
+  "[data-lobby-map], #state-block [data-action^=lobby], #settings .setting-row";
 
 /**
  * The tab each step shows (07 T1): the Account tab for the first three, whose targets are in
- * its setup, the Friends tab from Join on.
+ * its setup, the Friends tab from Join on, but for the Account tab's "Wait on another
+ * server" (02 AP-8).
  */
 export const STEP_VIEWS: ViewName[] = [
   "account",
@@ -76,7 +77,7 @@ export const STEP_VIEWS: ViewName[] = [
   "friends",
   "friends",
   "friends",
-  "friends",
+  "account",
   "friends",
   "friends",
   "friends",

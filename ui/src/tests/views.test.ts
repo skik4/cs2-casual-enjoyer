@@ -24,8 +24,25 @@ describe("a row's one button", () => {
         text: "Cancel",
         className: "action-btn cancel-btn",
         disabled: false,
+        title: "",
       });
+      // 09 LB-9: a row's own join keeps its Cancel while the search runs.
+      expect(rowLook(status, null, sameServer(), true).button).toBe("cancel");
     }
+  });
+
+  // spec: 09 LB-9
+  it("is Join off on every row while the lobby searches, saying why in its tooltip", () => {
+    const look = rowLook(null, null, sameServer(), true);
+    expect(look).toEqual({ button: "blocked", reason: null });
+    expect(buttonLook(look)).toEqual({
+      text: "Join",
+      className: "action-btn",
+      disabled: true,
+      title: "Joins from the lists are off while the lobby searches",
+    });
+    // A row's own reason still says why first.
+    expect(rowLook(null, matchOver(), sameServer(), true).button).toBe("off");
   });
 
   // spec: 03 §11, 02 RW-7, 04 §10.5, 04 §10.6
@@ -42,6 +59,7 @@ describe("a row's one button", () => {
       text: "Join",
       className: "action-btn",
       disabled: true,
+      title: "",
     });
     expect(rowLook(null, null, sameServer())).toEqual({
       button: "join",

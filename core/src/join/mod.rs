@@ -176,9 +176,10 @@ pub trait MapSource {
     fn candidates(&self, join: &JoinId) -> Vec<SteamId64>;
     /// The maps the attempt is after: its one map, or the lobby's as they are now.
     fn maps(&self, join: &JoinId) -> Vec<String>;
-    /// The one server the attempt is after: a server row's, or the lobby server as it is
-    /// now; none for a map attempt.
-    fn server(&self, join: &JoinId) -> Option<GameServerId>;
+    /// The servers the attempt is after, any of which joins it: a server row's one, or the
+    /// lobby server and the servers tied with it as they are now (09 LB-2); none for a map
+    /// attempt.
+    fn servers(&self, join: &JoinId) -> Vec<GameServerId>;
     /// The attempt's name: its label, which for the lobby follows its maps and server.
     fn label(&self, join: &JoinId) -> Option<String>;
     /// How Prime counts; none when the attempt asks nothing about Prime.
@@ -198,10 +199,10 @@ impl MapSource for NoMaps {
     fn maps(&self, _: &JoinId) -> Vec<String> {
         Vec::new()
     }
-    fn server(&self, join: &JoinId) -> Option<GameServerId> {
+    fn servers(&self, join: &JoinId) -> Vec<GameServerId> {
         match join {
-            JoinId::Server(server) => Some(*server),
-            _ => None,
+            JoinId::Server(server) => vec![*server],
+            _ => Vec::new(),
         }
     }
     fn label(&self, _: &JoinId) -> Option<String> {
@@ -607,10 +608,11 @@ impl Joins {
         self.attempt(join).is_some_and(Attempt::is_running)
     }
 
-    /// Whether an attempt runs that an update's restart waits for (07 U10; owner's decision
-    /// of 2026-11-08): any but the lobby's, which hold nothing (09 LB-17; owner, 2026-11-29).
+    /// Whether a plain join runs, any attempt but the lobby's: an update's restart waits for
+    /// it (07 U10; owner's decision of 2026-11-08), while the lobby's hold nothing (09 LB-17;
+    /// owner, 2026-11-29); and the search cannot start beside it (09 LB-9).
     #[must_use]
-    pub fn any_running(&self) -> bool {
+    pub fn any_plain_running(&self) -> bool {
         self.attempts.iter().any(|(join, attempt)| {
             !matches!(join, JoinId::LobbyMaps | JoinId::LobbyServer) && attempt.is_running()
         })

@@ -139,7 +139,7 @@ describe("the tutorial", () => {
       ["The lobby", "friends", "lobby"],
       ["Lobby maps", "friends", "lobby-chips"],
       ["Start search", "friends", "lobbyStart"],
-      ["Wait on another server", "friends", "lobby-wait-elsewhere"],
+      ["Wait on another server", "account", "setting-wait-elsewhere"],
       ["Steps", "friends", "steps"],
       ["Error dialogs", "friends", null],
       ["Done", "friends", null],
@@ -211,8 +211,11 @@ describe("the tutorial", () => {
       .querySelector<HTMLElement>("#state-block [data-action=lobbyStart]")
       ?.click();
     expect(counter()).toBe("8 of 11");
-    document.querySelector<HTMLElement>("#lobby-wait-elsewhere")?.click();
+    document.querySelector<HTMLElement>("#setting-wait-elsewhere")?.click();
     expect(counter()).toBe("9 of 11");
+    // The other settings are no step's target, and reach the core no more than it does.
+    document.querySelector<HTMLElement>("#setting-pause-in-menu")?.click();
+    document.querySelector<HTMLElement>("#setting-prime-only")?.click();
     document.querySelector<HTMLElement>("[data-lobby-map=de_cbble]")?.click();
     expect(counter(), "not the step's target: nothing").toBe("9 of 11");
     expect(
@@ -271,13 +274,18 @@ describe("the tutorial", () => {
     expect(counter()).toBe("4 of 11");
   });
 
-  // spec: 07 T3, 07 §5
-  it("centres step 8's card while the lobby has no members, and so no check box", () => {
+  // spec: 07 T1, 07 §5, 02 AP-8
+  it("shows step 8's check box on the Account tab, members or none", () => {
     shell.push(snapshot({ lobby: { ...LOBBY, members: [] } }));
     app.tutorial.start();
     for (let step = 1; step < 8; step += 1) key("Enter");
     expect(counter()).toBe("8 of 11");
-    expect(document.querySelector(".tutorial-highlight")).toBeNull();
+    expect(app.currentView()).toBe("account");
+    expect(document.querySelector(".tutorial-highlight")?.id).toBe(
+      "setting-wait-elsewhere"
+    );
+    key("Enter");
+    expect(app.currentView()).toBe("friends");
   });
 
   // spec: 07 T9

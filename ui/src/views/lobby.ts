@@ -1,6 +1,7 @@
 // The lobby on the page (09 LB-16; design/components.md, "State block", "Lobby maps"): what
-// the state block says of it in each state (09 LB-3), with its steps, its button and the
-// check box, and the row of chips, one per casual map.
+// the state block says of it in each state (09 LB-3), with its steps and its button, and
+// the row of chips, one per casual map. Its check boxes are in the Account tab's settings
+// (02 AP-8).
 
 import type { LobbyView, Place, Shell, Snapshot } from "../contract";
 import { byId, h, show } from "../dom";
@@ -18,8 +19,6 @@ export interface LobbyLook {
   button: "start" | "stop" | "both";
   /** Start search may be clicked. */
   startEnabled: boolean;
-  /** The check box shows while the lobby has members (design/screens/12-empty.png). */
-  check: boolean;
 }
 
 /** "Миша, Коля и Дима": names joined, "и" / "and" before the last (design/texts.md). */
@@ -59,7 +58,6 @@ export function lobbyLook(lobby: LobbyView): LobbyLook {
     cap: cap(lobby),
     button: lobby.running ? ("stop" as const) : ("start" as const),
     startEnabled: lobby.canStart,
-    check: lobby.members.length > 0,
   };
   const state = lobby.state;
   switch (state.kind) {
@@ -159,7 +157,7 @@ export function lobbyLook(lobby: LobbyView): LobbyLook {
  * The account cannot work yet (02 AP-1): "Steam token needed" under "Lobby", the three
  * steps not reached, and Start search off (design/components.md, "State block").
  */
-export function noTokenLook(lobby: LobbyView | null): LobbyLook {
+export function noTokenLook(): LobbyLook {
   return {
     cap: t("lobby.cap"),
     title: t("lobby.noToken"),
@@ -167,7 +165,6 @@ export function noTokenLook(lobby: LobbyView | null): LobbyLook {
     step: null,
     button: "start",
     startEnabled: false,
-    check: (lobby?.members.length ?? 0) > 0,
   };
 }
 

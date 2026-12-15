@@ -1325,27 +1325,33 @@ fn a_reset_of_the_joins_stops_the_search() {
 
 // spec: 09 LB-9
 #[test]
-fn a_plain_join_stops_the_search_and_keeps_its_settings() {
+fn a_plain_join_and_the_search_exclude_each_other() {
     let mut test = lobby_test(log_open(), &[2], &[(1, user_in_menu()), (2, out_of_cs2())]);
     test.input(Input::Join(JoinRequest::Lobby));
-    assert_ne!(running_lobby_attempts(&test), Vec::<JoinId>::new());
+    let lobby_attempts = running_lobby_attempts(&test);
+    assert_ne!(lobby_attempts, Vec::<JoinId>::new());
+    // While the search runs, a plain Join does nothing and stops nothing.
     let effects = test.input(Input::Join(JoinRequest::Friend(id(3))));
-    assert_eq!(lobby_stop_reason(&effects), Some(json!("join")));
-    assert_eq!(running_lobby_attempts(&test), Vec::<JoinId>::new());
+    assert_eq!(lobby_stop_reason(&effects), None);
+    assert!(!test.app.joins.is_running(&JoinId::Friend(id(3))));
+    assert_eq!(running_lobby_attempts(&test), lobby_attempts);
+    assert!(test.snapshot().lobby.running);
+
+    // While a plain join runs, Start search is off and does nothing.
+    test.input(Input::Lobby(LobbyInput::Stop));
+    assert!(test.snapshot().lobby.can_start);
+    test.input(Input::Join(JoinRequest::Friend(id(3))));
+    assert!(test.app.joins.is_running(&JoinId::Friend(id(3))));
     let lobby = test.snapshot().lobby;
-    assert!(!lobby.running);
-    assert_eq!(lobby.members, ["someone"], "the member stays");
-    assert!(
-        lobby
-            .chips
-            .iter()
-            .any(|chip| chip.map == "de_dust2" && chip.on)
-    );
-    assert!(test.snapshot().lobby.stopped_by_join);
-    // A later join with no search running says nothing of the lobby.
+    assert!(!lobby.can_start, "Start search is off beside a plain join");
+    test.input(Input::Join(JoinRequest::Lobby));
+    assert!(!test.snapshot().lobby.running);
+    assert_eq!(running_lobby_attempts(&test), Vec::<JoinId>::new());
+    assert_eq!(lobby.members, ["someone"], "the settings stay");
+
+    // Once the plain join ends, the search may start.
     test.input(Input::Cancel(JoinId::Friend(id(3))));
-    test.input(Input::Join(JoinRequest::Friend(id(2))));
-    assert!(!test.snapshot().lobby.stopped_by_join);
+    assert!(test.snapshot().lobby.can_start);
 }
 
 // spec: 09 LB-5, 09 LB-6, 09 LB-3
@@ -1427,8 +1433,16 @@ fn a_member_out_of_casual_stays_listed_and_other_friends_out_of_casual_do_not() 
 
 // spec: 09 LB-8
 #[test]
-fn leaving_a_lobby_map_for_the_menu_makes_the_search_quiet_until_a_casual_match() {
+fn with_pause_in_the_menu_leaving_a_lobby_map_makes_the_search_quiet_until_a_casual_match() {
     let mut test = lobby_test(log_open(), &[], &[(1, user_in_menu())]);
+    assert_eq!(
+        saves(&test.input(Input::Lobby(LobbyInput::PauseInMenu(true))))
+            .last()
+            .map(|settings| settings.lobby_pause_in_menu),
+        Some(true),
+        "the setting is kept"
+    );
+    assert!(test.snapshot().lobby.pause_in_menu);
     test.input(Input::Gsi {
         post: match_post(1, "de_dust2", "casual"),
         lines: Vec::new(),

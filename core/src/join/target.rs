@@ -46,8 +46,8 @@ pub(super) struct TargetView {
 pub(super) enum JoinedWhen {
     /// On the friend's server; neither side reporting one does not count.
     Friend(Option<GameServerId>),
-    /// On that server.
-    Server(GameServerId),
+    /// On one of those servers (09 LB-2: the lobby server and its ties).
+    Servers(Vec<GameServerId>),
     /// In a casual match on one of the maps.
     Maps {
         maps: Vec<String>,
@@ -62,7 +62,9 @@ impl TargetView {
     pub fn is_joined(&self, user: &Presence, state: Option<&UserState>) -> bool {
         match &self.joined {
             JoinedWhen::Friend(server) => user.server_id.is_some() && user.server_id == *server,
-            JoinedWhen::Server(server) => user.server_id == Some(*server),
+            JoinedWhen::Servers(servers) => user
+                .server_id
+                .is_some_and(|server| servers.contains(&server)),
             JoinedWhen::Maps { maps, servers } => {
                 if let Some(map) = state.and_then(|state| state.map.as_ref()) {
                     return map.mode.as_deref() == Some("casual")
@@ -116,19 +118,22 @@ pub(super) fn maps(
 ) -> Option<(Presence, TargetView)> {
     let user_presence = presence_of(answer, user)?;
     let maps = source.maps(join);
-    let server = source.server(join);
+    let targets = source.servers(join);
     let on_map: Vec<(SteamId64, Presence)> = candidates
         .iter()
         .filter_map(|id| Some((*id, presence_of(answer, *id)?)))
         .filter(|(_, player)| {
             player.official
                 && player.map.as_ref().is_some_and(|map| maps.contains(map))
-                && server.is_none_or(|server| player.server_id == Some(server))
+                && (targets.is_empty()
+                    || player
+                        .server_id
+                        .is_some_and(|server| targets.contains(&server)))
         })
         .collect();
     let rules = source.prime(join);
     // A server the user picked is joined whatever "Prime only" says.
-    let prime_only = server.is_none() && rules.is_some_and(|rules| rules.only);
+    let prime_only = targets.is_empty() && rules.is_some_and(|rules| rules.only);
     let mut prime_on_server: BTreeMap<Option<GameServerId>, u64> = BTreeMap::new();
     if rules.is_some() {
         for (_, player) in &on_map {
@@ -175,9 +180,10 @@ pub(super) fn maps(
         join_as: pick.map(|(id, _)| *id),
         status_key: pick.map(|(id, player)| format!("{id}\n{}", player.status_key)),
         prime,
-        joined: match server {
-            Some(server) => JoinedWhen::Server(server),
-            None => JoinedWhen::Maps { maps, servers },
+        joined: if targets.is_empty() {
+            JoinedWhen::Maps { maps, servers }
+        } else {
+            JoinedWhen::Servers(targets)
         },
     };
     Some((user_presence, view))

@@ -61,9 +61,6 @@ function drawn() {
       .map(
         (button) => `${button.textContent}${button.disabled ? " (off)" : ""}`
       ),
-    check: visible(document.getElementById("lobby-wait-elsewhere"))
-      ? element("#lobby-wait-elsewhere").getAttribute("aria-checked")
-      : null,
   };
 }
 
@@ -97,7 +94,7 @@ beforeEach(() => {
 
 describe("the lobby's block", () => {
   // spec: 09 LB-1, 09 LB-3, 09 LB-16
-  it("is set up with its maps and members, Start search, and the check box with members", () => {
+  it("is set up with its maps and members and Start search, its check box gone to the settings", () => {
     shell.push(withLobby());
     expect(drawn()).toEqual({
       cap: "Lobby",
@@ -105,21 +102,16 @@ describe("the lobby's block", () => {
       sentence: "Members: Misha and Kolya. Only Dust II servers are searched.",
       classes: ["step", "step", "step"],
       buttons: ["Start search"],
-      check: "true",
     });
+    expect(element("#state-block").querySelector("[role=checkbox]")).toBeNull();
     element("#state-block button[data-action=lobbyStart]").click();
     expect(shell.sent.at(-1)).toEqual({ type: "lobbyStart" });
-    element("#lobby-wait-elsewhere").click();
-    expect(shell.sent.at(-1)).toEqual({
-      type: "lobbyWaitElsewhere",
-      on: false,
-    });
-    // Without members: no check box, the lone sentence; without a map, Start is off.
+    // Without members, the lone sentence; without a map, or beside a plain join, Start is
+    // off (09 LB-1, LB-9).
     shell.push(withLobby({ members: [], canStart: false, maps: [] }));
     expect(drawn()).toMatchObject({
       sentence: "No members: any  server with a free slot.",
       buttons: ["Start search (off)"],
-      check: null,
     });
   });
 
@@ -223,7 +215,6 @@ describe("the lobby's block", () => {
       title: "On Dust II",
       sentence:
         "Dust II, 5 : 3. After the match a Dust II, Mirage server is searched; if the server itself changes to one, it stops.",
-      check: null,
     });
   });
 
@@ -256,10 +247,10 @@ describe("the lobby's block", () => {
   });
 
   // spec: 09 LB-9
-  it("gives the block to a plain join, which says the lobby stopped and kept its settings", () => {
+  it("gives the block to a plain join, which says nothing of the lobby", () => {
     shell.push(
       withLobby(
-        { stoppedByJoin: true },
+        { canStart: false },
         {
           friends: [friend({ name: "Kolya", join: "waiting" })],
           joins: [
@@ -276,11 +267,141 @@ describe("the lobby's block", () => {
     );
     expect(drawn()).toMatchObject({
       cap: "Joining",
-      sentence:
-        "Waiting for a free slot on the server: Dust II, 3 : 1. The lobby is stopped; its settings are kept.",
+      sentence: "Waiting for a free slot on the server: Dust II, 3 : 1.",
       buttons: ["Cancel"],
-      check: null,
     });
+  });
+
+  // spec: 09 LB-9
+  it("turns Join off on every row while the search runs, the tooltip saying why", () => {
+    const other = "76561198000000099";
+    shell.push(
+      withLobby(
+        { ...RUNNING, state: { kind: "waitingNoServer" } },
+        {
+          friends: [
+            friend({ name: "Kolya" }),
+            friend({ steamId: other, name: "Misha", lobbyServer: true }),
+          ],
+        }
+      )
+    );
+    const joins = [
+      ...document.querySelectorAll<HTMLButtonElement>(
+        "#friends [data-action=join]"
+      ),
+    ];
+    expect(joins.map((join) => [join.disabled, join.title])).toEqual([
+      [true, "Joins from the lists are off while the lobby searches"],
+      [true, "Joins from the lists are off while the lobby searches"],
+    ]);
+    joins[0]?.click();
+    expect(shell.sent.some((input) => input.type === "join")).toBe(false);
+    // The names stay in the main colour, and the lobby server is still named.
+    expect(document.querySelectorAll("#friends .friend.off").length).toBe(0);
+    expect(element("#friends .friend:last-child .game-line").textContent).toBe(
+      "Dust II3 : 1·lobby server"
+    );
+
+    // Stopped: Join again.
+    shell.push(withLobby({}, { friends: [friend({ name: "Kolya" })] }));
+    const join = button("#friends [data-action=join]");
+    expect([join.disabled, join.title]).toEqual([false, ""]);
+
+    // In Russian, after the language button.
+    shell.push(
+      withLobby(
+        { ...RUNNING, state: { kind: "waitingNoServer" } },
+        { friends: [friend({ name: "Kolya" })] }
+      )
+    );
+    element("#language-btn").click();
+    expect(button("#friends [data-action=join]").title).toBe(
+      "Подключение из списков недоступно, пока идёт поиск лобби"
+    );
+  });
+});
+
+describe("the Account tab's settings", () => {
+  /** The rows as the user reads them: label, sentence, checked. */
+  function settings() {
+    return [
+      ...document.querySelectorAll<HTMLElement>("#settings .setting-row"),
+    ].map((row) => [
+      row.querySelector(".setting-label")?.textContent,
+      row.querySelector(".setting-sub")?.textContent,
+      row.getAttribute("aria-checked"),
+    ]);
+  }
+
+  // spec: 02 AP-8, 09 LB-8, 09 LB-6, 04 §8.4
+  it("lists the three check boxes with their sentences, checked as the core says", () => {
+    shell.push(withLobby());
+    expect(element("#settings").closest("#account-view")).not.toBeNull();
+    expect(element("#settings .maps-section-head").textContent.trim()).toBe(
+      "Settings"
+    );
+    expect(settings()).toEqual([
+      [
+        "Pause in the menu",
+        "After leaving a match for the main menu, the lobby's search joins nothing until the next casual match or Start search.",
+        "false",
+      ],
+      [
+        "Prime only",
+        "Lists and joins by map only servers where a player with a sign of Prime is seen. No proof that the server is all Prime.",
+        "false",
+      ],
+      [
+        "Wait on another server",
+        "While the lobby server is full, the search plays on another server of a lobby map and moves over once a slot opens.",
+        "true",
+      ],
+    ]);
+    for (const box of document.querySelectorAll("#settings .setting-row"))
+      expect(box.getAttribute("role")).toBe("checkbox");
+    // Neither the Servers tab nor the state block keeps a check box.
+    expect(document.querySelector(".view-tools [role=checkbox]")).toBeNull();
+    expect(document.querySelector("#state-block [role=checkbox]")).toBeNull();
+  });
+
+  // spec: 02 AP-8, 09 LB-8
+  it("asks the core to turn a box over, and follows what the core answers", () => {
+    shell.push(withLobby());
+    element("#setting-pause-in-menu").click();
+    expect(shell.sent.at(-1)).toEqual({ type: "lobbyPauseInMenu", on: true });
+    expect(element("#setting-pause-in-menu").getAttribute("aria-checked")).toBe(
+      "false"
+    );
+    element("#setting-prime-only").click();
+    expect(shell.sent.at(-1)).toEqual({ type: "setPrimeOnly", on: true });
+    element("#setting-wait-elsewhere").click();
+    expect(shell.sent.at(-1)).toEqual({
+      type: "lobbyWaitElsewhere",
+      on: false,
+    });
+
+    const answered = withLobby({ pauseInMenu: true, waitElsewhere: false });
+    shell.push({ ...answered, maps: { ...answered.maps, primeOnly: true } });
+    expect(settings().map((row) => row[2])).toEqual(["true", "true", "false"]);
+    element("#setting-pause-in-menu").click();
+    expect(shell.sent.at(-1)).toEqual({ type: "lobbyPauseInMenu", on: false });
+  });
+
+  // spec: 02 AP-8, 07 I2
+  it("speaks Russian, impersonally", () => {
+    shell.push(withLobby({}, { language: "ru" }));
+    expect(element("#settings .maps-section-head").textContent.trim()).toBe(
+      "Настройки"
+    );
+    expect(settings().map((row) => row[0])).toEqual([
+      "Пауза в меню",
+      "Только Prime",
+      "Ждать на другом сервере",
+    ]);
+    expect(settings()[0]?.[1]).toBe(
+      "Если выйти из матча в главное меню, поиск лобби никуда не подключает до следующего матча casual или до кнопки «Начать поиск»."
+    );
   });
 });
 

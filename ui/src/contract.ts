@@ -172,11 +172,13 @@ export interface LobbyView {
   /** The members' names, in the order added. */
   members: string[];
   waitElsewhere: boolean;
+  /** "Pause in the menu" (09 LB-8). */
+  pauseInMenu: boolean;
+  /** The search runs, quiet or not: every row's Join is off (09 LB-9). */
   running: boolean;
+  /** A map in casual, and no plain join running (09 LB-1, LB-9). */
   canStart: boolean;
   state: LobbyState;
-  /** A plain Join stopped the search (09 LB-9). */
-  stoppedByJoin: boolean;
 }
 
 export type GsiIndicator =
@@ -241,6 +243,7 @@ export type PageInput =
   | { type: "lobbyMap"; map: string }
   | { type: "lobbyMember"; id: string }
   | { type: "lobbyWaitElsewhere"; on: boolean }
+  | { type: "lobbyPauseInMenu"; on: boolean }
   | { type: "lobbyStart" }
   | { type: "lobbyStop" }
   | { type: "setPrimeOnly"; on: boolean }

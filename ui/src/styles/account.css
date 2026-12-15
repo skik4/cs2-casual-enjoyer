@@ -97,6 +97,47 @@
   flex-direction: column;
 }
 
+/* ===== Settings (02 AP-8) ===== */
+/* The head as the Servers tab's sections have it, then one row per check box:
+   the box at the left, its label over its sentence, 14 apart */
+.settings-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.check-box.setting-row {
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+}
+
+/* The box beside the label's first line */
+.setting-row .check-box-mark {
+  margin-top: 1px;
+}
+
+.setting-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.setting-label {
+  font-size: 14.5px;
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
+}
+
+.setting-sub {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
 /* ===== Setup ===== */
 /* Three numbered steps 18 apart, then the help link and Load friends */
 .account-setup {

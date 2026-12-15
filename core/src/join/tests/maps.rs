@@ -313,9 +313,15 @@ fn the_lobbys_attempts_hold_no_update_and_a_plain_join_does() {
     sim.maps.label = Some("Dust II".to_owned());
     sim.start(JoinId::LobbyMaps);
     assert!(sim.joins.is_running(&JoinId::LobbyMaps));
-    assert!(!sim.joins.any_running(), "a running search holds nothing");
+    assert!(
+        !sim.joins.any_plain_running(),
+        "a running search holds nothing"
+    );
     sim.start(dust2());
-    assert!(sim.joins.any_running(), "a map join holds the install");
+    assert!(
+        sim.joins.any_plain_running(),
+        "a map join holds the install"
+    );
 }
 
 // spec: 09 LB-8, 09 LB-12

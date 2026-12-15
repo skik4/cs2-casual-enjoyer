@@ -29,7 +29,14 @@ fn on(n: u64, server: GameServerId, map: &str) -> Member {
 }
 
 fn running(lobby_maps: &[&str]) -> Lobby {
-    let mut lobby = Lobby::new(maps(lobby_maps), true);
+    let mut lobby = Lobby::new(maps(lobby_maps), true, false);
+    lobby.start();
+    lobby
+}
+
+/// A running search with "Pause in the menu" on (09 LB-8).
+fn pausing(lobby_maps: &[&str]) -> Lobby {
+    let mut lobby = Lobby::new(maps(lobby_maps), true, true);
     lobby.start();
     lobby
 }
@@ -49,30 +56,121 @@ fn the_lobby_server_has_the_most_members_and_the_user_counts_with_them() {
         (found.server, found.members.clone()),
         (server(B), vec![id(4), id(5)])
     );
-    assert!(!found.user);
+    assert!(!found.user && found.ties.is_empty());
 
-    // The user on A makes it two against two; the lowest member id breaks the tie.
+    // The user on B makes it three: nowhere to go.
+    let on_b = User {
+        server: Some(server(B)),
+        casual_map: Some("de_mirage"),
+    };
+    let found = lobby_server(&lobby, on_b, &members).unwrap();
+    assert_eq!(found.server, server(B));
+    assert!(found.user);
+
+    // The user on A makes it two against two: B is the target, the user's own A is none.
     let user = User {
         server: Some(server(A)),
         casual_map: Some("de_dust2"),
     };
     let found = lobby_server(&lobby, user, &members).unwrap();
-    assert_eq!(found.server, server(A), "two, with member 3 below 4");
-    assert!(found.user);
+    assert_eq!(found.server, server(B), "the tie goes for the other server");
+    assert!(!found.user && found.ties.is_empty());
 }
 
 // spec: 09 LB-2
 #[test]
-fn a_server_with_a_member_beats_the_user_alone_and_none_is_found_off_the_lobby_maps() {
+fn a_tie_goes_for_every_tied_server_and_the_first_slot_on_any_counts() {
+    let lobby = maps(&["de_dust2"]);
+    let mut kolya = on(4, server(B), "de_dust2");
+    let misha = on(3, server(C), "de_dust2");
+    // From the menu: both servers, the lowest member id named first.
+    let found = lobby_server(&lobby, User::default(), &[kolya.clone(), misha.clone()]).unwrap();
+    assert_eq!(found.server, server(C), "member 3 below 4");
+    assert_eq!(
+        found
+            .targets()
+            .map(|entry| entry.server)
+            .collect::<Vec<_>>(),
+        [server(C), server(B)]
+    );
+    assert!(!found.free_slot);
+    // A slot on either one is a slot for the attempt.
+    kolya.connect = true;
+    let found = lobby_server(&lobby, User::default(), &[kolya, misha]).unwrap();
+    assert!(found.free_slot);
+}
+
+// spec: 09 LB-2
+#[test]
+fn a_tie_with_the_users_own_server_targets_the_others_and_a_slot_there_counts_for_nothing() {
     let lobby = maps(&["de_dust2"]);
     let user = User {
         server: Some(server(A)),
         casual_map: Some("de_dust2"),
     };
-    let members = [on(3, server(B), "de_dust2")];
+    // One each on A (the user), B and C: B and C are the targets.
+    let mut here = on(9, server(A), "de_dust2");
+    here.connect = true;
+    let members = [on(4, server(B), "de_dust2"), on(3, server(C), "de_dust2")];
+    let found = lobby_server(&lobby, user, &members).unwrap();
+    assert!(!found.user);
     assert_eq!(
-        lobby_server(&lobby, user, &members).unwrap().server,
-        server(B)
+        found
+            .targets()
+            .map(|entry| entry.server)
+            .collect::<Vec<_>>(),
+        [server(C), server(B)]
+    );
+    assert!(!found.free_slot);
+    // A member beside the user on A makes A two: nowhere to go, whatever A shows.
+    let found = lobby_server(&lobby, user, &[here.clone(), members[0].clone()]).unwrap();
+    assert!(found.user && found.ties.is_empty());
+    // A slot on the user's own server is no slot for the attempt; one on B names B first.
+    let mut b_free = members[0].clone();
+    b_free.connect = true;
+    let lone = User {
+        server: Some(server(A)),
+        casual_map: Some("de_dust2"),
+    };
+    let found = lobby_server(&lobby, lone, &[b_free, members[1].clone()]).unwrap();
+    assert_eq!(
+        found.server,
+        server(B),
+        "the one with a slot is named first"
+    );
+    assert!(found.free_slot);
+}
+
+// spec: 09 LB-2
+#[test]
+fn the_user_counts_as_any_member_and_none_is_found_off_the_lobby_maps() {
+    let lobby = maps(&["de_dust2"]);
+    let user = User {
+        server: Some(server(A)),
+        casual_map: Some("de_dust2"),
+    };
+    // One against one: the user goes for the member's server, as the member, running the
+    // app too, goes for the user's (the swap of 09 LB-2, checked in sim.rs).
+    let members = [on(3, server(B), "de_dust2")];
+    let found = lobby_server(&lobby, user, &members).unwrap();
+    assert_eq!(found.server, server(B));
+    assert!(!found.user);
+    let theirs = lobby_server(
+        &lobby,
+        User {
+            server: Some(server(B)),
+            casual_map: Some("de_dust2"),
+        },
+        &[Member {
+            id: id(1),
+            ..on(1, server(A), "de_dust2")
+        }],
+    )
+    .unwrap();
+    assert_eq!(
+        theirs.server,
+        server(A),
+        "the same rule from the member's side"
     );
     assert_eq!(
         lobby_server(&lobby, user, &[]).unwrap().server,
@@ -186,9 +284,35 @@ fn at_gameover_the_search_starts_again_and_a_lobby_map_loaded_by_itself_stops_it
 
 // spec: 09 LB-8
 #[test]
-fn leaving_a_match_for_the_menu_makes_the_search_quiet_until_a_casual_match() {
+fn by_default_leaving_a_match_for_the_menu_leaves_the_search_going() {
     let active = maps(&["de_dust2"]);
     let mut lobby = running(&["de_dust2"]);
+    lobby.on_cs2(Some(true), true, false);
+    lobby.on_cs2(Some(false), false, false);
+    assert!(!lobby.quiet());
+    assert_eq!(
+        lobby.wants(None, User::default(), &active, false),
+        [Want::Maps]
+    );
+}
+
+// spec: 09 LB-8
+#[test]
+fn turning_pause_in_the_menu_off_wakes_a_quiet_search() {
+    let mut lobby = pausing(&["de_dust2"]);
+    lobby.on_cs2(Some(true), true, false);
+    lobby.on_cs2(Some(false), false, false);
+    assert!(lobby.quiet());
+    assert!(!lobby.set_pause_in_menu(true), "no change");
+    assert!(lobby.set_pause_in_menu(false));
+    assert!(!lobby.quiet());
+}
+
+// spec: 09 LB-8
+#[test]
+fn with_pause_in_the_menu_leaving_a_match_makes_the_search_quiet_until_a_casual_match() {
+    let active = maps(&["de_dust2"]);
+    let mut lobby = pausing(&["de_dust2"]);
     lobby.on_cs2(Some(true), true, false);
     lobby.on_cs2(Some(false), false, false);
     assert!(lobby.quiet());
@@ -199,7 +323,7 @@ fn leaving_a_match_for_the_menu_makes_the_search_quiet_until_a_casual_match() {
     // A search that runs when the user leaves goes on; the menu from the start is no leave.
     lobby.on_cs2(Some(false), false, true);
     assert!(!lobby.quiet());
-    let mut fresh = running(&["de_dust2"]);
+    let mut fresh = pausing(&["de_dust2"]);
     fresh.on_cs2(None, false, false);
     fresh.on_cs2(Some(false), false, false);
     assert!(!fresh.quiet());
@@ -260,7 +384,7 @@ fn nothing_to_join_keeps_waiting_and_other_ends_stop_the_search() {
 // spec: 09 LB-1, 09 LB-14
 #[test]
 fn maps_and_members_go_in_and_out_and_maps_off_the_rotation_are_not_searched() {
-    let mut lobby = Lobby::new(maps(&["de_mirage", "de_dust2", "de_thera"]), true);
+    let mut lobby = Lobby::new(maps(&["de_mirage", "de_dust2", "de_thera"]), true, false);
     let casual = maps(&["de_dust2", "de_mirage"]);
     assert_eq!(
         lobby.active_maps(Some(&casual)),

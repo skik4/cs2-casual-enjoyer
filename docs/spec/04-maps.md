@@ -653,7 +653,8 @@ Rules:
 - A running map or pinned join reads the switch again in every iteration, and judges each server by that iteration's fresh presence. A Prime candidate who moved on takes the server's mark along (`src/game/join-manager.js:259-276`).
 - It is saved in the settings as `maps_prime_only: true`, and removed when off. It is restored at start (`src/ui/map-finder-view.js:270-280`, `src/core/app.js:302`). A failed save is logged, and the switch stays as clicked.
 - When it hides every known server, the empty list says "No server with a visible Prime player right now. The others are hidden by "Prime only". Still searching."
-- **1.0, variant 1 (design/components.md, "Check box"):** the switch is the Servers tab's tool, beside the tabs ([07](07-ui-shell-security-and-updates.md) L6): a check box 16 square, radius 2, outlined in the edge colour while off, filled blue with a drawn white check while on, 8 from its label "Prime only" ("Только Prime") in the secondary grey. It is a button announced as a check box, checked as the core's snapshot says; a click asks the core to turn it over. _Test_: `ui/src/tests/servers.test.ts` "has Prime only as a check box, checked as the core says, which a click asks the core to turn over"; `ui/src/tests/style.test.ts` "draws Prime only as the design's check box: …".
+- **1.0, variant 1 (design/components.md, "Check box"):** the switch is the Servers tab's tool, beside the tabs ([07](07-ui-shell-security-and-updates.md) L6): a check box 16 square, radius 2, outlined in the edge colour while off, filled blue with a drawn white check while on, 8 from its label "Prime only" ("Только Prime") in the secondary grey. It is a button announced as a check box, checked as the core's snapshot says; a click asks the core to turn it over. _Test_: `ui/src/tests/servers.test.ts` "has Prime only as a check box in the Account tab's settings, which a click asks the core to turn over"; `ui/src/tests/style.test.ts` "draws Prime only as the design's check box: …".
+- **1.0 (owner, 2026-11-29):** the check box moves to the Account tab's settings ([02](02-account-and-friends.md) AP-8), with the sentence "Lists and joins by map only servers where a player with a sign of Prime is seen. No proof that the server is all Prime." ("Показывать и подключать к карте только серверы, где виден игрок с признаком Prime. Это не гарантия, что на сервере только Prime.") The Servers tab has no tool beside the tabs then. Its empty text adds where the check box is: "The others are hidden by "Prime only" on the Account tab." ("Остальные скрыты галочкой «Только Prime» на вкладке «Аккаунт».")
 
 Why:
 
@@ -878,7 +879,7 @@ Look: Steam's compact, friends-list-like style (**Decision (owner, 2026-11-03)**
 **1.0, variant 1 (design/components.md, "Tabs", "Map and server rows", "Sources and key"; design/screens/08-servers.png, 09-sources.png):**
 
 - The tab is "Servers" ("Серверы"), in the Maps tab's place, with the same count ([07](07-ui-shell-security-and-updates.md) L4, L5). The core still calls its view `maps` (6.1).
-- The tab's tool beside the tabs is the "Prime only" check box (8.4; 07 L6). The status line leaves the tab bar.
+- The tab's tool beside the tabs is the "Prime only" check box (8.4; 07 L6). The status line leaves the tab bar. **Owner, 2026-11-29:** the check box moves to the Account tab's settings (8.4), and the tab has no tool.
 - The tab's content, top to bottom, on the window's ground with no box or line:
   - the status line (10.2);
   - the pinned row while maps are pinned (12.2), until the lobby replaces it (design/plan.md, stage 8);
@@ -887,7 +888,7 @@ Look: Steam's compact, friends-list-like style (**Decision (owner, 2026-11-03)**
   - "Steam Web API key" ("Ключ Steam Web API"), a head of the same look, over the key's rows (9.3).
 - The heads are 26 below the list and 22 apart, their rows 6 under them.
 - A map row's sign is a drawn chevron in place of the triangle (10.4). The links of the sources and the key are long buttons.
-- _Test_: `ui/src/tests/servers.test.ts` "is named Servers, counts its maps, and has Prime only beside the tabs and the status line over its rows"; `ui/src/tests/page.test.ts` "tells the core which tab is open, and shows each tab's tool with it alone".
+- _Test_: `ui/src/tests/servers.test.ts` "is named Servers, counts its maps, and has no tool beside the tabs and the status line over its rows"; `ui/src/tests/page.test.ts` "tells the core which tab is open, and shows each tab's tool with it alone".
 
 ### 10.2 Status line and empty list
 

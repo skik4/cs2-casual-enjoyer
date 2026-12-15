@@ -58,6 +58,8 @@ pub enum PageInput {
     LobbyMember { id: String },
     /// "Wait on another server" (09 LB-6).
     LobbyWaitElsewhere { on: bool },
+    /// "Pause in the menu" (09 LB-8).
+    LobbyPauseInMenu { on: bool },
     /// "Start search" (09 LB-1).
     LobbyStart,
     /// "Stop" (09 LB-13).
@@ -158,6 +160,7 @@ pub fn to_input(page: PageInput) -> Option<Input> {
         PageInput::LobbyMap { map } => Input::Lobby(LobbyInput::Map(valid_map(map)?)),
         PageInput::LobbyMember { id } => Input::Lobby(LobbyInput::Member(SteamId64::parse(&id)?)),
         PageInput::LobbyWaitElsewhere { on } => Input::Lobby(LobbyInput::WaitElsewhere(on)),
+        PageInput::LobbyPauseInMenu { on } => Input::Lobby(LobbyInput::PauseInMenu(on)),
         PageInput::LobbyStart => Input::Join(JoinRequest::Lobby),
         PageInput::LobbyStop => Input::Lobby(LobbyInput::Stop),
         PageInput::SetPrimeOnly { on } => Input::SetPrimeOnly(on),
@@ -309,6 +312,10 @@ mod tests {
         assert!(matches!(
             read(json!({ "type": "lobbyWaitElsewhere", "on": false })),
             Some(Input::Lobby(LobbyInput::WaitElsewhere(false)))
+        ));
+        assert!(matches!(
+            read(json!({ "type": "lobbyPauseInMenu", "on": true })),
+            Some(Input::Lobby(LobbyInput::PauseInMenu(true)))
         ));
         assert!(matches!(
             read(json!({ "type": "lobbyStart" })),

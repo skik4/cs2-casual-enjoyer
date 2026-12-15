@@ -2,8 +2,6 @@
 //! wants of the join engine. It never sends a connect itself (09 LB-12): the app starts and
 //! cancels the attempts it names.
 
-use std::cmp::Reverse;
-
 use crate::join::EndReason;
 use crate::steam::presence::GameServerId;
 use crate::steam_id::SteamId64;
@@ -40,7 +38,7 @@ pub struct User<'a> {
     pub casual_map: Option<&'a str>,
 }
 
-/// The lobby server (09 LB-2).
+/// The lobby server (09 LB-2), and the servers tied with it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LobbyServer {
     /// The server.
@@ -49,16 +47,28 @@ pub struct LobbyServer {
     pub map: String,
     /// The members on it, in the lobby's order.
     pub members: Vec<SteamId64>,
-    /// The user is on it.
+    /// The user is on it, and no other server ties with it: nowhere to go.
     pub user: bool,
-    /// A member on it shows a connect.
+    /// A member on it, or on a tied server, shows a connect.
     pub free_slot: bool,
+    /// The other servers with as many of the lobby, the user's own left out: `lobby-server`
+    /// goes for them too, and joins whichever shows a slot first (09 LB-2).
+    pub ties: Vec<LobbyServer>,
 }
 
-/// The lobby server (09 LB-2): among the official casual servers on a lobby map whose match is not
-/// over, where the user or a member plays, the one with the most of them, the user counted
-/// with the members. A server with a member beats one with the user alone; then the lowest
-/// `SteamID64` among their members wins.
+impl LobbyServer {
+    /// Every server `lobby-server` goes for: this one, then its ties.
+    pub fn targets(&self) -> impl Iterator<Item = &Self> {
+        std::iter::once(self).chain(&self.ties)
+    }
+}
+
+/// The lobby server (09 LB-2): among the official casual servers on a lobby map whose match
+/// is not over, where the user or a member plays, the one with the most of them, the user
+/// counted as any member (owner, 2026-11-29). A tie goes to the first free slot: the tied
+/// servers but the user's own all become targets, one that shows a slot named first, then
+/// the lowest member `SteamID64`. A user whose server ties with others is not on the lobby
+/// server.
 #[must_use]
 pub fn lobby_server(maps: &[String], user: User<'_>, members: &[Member]) -> Option<LobbyServer> {
     let mut servers: Vec<LobbyServer> = Vec::new();
@@ -73,6 +83,7 @@ pub fn lobby_server(maps: &[String], user: User<'_>, members: &[Member]) -> Opti
                     members: Vec::new(),
                     user: false,
                     free_slot: false,
+                    ties: Vec::new(),
                 });
                 servers.len() - 1
             })
@@ -98,13 +109,24 @@ pub fn lobby_server(maps: &[String], user: User<'_>, members: &[Member]) -> Opti
         let index = entry(&mut servers, server, map);
         servers[index].user = true;
     }
-    servers.into_iter().max_by_key(|entry| {
-        (
-            entry.members.len() + usize::from(entry.user),
-            !entry.members.is_empty(),
-            Reverse(entry.members.iter().min().copied()),
-        )
-    })
+    let count = |entry: &LobbyServer| entry.members.len() + usize::from(entry.user);
+    let most = servers.iter().map(count).max()?;
+    let mut top: Vec<LobbyServer> = servers
+        .into_iter()
+        .filter(|entry| count(entry) == most)
+        .collect();
+    if top.len() == 1 {
+        return top.pop();
+    }
+    // A tie: the user's own server is no target; the others race for the first slot.
+    top.retain(|entry| !entry.user);
+    // Named first: one that shows a slot, so the page names where the attempt goes; then
+    // the lowest member id.
+    top.sort_by_key(|entry| (!entry.free_slot, entry.members.iter().min().copied()));
+    let mut first = top.remove(0);
+    first.free_slot |= top.iter().any(|entry| entry.free_slot);
+    first.ties = top;
+    Some(first)
 }
 
 /// The lobby's attempts whose target the user has reached, which the engine is left to end as
@@ -153,6 +175,8 @@ pub struct Lobby {
     maps: Vec<String>,
     members: Vec<SteamId64>,
     wait_elsewhere: bool,
+    /// "Pause in the menu" (09 LB-8).
+    pause_in_menu: bool,
     running: bool,
     /// Fallen quiet in the menu (09 LB-8).
     quiet: bool,
@@ -170,12 +194,13 @@ pub struct Lobby {
 }
 
 impl Lobby {
-    /// The lobby of the saved settings: its maps, and the check box (09 LB-1).
+    /// The lobby of the saved settings: its maps, and the check boxes (09 LB-1).
     #[must_use]
-    pub fn new(maps: Vec<String>, wait_elsewhere: bool) -> Self {
+    pub fn new(maps: Vec<String>, wait_elsewhere: bool, pause_in_menu: bool) -> Self {
         Self {
             maps,
             wait_elsewhere,
+            pause_in_menu,
             ..Self::default()
         }
     }
@@ -202,6 +227,23 @@ impl Lobby {
     #[must_use]
     pub const fn wait_elsewhere(&self) -> bool {
         self.wait_elsewhere
+    }
+
+    /// "Pause in the menu".
+    #[must_use]
+    pub const fn pause_in_menu(&self) -> bool {
+        self.pause_in_menu
+    }
+
+    /// "Pause in the menu" clicked; off wakes a quiet search (09 LB-8). Returns whether it
+    /// changed.
+    pub fn set_pause_in_menu(&mut self, on: bool) -> bool {
+        let changed = self.pause_in_menu != on;
+        self.pause_in_menu = on;
+        if !on {
+            self.quiet = false;
+        }
+        changed
     }
 
     /// Whether the search runs.
@@ -272,8 +314,7 @@ impl Lobby {
         self.server_missing = None;
     }
 
-    /// Stop, a plain Join, or an end that stops the search (09 LB-9, LB-13). The settings
-    /// stay.
+    /// Stop, or an end that stops the search (09 LB-13). The settings stay.
     pub fn stop(&mut self) {
         self.running = false;
         self.quiet = false;
@@ -281,12 +322,16 @@ impl Lobby {
         self.server_missing = None;
     }
 
-    /// What CS2 shows now (09 LB-8): `in_match` none while it says nothing. Going from a
-    /// match to the menu while no lobby attempt runs makes the search quiet; a casual match
-    /// wakes it.
+    /// What CS2 shows now (09 LB-8): `in_match` none while it says nothing. With "Pause in
+    /// the menu" on, going from a match to the menu while no lobby attempt runs makes the
+    /// search quiet; a casual match wakes it.
     pub fn on_cs2(&mut self, in_match: Option<bool>, casual_match: bool, attempt_runs: bool) {
         if self.running {
-            if self.was_in_match == Some(true) && in_match == Some(false) && !attempt_runs {
+            if self.pause_in_menu
+                && self.was_in_match == Some(true)
+                && in_match == Some(false)
+                && !attempt_runs
+            {
                 self.quiet = true;
             }
             if casual_match {
@@ -362,5 +407,7 @@ impl Lobby {
     }
 }
 
+#[cfg(test)]
+mod sim;
 #[cfg(test)]
 mod tests;

@@ -281,8 +281,6 @@ pub struct App {
     lobby: Lobby,
     /// The start number of each lobby attempt whose end the lobby has read (09 LB-13).
     lobby_ends_seen: HashMap<JoinId, u64>,
-    /// A plain Join stopped the lobby's search last (09 LB-9).
-    lobby_stopped_by_join: bool,
     /// The engine's resets the lobby has read (09 LB-13).
     lobby_resets_seen: u64,
     casual: CasualMaps,
@@ -336,6 +334,7 @@ impl App {
         let lobby = Lobby::new(
             settings.lobby_maps.clone(),
             !settings.lobby_wait_elsewhere_off,
+            settings.lobby_pause_in_menu,
         );
         Self {
             account: Account::new(&settings),
@@ -347,7 +346,6 @@ impl App {
             finder,
             lobby,
             lobby_ends_seen: HashMap::new(),
-            lobby_stopped_by_join: false,
             lobby_resets_seen: 0,
             casual: CasualMaps::default(),
             picked: HashMap::new(),
@@ -517,7 +515,7 @@ impl App {
 
     /// The update's inputs (07 §10).
     fn update_input(&mut self, input: Input, out: &mut Vec<Effect>) {
-        let running = self.joins.any_running();
+        let running = self.joins.any_plain_running();
         let commands = match input {
             Input::CheckForUpdate => self.updater.user_check(),
             Input::InstallUpdate => self.updater.install(running),
@@ -546,7 +544,7 @@ impl App {
     /// An update waiting for the joins installs once none runs (owner's decision of
     /// 2026-11-08).
     fn update_waits(&mut self, out: &mut Vec<Effect>) {
-        let running = self.joins.any_running();
+        let running = self.joins.any_plain_running();
         out.extend(
             self.updater
                 .joins_changed(running)

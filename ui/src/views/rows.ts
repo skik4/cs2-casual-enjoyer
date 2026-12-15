@@ -2,9 +2,10 @@
 // server rows alike (03 §11, 04 §10.6; design/components.md, "Friend row"). A running join
 // shows Cancel and no word: its status is in the state block. A row that cannot be joined
 // shows Join off and says why as the last word of its second line. Every other row shows
-// Join, which waits for a slot by itself. A friend's row has the in-lobby square before its
-// button (09 LB-1), and ends its second line with "lobby server" on the lobby server
-// (09 LB-16).
+// Join, which waits for a slot by itself. While the lobby's search runs, Join is off on
+// every row with its reason in the button's tooltip, and a row whose own join runs keeps
+// its Cancel (09 LB-9). A friend's row has the in-lobby square before its button
+// (09 LB-1), and ends its second line with "lobby server" on the lobby server (09 LB-16).
 
 import type { FriendRow, JoinStatus } from "../contract";
 import { h } from "../dom";
@@ -17,17 +18,21 @@ export interface Reason {
   here: boolean;
 }
 
-/** A row's one button, and the reason when it is off. */
+/**
+ * A row's one button, and the reason when it is off. `blocked` is Join off for the lobby's
+ * search, its reason in the tooltip (09 LB-9).
+ */
 export interface RowLook {
-  button: "join" | "cancel" | "off";
+  button: "join" | "cancel" | "off" | "blocked";
   reason: Reason | null;
 }
 
-/** A row's button as it is drawn. */
+/** A row's button as it is drawn; `title` is its tooltip, empty for none. */
 export interface ButtonLook {
   text: string;
   className: string;
   disabled: boolean;
+  title: string;
 }
 
 /** A neutral silhouette until Steam names a picture (02 RW-1). */
@@ -74,41 +79,48 @@ export function matchOver(): Reason {
 /**
  * A row's look (03 §11, 04 §10.6): Cancel while its join runs, with no word; Join off
  * while its join shows that it landed, as `landed` says, since the user is there now;
- * Join off with `blocked` when the row cannot be joined; Join otherwise, whether a slot
- * shows or not.
+ * Join off with `blocked` when the row cannot be joined; Join off while the lobby's search
+ * runs (09 LB-9); Join otherwise, whether a slot shows or not.
  */
 export function rowLook(
   status: JoinStatus | null,
   blocked: Reason | null,
-  landed: Reason
+  landed: Reason,
+  searching = false
 ): RowLook {
   if (isRunning(status)) return { button: "cancel", reason: null };
   if (status === "joined") return { button: "off", reason: landed };
   if (blocked) return { button: "off", reason: blocked };
+  if (searching) return { button: "blocked", reason: null };
   return { button: "join", reason: null };
 }
 
-/** The button of a look: Join in Steam's blue, Cancel in grey, Join off (07 V3). */
+/**
+ * The button of a look: Join in Steam's blue, Cancel in grey, Join off (07 V3); off for
+ * the lobby's search with the reason in its tooltip (09 LB-9).
+ */
 export function buttonLook(look: RowLook): ButtonLook {
   if (look.button === "cancel") {
     return {
       text: t("common.cancel"),
       className: "action-btn cancel-btn",
       disabled: false,
+      title: "",
     };
   }
   return {
     text: t("common.join"),
     className: "action-btn",
-    disabled: look.button === "off",
+    disabled: look.button !== "join",
+    title: look.button === "blocked" ? t("rows.searchOn") : "",
   };
 }
 
 /**
  * A friend's look (02 §13, §14): Join off on the user's own server (02 RW-7), and for a
- * lobby member out of casual (09 LB-10).
+ * lobby member out of casual (09 LB-10); off on every row while the search runs (09 LB-9).
  */
-export function friendLook(row: FriendRow): RowLook {
+export function friendLook(row: FriendRow, searching = false): RowLook {
   const blocked = row.casual
     ? row.here
       ? sameServer()
@@ -116,13 +128,14 @@ export function friendLook(row: FriendRow): RowLook {
     : row.inLobby
       ? notInCasual()
       : null;
-  return rowLook(row.join, blocked, sameServer());
+  return rowLook(row.join, blocked, sameServer(), searching);
 }
 
 /** The word a friend's second line ends with: why Join is off, else "lobby server". */
 export function friendWord(row: FriendRow, look: RowLook): Reason | null {
   if (look.reason) return look.reason;
-  return row.lobbyServer && look.button === "join" ? lobbyServer() : null;
+  const joinable = look.button === "join" || look.button === "blocked";
+  return row.lobbyServer && joinable ? lobbyServer() : null;
 }
 
 /**
@@ -181,11 +194,12 @@ export function applyButton(
   if (button.className !== className) button.className = className;
   if (button.textContent !== drawn.text) button.textContent = drawn.text;
   if (button.disabled !== drawn.disabled) button.disabled = drawn.disabled;
+  if (button.title !== drawn.title) button.title = drawn.title;
   button.dataset.running = look.button === "cancel" ? "1" : "0";
 }
 
 /** One friend row (02 §13): avatar, name, where they play, the one button. */
-export function friendElement(row: FriendRow): HTMLElement {
+export function friendElement(row: FriendRow, searching = false): HTMLElement {
   const element = h(
     "div",
     { class: "friend", "data-id": row.steamId },
@@ -207,16 +221,17 @@ export function friendElement(row: FriendRow): HTMLElement {
       h("button", { class: "action-btn join-btn", "data-action": "join" })
     )
   );
-  updateFriendElement(element, row);
+  updateFriendElement(element, row, searching);
   return element;
 }
 
 /** Updates a row in place, touching only what changed (02 RW-8). */
 export function updateFriendElement(
   element: HTMLElement,
-  row: FriendRow
+  row: FriendRow,
+  searching = false
 ): void {
-  const look = friendLook(row);
+  const look = friendLook(row, searching);
   element.classList.toggle("off", look.button === "off");
   const avatar = element.querySelector<HTMLImageElement>(".friend-avatar");
   const src = row.avatar ?? PLACEHOLDER_AVATAR;
@@ -249,8 +264,15 @@ export function updateFriendElement(
   }
 }
 
-/** Brings a list to `rows`, in order, keeping the rows that stay (02 RW-8). */
-export function renderRows(container: HTMLElement, rows: FriendRow[]): void {
+/**
+ * Brings a list to `rows`, in order, keeping the rows that stay (02 RW-8); `searching`
+ * turns every Join off for the lobby's search (09 LB-9).
+ */
+export function renderRows(
+  container: HTMLElement,
+  rows: FriendRow[],
+  searching = false
+): void {
   const existing = new Map<string, HTMLElement>();
   for (const child of [...container.children]) {
     const id = (child as HTMLElement).dataset.id;
@@ -266,8 +288,8 @@ export function renderRows(container: HTMLElement, rows: FriendRow[]): void {
   let previous: Element | null = null;
   for (const row of rows) {
     let element = existing.get(row.steamId);
-    if (element) updateFriendElement(element, row);
-    else element = friendElement(row);
+    if (element) updateFriendElement(element, row, searching);
+    else element = friendElement(row, searching);
     const next: Element | null = previous
       ? previous.nextElementSibling
       : container.firstElementChild;

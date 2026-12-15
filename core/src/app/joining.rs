@@ -136,6 +136,11 @@ impl App {
         if (lobby && searching) || (!lobby && self.joins.is_running(&request.id())) {
             return;
         }
+        // A plain join and the search exclude each other: the page shows the other's
+        // button off, and a click that comes anyway does nothing (09 LB-9).
+        if (lobby && self.joins.any_plain_running()) || (!lobby && self.lobby.running()) {
+            return;
+        }
         let credentials = match self.account.usable(now) {
             Ok(credentials) => credentials,
             Err(missing) => {
@@ -143,14 +148,6 @@ impl App {
                 return;
             }
         };
-        // A plain Join stops the lobby's search, its settings kept (09 LB-9).
-        if !lobby {
-            // The sentence of a join that stopped no search says nothing of the lobby.
-            if !self.lobby.running() {
-                self.lobby_stopped_by_join = false;
-            }
-            self.stop_lobby(now, "join", out);
-        }
         let state = self.user_state(now);
         match in_cs2(InCs2::Running, &self.log, state.as_ref(), true) {
             Step::Answered(Some(false)) => self.offer_for_join(request),
@@ -201,7 +198,13 @@ impl App {
         credentials: Credentials,
         out: &mut Vec<Effect>,
     ) {
-        if *request == JoinRequest::Lobby {
+        // Steam's answer to the CS2 check or the launch may come after the other kind has
+        // started: the exclusion holds then too (09 LB-9).
+        let lobby = *request == JoinRequest::Lobby;
+        if (lobby && self.joins.any_plain_running()) || (!lobby && self.lobby.running()) {
+            return;
+        }
+        if lobby {
             self.start_lobby(now, out);
             return;
         }

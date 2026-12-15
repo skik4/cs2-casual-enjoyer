@@ -125,20 +125,6 @@
                     data-action="lobbyStart"
                   ></button>
                 </div>
-                <!-- "Wait on another server", under the lobby's button while it has
-                     members (09 LB-6) -->
-                <button
-                  id="lobby-wait-elsewhere"
-                  class="check-box hidden"
-                  type="button"
-                  role="checkbox"
-                  aria-checked="true"
-                >
-                  <span class="check-box-mark" aria-hidden="true"></span>
-                  <span data-i18n="lobby.waitElsewhere"
-                    >Wait on another server</span
-                  >
-                </button>
               </div>
             </div>
             <div class="steps">
@@ -195,20 +181,6 @@
                 data-i18n="index.friendFilterPlaceholder"
                 data-i18n-attr="placeholder"
               />
-              <!-- "Prime only" (04 §8.4): the Servers tab's tool, a drawn check box -->
-              <button
-                id="maps-prime-only"
-                class="view-tool check-box hidden"
-                data-tool-for="maps"
-                type="button"
-                role="checkbox"
-                aria-checked="false"
-                data-i18n="mapFinder.primeOnlyTitle"
-                data-i18n-attr="title"
-              >
-                <span class="check-box-mark" aria-hidden="true"></span>
-                <span data-i18n="mapFinder.primeOnly">Prime only</span>
-              </button>
             </div>
           </div>
           <div id="friends-view" class="app-view">
@@ -446,6 +418,75 @@
                 </button>
               </div>
             </div>
+
+            <!-- Settings (02 AP-8): the app's check boxes, under the profile or the
+                 setup, each with its sentence -->
+            <section id="settings" class="maps-section settings">
+              <h2 class="maps-section-head" data-i18n="settings.title">
+                Settings
+              </h2>
+              <div class="settings-rows">
+                <button
+                  id="setting-pause-in-menu"
+                  class="check-box setting-row"
+                  type="button"
+                  role="checkbox"
+                  aria-checked="false"
+                >
+                  <span class="check-box-mark" aria-hidden="true"></span>
+                  <span class="setting-text">
+                    <span
+                      class="setting-label"
+                      data-i18n="settings.pauseInMenu"
+                    ></span>
+                    <span
+                      class="setting-sub"
+                      data-i18n="settings.pauseInMenuSub"
+                    ></span>
+                  </span>
+                </button>
+                <button
+                  id="setting-prime-only"
+                  class="check-box setting-row"
+                  type="button"
+                  role="checkbox"
+                  aria-checked="false"
+                  data-i18n="mapFinder.primeOnlyTitle"
+                  data-i18n-attr="title"
+                >
+                  <span class="check-box-mark" aria-hidden="true"></span>
+                  <span class="setting-text">
+                    <span
+                      class="setting-label"
+                      data-i18n="settings.primeOnly"
+                    ></span>
+                    <span
+                      class="setting-sub"
+                      data-i18n="settings.primeOnlySub"
+                    ></span>
+                  </span>
+                </button>
+                <button
+                  id="setting-wait-elsewhere"
+                  class="check-box setting-row"
+                  type="button"
+                  role="checkbox"
+                  aria-checked="false"
+                >
+                  <span class="check-box-mark" aria-hidden="true"></span>
+                  <span class="setting-text">
+                    <span
+                      class="setting-label"
+                      data-i18n="settings.waitElsewhere"
+                    ></span>
+                    <span
+                      class="setting-sub"
+                      data-i18n="settings.waitElsewhereSub"
+                    ></span>
+                  </span>
+                </button>
+              </div>
+            </section>
           </div>
         </div>
       </div>

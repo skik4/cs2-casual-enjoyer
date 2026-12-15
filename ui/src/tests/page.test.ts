@@ -129,13 +129,9 @@ describe("the page", () => {
         .getElementById("friend-filter-input")
         ?.classList.contains("hidden")
     ).toBe(true);
-    expect(
-      document.getElementById("maps-prime-only")?.classList.contains("hidden")
-    ).toBe(false);
+    // "Prime only" left the tab bar for the Account tab's settings (02 AP-8).
+    expect(document.querySelector("[data-tool-for=maps]")).toBeNull();
     app.showView("friends");
-    expect(
-      document.getElementById("maps-prime-only")?.classList.contains("hidden")
-    ).toBe(true);
     expect(
       document
         .getElementById("friend-filter-input")

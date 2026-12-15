@@ -16,6 +16,7 @@ import { Lists } from "./views/lists";
 import { LobbyMaps } from "./views/lobby";
 import { MapsTab } from "./views/maps";
 import { Notifications } from "./views/notifications";
+import { Settings } from "./views/settings";
 import { StateBlock } from "./views/state";
 import { Tutorial } from "./views/tutorial";
 import { UpdateNotice } from "./views/update";
@@ -68,6 +69,7 @@ export class App {
   private readonly updates: UpdateNotice;
   private readonly state: StateBlock;
   private readonly lobbyMaps: LobbyMaps;
+  private readonly settings: Settings;
   private readonly gsi: GsiStatus;
 
   constructor(private readonly shell: Shell) {
@@ -86,6 +88,7 @@ export class App {
     this.maps = new MapsTab(shell);
     this.state = new StateBlock(shell);
     this.lobbyMaps = new LobbyMaps(shell);
+    this.settings = new Settings(shell);
     this.gsi = new GsiStatus(shell);
     this.updates = new UpdateNotice(shell);
     this.tutorial = new Tutorial(shell, this.lists, (view) => {
@@ -209,6 +212,7 @@ export class App {
     this.maps.update(snapshot);
     this.state.update(snapshot);
     this.lobbyMaps.draw(snapshot);
+    this.settings.update(snapshot);
     this.gsi.update(snapshot.gsi, snapshot.launchOfferBusy);
     this.updates.update(snapshot.update);
   }

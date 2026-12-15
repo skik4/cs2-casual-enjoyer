@@ -138,6 +138,9 @@ impl SettingsStore {
         if settings.lobby_wait_elsewhere_off {
             fields.insert("lobby_wait_elsewhere".into(), json!(false));
         }
+        if settings.lobby_pause_in_menu {
+            fields.insert("lobby_pause_in_menu".into(), json!(true));
+        }
         if let Some(language) = settings.language {
             fields.insert("language".into(), json!(language.code()));
         }
@@ -176,6 +179,7 @@ impl SettingsStore {
                 .unwrap_or_default(),
             lobby_wait_elsewhere_off: fields.remove("lobby_wait_elsewhere")
                 == Some(Value::Bool(false)),
+            lobby_pause_in_menu: fields.remove("lobby_pause_in_menu") == Some(Value::Bool(true)),
             language: fields
                 .remove("language")
                 .as_ref()
@@ -305,6 +309,7 @@ mod tests {
             maps_prime_only: true,
             lobby_maps: vec!["de_dust2".to_owned(), "de_mirage".to_owned()],
             lobby_wait_elsewhere_off: true,
+            lobby_pause_in_menu: true,
             language: Some(Language::Ru),
             tutorial_done: true,
         }

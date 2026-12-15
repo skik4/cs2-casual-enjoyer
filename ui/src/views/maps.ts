@@ -65,23 +65,32 @@ export function serverTitle(server: ServerRow): string {
   return t("mapFinder.noScore");
 }
 
-/** A map row's look (04 §10.4): Join off on the map the user plays, "текущая карта". */
-export function mapLook(map: MapRow): RowLook {
-  return rowLook(map.join, map.here ? currentMap() : null, currentMap());
+/**
+ * A map row's look (04 §10.4): Join off on the map the user plays, "текущая карта", and
+ * while the lobby's search runs (09 LB-9).
+ */
+export function mapLook(map: MapRow, searching = false): RowLook {
+  return rowLook(
+    map.join,
+    map.here ? currentMap() : null,
+    currentMap(),
+    searching
+  );
 }
 
 /**
  * A server row's look (04 §10.5): Join off on a finished match, "матч завершён", and on
  * the user's own server, "текущий сервер". A finished match says so first, as 0.9.7's
- * label did: the server is about to load another map.
+ * label did: the server is about to load another map. Off too while the lobby's search
+ * runs (09 LB-9).
  */
-export function serverLook(server: ServerRow): RowLook {
+export function serverLook(server: ServerRow, searching = false): RowLook {
   const blocked = server.over
     ? matchOver()
     : server.here
       ? currentServer()
       : null;
-  return rowLook(server.join, blocked, currentServer());
+  return rowLook(server.join, blocked, currentServer(), searching);
 }
 
 /** The friends on a server, by name as the Friends tab orders them (02 FL-2). */
@@ -100,10 +109,11 @@ export function readDay(at: number): string {
 
 function joinButton(look: RowLook, data: Record<string, string>): HTMLElement {
   const drawn = buttonLook(look);
-  const props: Record<string, string | boolean> = {
+  const props: Record<string, string | boolean | undefined> = {
     type: "button",
     class: drawn.className,
     disabled: drawn.disabled,
+    title: drawn.title || undefined,
     "data-running": look.button === "cancel" ? "1" : "0",
   };
   for (const [name, value] of Object.entries(data))
@@ -166,6 +176,8 @@ function greyButton(
 
 export class MapsTab {
   private view: MapsView | null = null;
+  /** The lobby's search runs: every Join is off (09 LB-9). */
+  private searching = false;
   private drawn = "";
   private readonly expanded = new Set<string>();
   private readonly armed = new Set<string>();
@@ -181,10 +193,6 @@ export class MapsTab {
     });
     this.sources.addEventListener("click", (event) => {
       this.sourceClick(event);
-    });
-    byId("maps-prime-only").addEventListener("click", () => {
-      if (this.view)
-        this.shell.send({ type: "setPrimeOnly", on: !this.view.primeOnly });
     });
     byId("fof-key-toggle").addEventListener("click", () => {
       this.keyOpen = !this.keyOpen;
@@ -220,6 +228,7 @@ export class MapsTab {
 
   update(snapshot: Snapshot): void {
     this.view = snapshot.maps;
+    this.searching = snapshot.lobby.running;
     this.draw(false);
   }
 
@@ -230,15 +239,11 @@ export class MapsTab {
     byId("map-finder-status").textContent = statusText(view);
     byId("tab-count-maps").textContent =
       view.maps.length > 0 ? String(view.maps.length) : "";
-    byId("maps-prime-only").setAttribute(
-      "aria-checked",
-      String(view.primeOnly)
-    );
-
     const model = JSON.stringify([
       view.maps,
       [...this.expanded],
       view.primeOnly,
+      this.searching,
     ]);
     if (force || model !== this.drawn) {
       this.drawn = model;
@@ -255,7 +260,7 @@ export class MapsTab {
 
   private mapCard(map: MapRow, primeOnly: boolean): HTMLElement {
     const open = this.expanded.has(map.map);
-    const look = mapLook(map);
+    const look = mapLook(map, this.searching);
     // 04 §8.3: with "Prime only" on every listed server has a Prime player, so no tag.
     const tag =
       !primeOnly && map.primeServers > 0
@@ -323,7 +328,7 @@ export class MapsTab {
    * пока нет", the Prime tag, the friends on it, and why Join is off, a middle dot between.
    */
   private serverRow(map: MapRow, server: ServerRow): HTMLElement {
-    const look = serverLook(server);
+    const look = serverLook(server, this.searching);
     const tag = primeTag(server);
     const names = friendNames(server);
     const fresh = !server.score && !server.over;

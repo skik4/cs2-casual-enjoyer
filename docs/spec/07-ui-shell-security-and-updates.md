@@ -129,7 +129,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - 1000 px once the window is at least 1200 px wide;
   - 1200 px, with wider padding, at 1600 px.
   - **1.0, variant 1:** 720 px, centred, 14 px below the title bar; 900 px from a 1200 px window and 1080 px from 1600 px, 0.9's widths scaled to 720. Its parts are 26 px apart, separated by space only.
-- L4. The tab order is Friends, Maps, Fake Friends. **1.0:** Friends, Maps; the fake friends are gone (owner, 2026-11-08). **1.0, variant 1:** Friends, Servers ("Друзья", "Серверы"): the Maps tab is named Servers, in the same place (design/components.md, "Tabs"). The page and the core still call its view `maps` ([04](04-maps.md) 6.1). _Test_: `ui/src/tests/page.test.ts` "has two tabs, Friends and Servers, and no fake friends anywhere"; `ui/src/tests/servers.test.ts` "is named Servers, counts its maps, and has Prime only beside the tabs and the status line over its rows".
+- L4. The tab order is Friends, Maps, Fake Friends. **1.0:** Friends, Maps; the fake friends are gone (owner, 2026-11-08). **1.0, variant 1:** Friends, Servers ("Друзья", "Серверы"): the Maps tab is named Servers, in the same place (design/components.md, "Tabs"). The page and the core still call its view `maps` ([04](04-maps.md) 6.1). _Test_: `ui/src/tests/page.test.ts` "has two tabs, Friends and Servers, and no fake friends anywhere"; `ui/src/tests/servers.test.ts` "is named Servers, counts its maps, and has no tool beside the tabs and the status line over its rows".
   - Friends is open at every start; the choice of tab is not stored.
     - **1.0, variant 1, stage 6 (design/spec-changes.md, "07 UI shell" §2):** Friends, Servers, Account ("Друзья", "Серверы", "Аккаунт"). The core's views are `friends`, `maps` and `account`; the Account tab asks Steam for nothing of its own.
     - The tab is still not stored. A start whose account cannot work yet opens the Account tab with its setup ([02](02-account-and-friends.md) AP-1): the first start, with no token, and a start with yesterday's expired token, the daily flow of [02](02-account-and-friends.md) ST-3, where 0.9 forced its panel open. Every other start opens Friends. The tab is never switched under the user during the run: an account that stops working says so by a notice ([02](02-account-and-friends.md) NT-2).
@@ -138,7 +138,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - Exactly one view is visible.
   - Switching notifies listeners with the new view and the previous one. The Maps view polls only while it is shown.
 - L5. A tab's count badge shows how many entries the tab holds, and nothing at zero. **1.0, variant 1:** the count follows the name in the third grey, the active tab's in the second; the Servers tab counts the maps listed, as the Maps tab did.
-- L6. Each tab tool is visible only with its own tab. The Maps status is cut short with an ellipsis rather than pushing the tabs aside. **1.0, variant 1:** the tools are the nickname filter for Friends and the "Prime only" check box for Servers ([04](04-maps.md) 8.4). The status leaves the tab bar for the Servers tab's first line, where a narrow window still cuts it with an ellipsis ([04](04-maps.md) 10.2). The Account tab has no tool (stage 6). _Test_: `ui/src/tests/page.test.ts` "tells the core which tab is open, and shows each tab's tool with it alone", the Account tab's included.
+- L6. Each tab tool is visible only with its own tab. The Maps status is cut short with an ellipsis rather than pushing the tabs aside. **1.0, variant 1:** the tools are the nickname filter for Friends and the "Prime only" check box for Servers ([04](04-maps.md) 8.4). The status leaves the tab bar for the Servers tab's first line, where a narrow window still cuts it with an ellipsis ([04](04-maps.md) 10.2). The Account tab has no tool (stage 6). _Test_: `ui/src/tests/page.test.ts` "tells the core which tab is open, and shows each tab's tool with it alone", the Account tab's included. **Owner, 2026-11-29:** "Prime only" moves to the Account tab's settings ([02](02-account-and-friends.md) AP-8); the nickname filter is the one tool left.
 - L7. The tab strip is announced as a tab list, and each tab as a tab with its selected state. The join bar and the update notice are live status regions. **1.0, variant 1:** the state block takes the join bar's place as a polite live status region (_Test_: `ui/src/tests/state.test.ts` "is a live status region, hidden with no join, that keeps its elements and goes after the joined display").
 - L8. Every word in the footer is 13 px (**1.0, variant 1:** 12.5 px, in the secondary grey, with no dimmed group). The GSI indicator is a coloured dot and a label:
 
@@ -479,19 +479,19 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 
 **1.0, variant 1, stage 9 (2026-11-28; design/texts.md, "Tutorial"):** eleven steps, impersonal, with the lobby in place of the token help's three steps and the connection's:
 
-| #   | Title (en)             | Points at                                             | Tab     | What happens                                   |
-| --- | ---------------------- | ----------------------------------------------------- | ------- | ---------------------------------------------- |
-| 1   | Casual Enjoyer         | nothing: centred                                      | Account |                                                |
-| 2   | Steam token            | the setup's steps                                     | Account |                                                |
-| 3   | Friends                | Load friends                                          | Account | A click loads the real list                    |
-| 4   | Join                   | the made-up friend's Join                             | Friends | A click goes on and starts no join             |
-| 5   | The lobby              | the made-up friend's in-lobby square                  | Friends | A click goes on and adds nobody                |
-| 6   | Lobby maps             | the chips                                             | Friends | A chip's click changes nothing                 |
-| 7   | Start search           | Start search                                          | Friends | A click goes on and starts no search           |
-| 8   | Wait on another server | the check box; centred while the lobby has no members | Friends | A click goes on and changes nothing            |
-| 9   | Steps                  | the state block's steps                               | Friends |                                                |
-| 10  | Error dialogs          | nothing: centred                                      | Friends | The note on holding Esc in CS2                 |
-| 11  | Done                   | nothing: centred                                      | Friends | "GitHub Releases" copies the releases' address |
+| #   | Title (en)             | Points at                                                  | Tab     | What happens                                   |
+| --- | ---------------------- | ---------------------------------------------------------- | ------- | ---------------------------------------------- |
+| 1   | Casual Enjoyer         | nothing: centred                                           | Account |                                                |
+| 2   | Steam token            | the setup's steps                                          | Account |                                                |
+| 3   | Friends                | Load friends                                               | Account | A click loads the real list                    |
+| 4   | Join                   | the made-up friend's Join                                  | Friends | A click goes on and starts no join             |
+| 5   | The lobby              | the made-up friend's in-lobby square                       | Friends | A click goes on and adds nobody                |
+| 6   | Lobby maps             | the chips                                                  | Friends | A chip's click changes nothing                 |
+| 7   | Start search           | Start search                                               | Friends | A click goes on and starts no search           |
+| 8   | Wait on another server | the check box in the settings (02 AP-8; owner, 2026-11-29) | Account | A click goes on and changes nothing            |
+| 9   | Steps                  | the state block's steps                                    | Friends |                                                |
+| 10  | Error dialogs          | nothing: centred                                           | Friends | The note on holding Esc in CS2                 |
+| 11  | Done                   | nothing: centred                                           | Friends | "GitHub Releases" copies the releases' address |
 
 - The card follows design/components.md, "Tutorial card": "N из 11" over its blue track, the title, the text, the keys line in `text-3` on every step, then Пропустить, Назад and Дальше (Готово on the last) at the right.
 - The made-up friend heads the list on steps 4 and 5 only; the step 9 cycle of his row goes, since the steps are now the state block's.
