@@ -149,6 +149,8 @@ pub struct Account {
     token: TokenField,
     steam_id: SteamIdField,
     turned_down: HashSet<Secret>,
+    /// The credentials Steam has answered with a 2xx this run (02 SV-6).
+    answered: HashSet<Secret>,
     /// How far each token's time has been told this run (02 NT-2): once per token and stage.
     told: HashMap<Secret, Expiry>,
     list_in_use: bool,
@@ -296,6 +298,32 @@ impl Account {
                 .saved_auth
                 .as_ref()
                 .is_none_or(|saved| saved.secret() != token.secret())
+    }
+
+    /// Steam answered a request made with `secret` with a 2xx (02 SV-6).
+    pub fn credential_answered(&mut self, secret: &Secret) {
+        self.answered.insert(secret.clone());
+    }
+
+    /// SV-6: the field holds a key Steam has answered and not turned down since, the account
+    /// in use is the saved one, and the key is not the saved credential: it becomes the saved
+    /// one. Says whether it did.
+    pub fn keep_answered_key(&mut self) -> bool {
+        let TokenField::Valid(key @ Credential::Key(_)) = &self.token else {
+            return false;
+        };
+        let fresh = self.answered.contains(key.secret())
+            && !self.turned_down.contains(key.secret())
+            && self.saved_id.is_some()
+            && self.steam_id() == self.saved_id
+            && self
+                .saved_auth
+                .as_ref()
+                .is_none_or(|saved| saved.secret() != key.secret());
+        if fresh {
+            self.saved_auth = Some(key.clone());
+        }
+        fresh
     }
 
     /// The account id field changed (02 SI-1, SI-2).

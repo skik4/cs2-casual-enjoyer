@@ -111,6 +111,8 @@ pub fn requests(ids: &[SteamId64]) -> Vec<Vec<SteamId64>> {
 #[derive(Debug, Default)]
 pub struct CredentialState {
     rejected: HashSet<Secret>,
+    /// The credentials Steam has answered with a 2xx this run (02 SV-6).
+    answered: HashSet<Secret>,
 }
 
 impl CredentialState {
@@ -125,6 +127,12 @@ impl CredentialState {
             200..=299 => self.rejected.remove(credential),
             _ => false,
         }
+    }
+
+    /// Takes in a status, and says whether it is Steam's first 2xx to `credential` this run,
+    /// on any method: the answer that proves a key (02 SV-6).
+    pub fn first_answer(&mut self, credential: &Secret, status: u16) -> bool {
+        (200..=299).contains(&status) && self.answered.insert(credential.clone())
     }
 
     /// Whether Steam has turned `credential` down and not taken it again since.
@@ -233,6 +241,17 @@ mod tests {
         );
         assert!(state.on_answer(Method::PlayerLinkDetails, &token, 200));
         assert!(!state.is_rejected(&token));
+    }
+
+    // spec: 02 SV-6, 06 §8
+    #[test]
+    fn a_credentials_first_answer_on_any_method_is_told_once() {
+        let mut state = CredentialState::default();
+        let key = Secret::new("ABCDEF0123456789ABCDEF0123456789");
+        assert!(!state.first_answer(&key, 403), "a refusal proves nothing");
+        assert!(state.first_answer(&key, 200));
+        assert!(!state.first_answer(&key, 200), "once a run");
+        assert!(state.first_answer(&Secret::new("another"), 204));
     }
 
     // spec: 02 RJ-4

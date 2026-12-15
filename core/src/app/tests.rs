@@ -565,6 +565,88 @@ fn a_key_that_meets_a_private_list_is_kept_with_the_saved_friends() {
     );
 }
 
+// spec: 02 SV-6
+#[test]
+fn a_key_steam_answers_for_the_saved_account_is_saved_at_once_with_no_load() {
+    let old = token(1, -HOUR, 1);
+    let (mut test, _) = Test::new(settings(Some(1), Some(&old), &[2, 3]), SteamLog::unusable());
+    let effects = test.input(Input::TokenInput(KEY.to_owned()));
+    assert!(saves(&effects).is_empty(), "not before Steam answers it");
+    let effects = test.input(Input::CredentialAnswered(Secret::new(KEY)));
+    let saved = saves(&effects);
+    assert_eq!(saved.len(), 1);
+    assert_eq!(
+        saved[0].auth,
+        Some(Secret::new(KEY)),
+        "the key replaces the token"
+    );
+    assert_eq!(saved[0].steam_id, Some(id(1)));
+    assert_eq!(saved[0].friends_ids, vec![id(2), id(3)], "the list stays");
+    let effects = test.input(Input::CredentialAnswered(Secret::new(KEY)));
+    assert!(saves(&effects).is_empty(), "saved once");
+}
+
+// spec: 02 SV-6, 02 SV-3, 02 SV-4
+#[test]
+fn a_key_steam_answers_for_another_account_or_out_of_the_field_is_not_saved() {
+    let old = token(1, -HOUR, 1);
+    let (mut test, _) = Test::new(settings(Some(1), Some(&old), &[2]), SteamLog::unusable());
+    test.input(Input::TokenInput(KEY.to_owned()));
+    test.input(Input::SteamIdInput(id(7).to_string()));
+    let effects = test.input(Input::CredentialAnswered(Secret::new(KEY)));
+    assert!(
+        saves(&effects).is_empty(),
+        "another account waits for its load"
+    );
+    let effects = test.input(Input::SteamIdInput(String::new()));
+    assert_eq!(
+        saves(&effects).first().map(|saved| saved.auth.clone()),
+        Some(Some(Secret::new(KEY))),
+        "back on the saved account, the key Steam answered is saved"
+    );
+
+    let (mut test, _) = Test::new(settings(Some(1), Some(&old), &[2]), SteamLog::unusable());
+    let effects = test.input(Input::CredentialAnswered(Secret::new(KEY)));
+    assert!(saves(&effects).is_empty(), "a key not in the field");
+    let effects = test.input(Input::TokenInput(KEY.to_owned()));
+    assert_eq!(
+        saves(&effects).len(),
+        1,
+        "a key pasted after Steam answered it is saved as it comes"
+    );
+}
+
+// spec: 02 SV-6, 02 SV-3, 06 §8
+#[test]
+fn neither_a_token_nor_a_key_turned_down_nor_a_key_with_no_saved_account_is_saved_by_an_answer() {
+    let old = token(1, -HOUR, 1);
+    let (mut test, _) = Test::new(settings(Some(1), Some(&old), &[2]), SteamLog::unusable());
+    let other = token(7, 10 * HOUR, 2);
+    test.input(Input::TokenInput(other.clone()));
+    let effects = test.input(Input::CredentialAnswered(Secret::new(other)));
+    assert!(saves(&effects).is_empty(), "a token waits for its load");
+
+    let (mut test, _) = Test::new(settings(Some(1), Some(&old), &[2]), SteamLog::unusable());
+    test.input(Input::TokenInput(KEY.to_owned()));
+    test.input(Input::SteamIdInput(id(7).to_string()));
+    test.input(Input::CredentialAnswered(Secret::new(KEY)));
+    test.input(Input::CredentialState {
+        secret: Secret::new(KEY),
+        turned_down: true,
+    });
+    let effects = test.input(Input::SteamIdInput(String::new()));
+    assert!(saves(&effects).is_empty(), "a key turned down since");
+
+    let (mut test, _) = Test::new(settings(None, None, &[]), SteamLog::unusable());
+    test.input(Input::TokenInput(KEY.to_owned()));
+    test.input(Input::SteamIdInput(id(1).to_string()));
+    let effects = test.input(Input::CredentialAnswered(Secret::new(KEY)));
+    assert!(
+        saves(&effects).is_empty(),
+        "no saved account: the load saves it"
+    );
+}
+
 // spec: 02 §2, 07 §8
 #[test]
 fn the_snapshot_never_carries_the_token_or_the_key() {

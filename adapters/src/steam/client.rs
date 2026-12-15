@@ -25,13 +25,17 @@ pub const STEAM_API: &str = "https://api.steampowered.com";
 /// "no account" or "not in CS2" (06 §5.1).
 pub type Accounts = BTreeMap<SteamId64, Option<Account>>;
 
-/// A change in whether Steam takes a credential (06 §8).
+/// What Steam's answers showed of a credential: turned down, taken again (06 §8), or
+/// answered for the first time this run (02 SV-6).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CredentialChange {
     /// Steam answered 401 or 403 to a method any working credential may call.
     TurnedDown(Secret),
     /// Steam answered such a method again.
     TakenAgain(Secret),
+    /// Steam answered the credential with a 2xx for the first time this run, on any method:
+    /// proof that it knows a key (02 SV-6).
+    Answered(Secret),
 }
 
 /// Told every [`CredentialChange`], on the task that saw the answer; it must not block.
@@ -96,7 +100,7 @@ enum Ended {
 
 impl<T: Transport> SteamClient<T> {
     /// A client that sends its requests through `transport` and tells `listener` when Steam
-    /// turns a credential down or takes it again.
+    /// first answers a credential, turns it down or takes it again.
     pub fn new(transport: T, listener: CredentialListener) -> Self {
         Self {
             inner: Arc::new(Inner {
@@ -346,20 +350,26 @@ impl<T> Inner<T> {
     }
 
     /// Takes Steam's status for `method` into the credential state, and tells the listener
-    /// when the mark changed (06 §8).
+    /// the credential's first answer of the run (02 SV-6) and when its mark changed (06 §8).
     fn note(&self, method: Method, secret: &Secret, status: u16) {
-        let change = {
+        let changes = {
             let mut credentials = lock(&self.credentials);
-            if !credentials.on_answer(method, secret, status) {
-                return;
+            let mut changes = Vec::new();
+            if credentials.first_answer(secret, status) {
+                changes.push(CredentialChange::Answered(secret.clone()));
             }
-            if credentials.is_rejected(secret) {
-                CredentialChange::TurnedDown(secret.clone())
-            } else {
-                CredentialChange::TakenAgain(secret.clone())
+            if credentials.on_answer(method, secret, status) {
+                changes.push(if credentials.is_rejected(secret) {
+                    CredentialChange::TurnedDown(secret.clone())
+                } else {
+                    CredentialChange::TakenAgain(secret.clone())
+                });
             }
+            changes
         };
-        (self.listener)(change);
+        for change in changes {
+            (self.listener)(change);
+        }
     }
 }
 

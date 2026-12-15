@@ -98,6 +98,7 @@ The user sees one masked field in step 2 of the panel: password type, no autocom
   3. If the credential is a token that names a SteamID, write that SteamID into the SteamID field ("a token carries its SteamID: fill it in rather than ask for it").
   4. Validate the inputs (section 4).
   5. Save the token if it is a fresh token for the saved account (SV-2). Nothing waits for the save.
+  6. **1.0:** save the key if Steam has answered it and the account in use is the saved one (SV-6). This step also runs on every change of the SteamID field.
 - **TF-4** A join attempt keeps the account and credential it started with; only step 2 above ends it when the credential changes (`src/game/join-manager.js:401-408`).
 - **TF-5 (1.0)** A new credential ends running joins only when it is for another account. A token renewed for the same account, or a key for the same SteamID, keeps them and the tokens they sent, and they go on with the new credential ([03](03-joining.md), 9). **Decision** 2026-11-07: the daily renewal had made new attempts send again tokens CS2 refused minutes before.
 
@@ -175,30 +176,41 @@ Texts: `account.tokenRejected` ("Steam turned the token down, get a new one"), `
 
 ## 7. Saving and checking the account
 
-- **SV-1 Checked by use.** The account and credential are saved when Steam has answered the friends list request for that SteamID with that credential (LD-6). The only local checks are the formats (CR-2, SI-2) and the token's expiry.
+- **SV-1 Checked by use.** The account and credential are saved when Steam has answered the friends list request for that SteamID with that credential (LD-6). The only local checks are the formats (CR-2, SI-2) and the token's expiry. **1.0:** SV-2, SV-5 and SV-6 save a credential with no load.
 - **SV-2 A fresh token for the saved account is saved at once**, when all of these hold, in order (`src/core/app-input-manager.js:175-206`): the field holds a token with token info; the saved settings have a `steam_id` and it equals the token's SteamID; the token has not expired (`exp * 1000 > now`); it differs from the saved `auth` (extracted). Then `{auth: <token>}` is written and the merged settings become the saved account. A failed write is logged only.
   - Tests: `app-input-manager.test.js` "a fresh token for the saved account is kept at once", "a token for another account waits for that account's friends list", "neither an expired token nor the one already saved is written".
   - Why: commit `68b063d` (2026-11-03). A new token used to be kept only by the next friends reload, so the settings file held a token that had expired days before (the research note names one that expired on 2026-10-30), and a restart brought it back.
-- **SV-3** A token for another account is not saved until that account's friends list loads, so the saved account and its friends list always belong together.
-- **SV-4** Never saved: an expired token, a credential that only passed the format check, a key typed without a successful load.
+- **SV-3** A token for another account is not saved until that account's friends list loads, so the saved account and its friends list always belong together. A key is no account's own: while another SteamID is in use it is not saved, and it is saved once the saved SteamID is in use again (SV-6) or by the other account's load.
+- **SV-4** Never saved: an expired token, a credential that only passed the format check, a key Steam has not shown it knows (SV-5, SV-6).
 - **SV-5 A key Steam knows is saved even when the list is private** (owner, 2026-12-15).
   - **When:** the load of LD-6 asked with a key, and Steam answered `PRIVATE_FRIENDS_LIST`.
   - **Why the 401 proves the key:** it means Steam knows the key; a made-up key gets 403 (LD-7, **measured** 2026-11-03). So the key counts as checked by use (SV-1), and the load ends as LD-6's success, with these differences:
     - **The friends list.** It stays as it was when the SteamID is the saved one. For another SteamID it is empty, since a key cannot read a private list.
     - **The privacy notice** (NT-6) stays, so the user knows the list was not read.
   - **Why the rule changed:** until then such a key was never saved. It worked for the run, and a restart asked for the credential again (the owner's app log, 2026-12-14). Steam's token page has given no token since early December 2026, which left the key as the only credential that lasts.
+- **SV-6 A key Steam answers for the saved account is saved at once** (owner, 2026-12-15).
+  - **When**, all of these:
+    - the field holds a key;
+    - the account in use (SI-1) is the saved one;
+    - the key differs from the saved `auth`;
+    - Steam has answered a request made with that key with a 2xx: any method, the presence of friends or servers included;
+    - Steam has not turned the key down since (06 §8).
+  - **Then** `auth` becomes the key and the settings are written, as SV-2 does for a token. The saved SteamID and friends list stay.
+  - **Why a 2xx proves the key:** Steam answers a made-up key with 401 on `GetPlayerLinkDetails` and 403 on `ResolveVanityURL` and the friends lists, never with a 2xx (**measured** 2026-12-15, [06](06-steam-web-api.md) §1). So any 2xx proves the key, as a friends list does (SV-1). The client tells the core of each credential's first 2xx of the run (06 §8).
+  - **While another SteamID is in use** the key waits (SV-3), so the saved account and its friends list belong together.
+  - **Why:** a key pasted for the saved account worked at once, for presence, servers and the profile, with no load needed. Until a load, though, nothing saved it, and a restart brought back the token that had expired (the owner's app log and join journal, 2026-12-15: two runs with 2 and 58 requests on the key, then one on the old token, which Steam turned down).
 
 **Stored.** `%APPDATA%\cs2-casual-enjoyer\settings.json` (Electron's userData; `src/main/main.js:15`), one JSON object owned by the main process.
 
 - The UI sends patches. A key set to null is removed, any other value replaces the stored one, keys not in the patch stay. Patches apply one at a time on top of the file. The answer is the merged settings, or null when the write failed. Reading a missing or broken file gives null (`src/main/settings-store.js:50-91`). Tests: `main-settings.test.js` "merges a patch into what is stored", "a null field removes it", "patches sent at the same time all land", "a failed write reports null and does not block later patches", "a broken file reads as no settings and is reported", "reads nothing when there is no file yet, without an error".
 - Fields of this part:
 
-| Field             | Shape                                                          | Written by         | Read by                                     |
-| ----------------- | -------------------------------------------------------------- | ------------------ | ------------------------------------------- |
-| `steam_id`        | string, SteamID64                                              | a load (LD-6)      | startup, SV-2, FF-1, UL-1                   |
-| `auth`            | string: a bare token or a key, never the JSON                  | a load, SV-2, SV-5 | startup (fills the field), VA-1, VA-2, TF-3 |
-| `friends_ids`     | array of SteamID64 strings, confirmed friends in Steam's order | a load             | startup, AR, AP-1                           |
-| `fake_friend_ids` | array of SteamID64 strings in the order added                  | FF-1, FF-8         | AR, FF-5, FF-6, the Maps tab                |
+| Field             | Shape                                                          | Written by               | Read by                                     |
+| ----------------- | -------------------------------------------------------------- | ------------------------ | ------------------------------------------- |
+| `steam_id`        | string, SteamID64                                              | a load (LD-6)            | startup, SV-2, FF-1, UL-1                   |
+| `auth`            | string: a bare token or a key, never the JSON                  | a load, SV-2, SV-5, SV-6 | startup (fills the field), VA-1, VA-2, TF-3 |
+| `friends_ids`     | array of SteamID64 strings, confirmed friends in Steam's order | a load                   | startup, AR, AP-1                           |
+| `fake_friend_ids` | array of SteamID64 strings in the order added                  | FF-1, FF-8               | AR, FF-5, FF-6, the Maps tab                |
 
 - `auth` is encrypted at rest, as is the Maps key `fof_api_key`. A value that cannot be decrypted reads as absent, and the app asks for the credential again (`src/main/settings-store.js:4-33`); the settings spec owns the details. Test: "are the only fields touched".
 - The same file holds other features' fields: `language`, `fof_api_key`, `maps_prime_only`.

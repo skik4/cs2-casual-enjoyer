@@ -364,8 +364,26 @@ async fn steam_turning_a_credential_down_is_told_once_and_an_answer_takes_it_bac
         *h.changes.lock().unwrap(),
         vec![
             CredentialChange::TurnedDown(Secret::new(KEY)),
+            CredentialChange::Answered(Secret::new(KEY)),
             CredentialChange::TakenAgain(Secret::new(KEY)),
         ]
+    );
+}
+
+// spec: 02 SV-6, 06 §8
+#[tokio::test(start_paused = true)]
+async fn a_credentials_first_answer_is_told_once_whatever_the_method() {
+    let mut h = harness();
+    let client = h.client.clone();
+    let others = tokio::spawn(async move { client.friends_of(&Secret::new(KEY), id(1)).await });
+    h.next().await.answer(status(200));
+    let _ = others.await.unwrap();
+    let call = h.presence(key(), vec![id(1)]);
+    h.next().await.answer_accounts();
+    call.await.unwrap();
+    assert_eq!(
+        *h.changes.lock().unwrap(),
+        vec![CredentialChange::Answered(Secret::new(KEY))]
     );
 }
 

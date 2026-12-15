@@ -275,14 +275,18 @@ fn steam_client(
     Some(SteamClient::new(
         transport,
         Box::new(move |change| {
-            let (secret, turned_down) = match change {
-                CredentialChange::TurnedDown(secret) => (secret, true),
-                CredentialChange::TakenAgain(secret) => (secret, false),
+            let input = match change {
+                CredentialChange::TurnedDown(secret) => Input::CredentialState {
+                    secret,
+                    turned_down: true,
+                },
+                CredentialChange::TakenAgain(secret) => Input::CredentialState {
+                    secret,
+                    turned_down: false,
+                },
+                CredentialChange::Answered(secret) => Input::CredentialAnswered(secret),
             };
-            let _ = events.send(Event::Input(Box::new(Input::CredentialState {
-                secret,
-                turned_down,
-            })));
+            let _ = events.send(Event::Input(Box::new(input)));
         }),
     ))
 }

@@ -167,6 +167,8 @@ pub enum Input {
     },
     /// A custom profile name resolved (02 SI-4).
     Vanity(Result<Vanity, SteamError>),
+    /// Steam answered a credential with a 2xx for the first time this run (02 SV-6).
+    CredentialAnswered(Secret),
     /// Steam turned a credential down, or took it again (06 §8).
     CredentialState {
         /// The credential.
@@ -460,6 +462,10 @@ impl App {
                 self.map_commands(commands, &mut out);
             }
             Input::Vanity(result) => self.vanity(now, result, &mut out),
+            Input::CredentialAnswered(secret) => {
+                self.account.credential_answered(&secret);
+                self.keep_answered_key(&mut out);
+            }
             Input::CredentialState {
                 secret,
                 turned_down,
@@ -817,8 +823,18 @@ impl App {
         }
     }
 
-    /// After a validation (02 §4): the startup refresh, once per run (ST-2).
+    /// A key Steam has answered, for the saved account, is saved at once (02 SV-6).
+    fn keep_answered_key(&mut self, out: &mut Vec<Effect>) {
+        if self.account.keep_answered_key() {
+            self.account.write_into(&mut self.settings);
+            out.push(Effect::SaveSettings(self.settings.clone()));
+        }
+    }
+
+    /// After a validation (02 §4): a key Steam has answered is saved (SV-6), and the startup
+    /// refresh starts, once per run (ST-2).
     fn validated(&mut self, now: UnixMs, out: &mut Vec<Effect>) {
+        self.keep_answered_key(out);
         if !self.startup_refresh_done
             && !self.tutorial
             && self.account.ready_for_startup_refresh(now)

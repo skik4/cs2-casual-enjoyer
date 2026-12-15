@@ -55,6 +55,7 @@ From the note casual-map-finder-research:
 - **Other people's friends lists:** only the key can read them. The token gets HTTP 400 (**Measured 2026-10-25, again 2026-11-04**).
 - **Other key-only methods:** `ISteamUser/GetPlayerSummaries` and `GetPlayerBans` give the token HTTP 400 (**Measured 2026-11-04**). For a token the app calls `ISteamUserOAuth/GetUserSummaries` instead (3.4).
 - **Fake credentials:** Steam answers a made-up token with 401 and a made-up key with 403 on the friends list (**Measured 2026-11-03**, commit 65912da).
+  - A made-up key gets 401 on `GetPlayerLinkDetails`, and 403 on `ResolveVanityURL` and on someone else's friends list (**Measured 2026-12-15**, one request each). No method answers it with a 2xx, which is why a 2xx proves a key (02 SV-6).
 - **Measured 2026-11-07**, with the owner's token, valid for 2.6 more hours:
   - `ISteamUserOAuth/GetUserSummaries/v1` answers it: HTTP 200 with `players[]`.
   - `ISteamUser/ResolveVanityURL` answers it with HTTP 400, for a name that exists and for one that does not, as the rest of `ISteamUser` does.
@@ -349,6 +350,7 @@ Two more rules:
   - Why only these two: "Methods any valid token or key may call: a 401 or 403 on one means Steam turned the credential itself down, not that a profile is private" (`:13-16`).
   - The friends-list methods and ResolveVanityURL are left out, because there a 401 can mean a private list.
 - **What takes it back:** any 2xx answer to those two methods made with that credential (`credential-state.js:32-40`; `steam-api-batching.test.js:123` "a 401 marks the credential turned down, and an answer takes it back").
+- **1.0, a credential's first answer** (02 SV-6, 2026-12-15): the client also tells the core the first time in the run that Steam answers a credential with a 2xx, on any method. The core saves a key for the saved account on it. Nothing else changes.
 - **A new credential is not on the list**, so polling goes on at the next round (`steam-api-batching.test.js:141` "another credential is not held back by one Steam turned down").
 - **Who pauses:**
   - the friends refresh skips its rounds (`app-friends-manager.js:428-430`; `app-friends-refresh.test.js:88` "pauses while Steam turns the credential down, and goes on with a new one");
