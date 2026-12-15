@@ -137,7 +137,7 @@ describe("the tutorial", () => {
       ["Friends", "account", "update-friends-btn"],
       ["Join", "friends", "join"],
       ["The lobby", "friends", "lobby"],
-      ["Lobby maps", "friends", "lobby-chips"],
+      ["Lobby maps", "friends", "editMaps"],
       ["Start search", "friends", "lobbyStart"],
       ["Wait on another server", "account", "setting-wait-elsewhere"],
       ["Steps", "friends", "steps"],
@@ -205,8 +205,20 @@ describe("the tutorial", () => {
     for (let step = 1; step < 6; step += 1) key("Enter");
     expect(counter()).toBe("6 of 11");
     const sent = shell.sent.length;
-    document.querySelector<HTMLElement>("[data-lobby-map=de_dust2]")?.click();
-    expect(counter(), "a chip is inside the step's target").toBe("7 of 11");
+    // Step 6 names the link it points at (07 §5).
+    expect(document.querySelector(".tutorial-content")?.textContent).toBe(
+      "Only the checked maps are searched for a server. Lobby members end up on one server of one of these maps. The maps are chosen through “Change maps”."
+    );
+    const link = () =>
+      document.querySelector<HTMLElement>(
+        "#state-block [data-action=editMaps]"
+      );
+    link()?.click();
+    expect(counter(), "Change maps is the step's target").toBe("7 of 11");
+    // It goes on and opens nothing while the tutorial runs.
+    expect(
+      document.getElementById("lobby-maps")?.classList.contains("hidden")
+    ).toBe(true);
     document
       .querySelector<HTMLElement>("#state-block [data-action=lobbyStart]")
       ?.click();
@@ -216,12 +228,22 @@ describe("the tutorial", () => {
     // The other settings are no step's target, and reach the core no more than it does.
     document.querySelector<HTMLElement>("#setting-pause-in-menu")?.click();
     document.querySelector<HTMLElement>("#setting-prime-only")?.click();
+    link()?.click();
     document.querySelector<HTMLElement>("[data-lobby-map=de_cbble]")?.click();
     expect(counter(), "not the step's target: nothing").toBe("9 of 11");
+    expect(
+      document.getElementById("lobby-maps")?.classList.contains("hidden")
+    ).toBe(true);
     expect(
       shell.sent.slice(sent).filter((input) => input.type !== "setView")
     ).toEqual([]);
     key("Escape");
+    // After the tutorial, Change maps opens the window, and a tick reaches the core.
+    app.showView("friends");
+    link()?.click();
+    expect(
+      document.getElementById("lobby-maps")?.classList.contains("hidden")
+    ).toBe(false);
     document.querySelector<HTMLElement>("[data-lobby-map=de_cbble]")?.click();
     expect(shell.sent.at(-1)).toEqual({ type: "lobbyMap", map: "de_cbble" });
   });

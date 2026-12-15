@@ -20,7 +20,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .state-cap {
@@ -31,8 +31,21 @@
   color: var(--text-2);
 }
 
+/* "Change maps" after the capital line (design/components.md, "State
+   block"): the app's link, 14 after the line */
+.state-cap-line {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.link-btn.state-maps-link {
+  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+}
+
 /* The title's line: a drawn sign may stand 10 before it, the spinner while
-   CS2 launches or the warning sign, 22 square, when it failed */
+   CS2 launches or the warning sign, 20 square, when it failed */
 .state-head {
   display: flex;
   align-items: center;
@@ -41,13 +54,12 @@
 }
 
 .state-icon {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   flex: none;
 }
 
-/* The spinner is 20 square, as the design draws it, in Steam's blue; above
-   the spinner's own 14 */
+/* The spinner in Steam's blue, 20 square above its own 14 */
 .state-head .state-spinner {
   width: 20px;
   height: 20px;
@@ -57,9 +69,8 @@
 /* The target's name, or the launch's title: plain text, never a status
    colour */
 .state-title {
-  font-size: 24px;
+  font-size: 19px;
   font-weight: var(--font-weight-medium);
-  letter-spacing: -0.2px;
   color: var(--text);
   overflow-wrap: anywhere;
 }

@@ -119,7 +119,7 @@ describe("the lobby's block", () => {
     });
   });
 
-  // spec: 09 LB-3, 09 LB-8, 09 LB-13
+  // spec: 09 LB-3, 09 LB-8, 09 LB-13, 09 LB-16
   it("draws each state of the search with its step, its sentence and Stop", () => {
     const states: [LobbyState, string, string, string[]][] = [
       [
@@ -149,7 +149,7 @@ describe("the lobby's block", () => {
           here: { map: "Mirage", score: "1 : 4" },
         },
         "Waiting for a slot",
-        "Lobby server: Dust II, 3 : 1, full. Meanwhile on another server: Mirage, 1 : 4. Moving once a slot opens.",
+        "Lobby server: Dust II, 3 : 1, full. Moving once a slot opens.",
         ["step step-red", "step", "step"],
       ],
       [
@@ -412,35 +412,188 @@ describe("the search's settings", () => {
 });
 
 describe("the lobby's maps", () => {
-  // spec: 09 LB-1, 09 LB-14
-  it("has a chip per casual map, the chosen ones checked, and the gone ones marked", () => {
-    shell.push(
-      withLobby({
-        chips: [
-          { map: "de_cbble", label: "Cobblestone", on: false, gone: false },
-          { map: "de_dust2", label: "Dust II", on: true, gone: false },
-          { map: "de_thera", label: "Thera", on: false, gone: true },
-        ],
+  const CHIPS = [
+    { map: "de_cbble", label: "Cobblestone", on: false, gone: false },
+    { map: "de_dust2", label: "Dust II", on: true, gone: false },
+    { map: "de_thera", label: "Thera", on: false, gone: true },
+  ];
+
+  function link(): HTMLButtonElement {
+    return button("#state-block [data-action=editMaps]");
+  }
+
+  function boxes(): HTMLButtonElement[] {
+    return [
+      ...document.querySelectorAll<HTMLButtonElement>(
+        "#lobby-maps-grid [data-lobby-map]"
+      ),
+    ];
+  }
+
+  // spec: 09 LB-16, 09 LB-1
+  it("opens the lobby maps window from Change maps, saves each tick at once, and closes back to the link", () => {
+    shell.push(withLobby({ chips: CHIPS }));
+    expect(visible(link())).toBe(true);
+    expect(link().textContent).toBe("Change maps");
+    expect(visible(document.getElementById("lobby-maps"))).toBe(false);
+    link().focus();
+    link().click();
+    expect(visible(document.getElementById("lobby-maps"))).toBe(true);
+    expect(visible(document.getElementById("lobby-maps-shade"))).toBe(true);
+    expect(element("#lobby-maps-title").textContent).toBe("Lobby maps");
+    expect(element(".lobby-maps-hint").textContent).toBe(
+      "Only servers of the checked maps are searched. With no map checked, the search does not start."
+    );
+    expect(
+      boxes().map((box) => [box.textContent, box.getAttribute("aria-checked")])
+    ).toEqual([
+      ["Cobblestone", "false"],
+      ["Dust II", "true"],
+      ["Theranot in casual", "true"],
+    ]);
+    // The keyboard goes into the window.
+    expect(document.activeElement).toBe(boxes()[0]);
+    boxes()[0]?.click();
+    expect(shell.sent.at(-1)).toEqual({ type: "lobbyMap", map: "de_cbble" });
+    // Done closes it, the keyboard back on the link.
+    element("#lobby-maps-done").click();
+    expect(visible(document.getElementById("lobby-maps"))).toBe(false);
+    expect(document.activeElement).toBe(link());
+    // Tab goes round the window's own controls: Done, then the first map again.
+    link().click();
+    element("#lobby-maps-done").focus();
+    const tab = new KeyboardEvent("keydown", {
+      key: "Tab",
+      bubbles: true,
+      cancelable: true,
+    });
+    document.activeElement?.dispatchEvent(tab);
+    expect(tab.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(boxes()[0]);
+    // Shift+Tab from the first map goes round to Done.
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Tab",
+        shiftKey: true,
+        bubbles: true,
       })
     );
+    expect(document.activeElement).toBe(element("#lobby-maps-done"));
+    // With the keyboard outside the window, Tab brings it back in.
+    (document.activeElement as HTMLElement | null)?.blur();
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Tab", bubbles: true })
+    );
+    expect(document.activeElement).toBe(boxes()[0]);
+    // Esc, wherever the focus is, and a click on the dimmed window close it too.
+    (document.activeElement as HTMLElement | null)?.blur();
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
+    );
+    expect(visible(document.getElementById("lobby-maps"))).toBe(false);
+    link().click();
+    element("#lobby-maps-shade").click();
+    expect(visible(document.getElementById("lobby-maps"))).toBe(false);
+  });
+
+  // spec: 09 LB-16
+  it("unchecks every map of the lobby with Uncheck all, the gone ones too", () => {
+    shell.push(withLobby({ chips: CHIPS }));
+    link().click();
+    const before = shell.sent.length;
+    element("#lobby-maps-clear").click();
+    // One input, not a toggle per map from a snapshot that may be old.
+    expect(shell.sent.slice(before)).toEqual([{ type: "lobbyClearMaps" }]);
+  });
+
+  // spec: 09 LB-16
+  it("closes with its link when a join, the CS2 launch or the setup takes the block", () => {
+    shell.push(withLobby({ chips: CHIPS }));
+    link().click();
     expect(visible(document.getElementById("lobby-maps"))).toBe(true);
-    expect(element(".lobby-maps-label").textContent).toBe("Lobby maps");
-    const chips = [...document.querySelectorAll<HTMLButtonElement>(".chip")];
-    expect(
-      chips.map((chip) => [
-        chip.textContent,
-        chip.getAttribute("aria-pressed"),
-        chip.querySelector(".chip-check") !== null,
-      ])
-    ).toEqual([
-      ["Cobblestone", "false", false],
-      ["Dust II", "true", true],
-      ["Theranot in casual", "false", false],
-    ]);
-    chips[0]?.click();
-    expect(shell.sent.at(-1)).toEqual({ type: "lobbyMap", map: "de_cbble" });
-    chips[2]?.click();
+    shell.push(
+      withLobby(
+        { chips: CHIPS },
+        { launch: { phase: "offer", forJoin: false } }
+      )
+    );
+    expect(visible(document.getElementById("lobby-maps"))).toBe(false);
+    expect(visible(document.getElementById("lobby-maps-shade"))).toBe(false);
+    // The launch's first button has the keyboard, not a box of the hidden window.
+    expect(document.activeElement?.getAttribute("data-action")).toBe("close");
+  });
+
+  // spec: 09 LB-14
+  it("puts a map that left the rotation after the others, checked, with not in casual, and a click takes it out", () => {
+    shell.push(withLobby({ chips: CHIPS }));
+    link().click();
+    const gone = boxes()[2];
+    expect(gone?.classList.contains("gone")).toBe(true);
+    expect(gone?.querySelector(".lobby-map-gone")?.textContent).toBe(
+      "not in casual"
+    );
+    gone?.click();
     expect(shell.sent.at(-1)).toEqual({ type: "lobbyMap", map: "de_thera" });
+  });
+
+  // spec: 09 LB-16
+  it("has Change maps only in the lobby's states, and no chips row", () => {
+    // Before any map is known there is nothing to choose from (09 LB-16).
+    shell.push(withLobby({ chips: [] }));
+    expect(visible(link()), "with no map to choose from").toBe(false);
+    shell.push(withLobby({ chips: CHIPS }));
+    expect(visible(link())).toBe(true);
+    expect(document.querySelector(".lobby-chips, .chip")).toBeNull();
+    shell.push(withLobby({ chips: CHIPS, running: true }));
+    expect(visible(link()), "while the search runs").toBe(true);
+    // A plain join, the CS2 launch and the setup have no link.
+    shell.push(
+      withLobby(
+        { chips: CHIPS },
+        {
+          friends: [friend({ name: "Kolya", join: "waiting" })],
+          joins: [
+            {
+              id: ID,
+              kind: "friend",
+              target: ID,
+              name: null,
+              status: "waiting",
+            },
+          ],
+        }
+      )
+    );
+    expect(visible(link()), "during a join").toBe(false);
+    shell.push(
+      withLobby(
+        { chips: CHIPS },
+        { launch: { phase: "offer", forJoin: false } }
+      )
+    );
+    expect(visible(link()), "during the CS2 launch").toBe(false);
+    const base = snapshot();
+    shell.push(
+      withLobby(
+        { chips: CHIPS },
+        { account: { ...base.account, panel: "setup" } }
+      )
+    );
+    expect(visible(link()), "before the key").toBe(false);
+  });
+
+  // spec: 09 LB-16, 07 I2
+  it("speaks Russian in the window", () => {
+    shell.push(withLobby({ chips: CHIPS }, { language: "ru" }));
+    expect(link().textContent).toBe("Изменить карты");
+    link().click();
+    expect(element("#lobby-maps-title").textContent).toBe("Карты лобби");
+    expect(element(".lobby-maps-hint").textContent).toBe(
+      "Поиск идёт только по серверам выбранных карт. Без выбранной карты поиск не начинается."
+    );
+    expect(element("#lobby-maps-clear").textContent).toBe("Снять все");
+    expect(element("#lobby-maps-done").textContent).toBe("Готово");
+    expect(boxes()[2]?.textContent).toBe("Theraнет в casual");
   });
 });
 

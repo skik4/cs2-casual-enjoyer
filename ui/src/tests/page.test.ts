@@ -248,7 +248,6 @@ describe("the page", () => {
     expect([...(container?.children ?? [])].map((child) => child.id)).toEqual([
       "notifications",
       "state-block",
-      "lobby-maps",
       "friends-view",
       "maps-view",
       "account-view",

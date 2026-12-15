@@ -21,8 +21,11 @@ const ATTEMPTS: [(JoinId, Want); 2] = [
 /// The lobby's inputs (09 LB-1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LobbyInput {
-    /// A map's chip.
+    /// A map's box in the lobby maps window: in or out.
     Map(String),
+    /// "Uncheck all" in the lobby maps window: every map out (09 LB-16). One input, not a
+    /// toggle per map, so a second click before the next snapshot checks nothing again.
+    ClearMaps,
     /// A friend's in-lobby square.
     Member(SteamId64),
     /// "Wait on another server".
@@ -120,7 +123,8 @@ pub struct LobbyChip {
     pub label: String,
     /// In the lobby.
     pub on: bool,
-    /// In the lobby but no longer in casual's maps: off, with "not in casual".
+    /// In the lobby but no longer in casual's maps: not searched, with "not in casual". The
+    /// window draws its box checked, as it is still among the lobby's maps (09 LB-14).
     pub gone: bool,
 }
 
@@ -168,6 +172,12 @@ impl App {
             LobbyInput::Map(map) => {
                 if self.lobby.toggle_map(&map) {
                     self.settings.lobby_maps = self.lobby.maps().to_vec();
+                    out.push(Effect::SaveSettings(self.settings.clone()));
+                }
+            }
+            LobbyInput::ClearMaps => {
+                if self.lobby.clear_maps() {
+                    self.settings.lobby_maps = Vec::new();
                     out.push(Effect::SaveSettings(self.settings.clone()));
                 }
             }

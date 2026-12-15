@@ -172,9 +172,32 @@ export const SCENES = {
         ],
       }),
   },
-  "10-account": {
+  "09-settings": {
     snapshot: () => snapshot({ ...RU, friends: friends(), lobby: lobby() }),
     view: "account",
+  },
+  // The lobby maps window over the dimmed window (09 LB-16), Dust II and Mirage checked,
+  // and Agency, which left the rotation (LB-14).
+  "10-maps-window": {
+    snapshot: () =>
+      snapshot({
+        ...RU,
+        friends: friends(),
+        lobby: lobby({
+          chips: [
+            ...CASUAL.map(([map, label]) => ({
+              map,
+              label,
+              on: map === "de_dust2" || map === "de_mirage",
+              gone: false,
+            })),
+            { map: "de_agency", label: "Agency", on: false, gone: true },
+          ],
+        }),
+      }),
+    after: (document) => {
+      document.querySelector("#state-block [data-action=editMaps]")?.click();
+    },
   },
   "11-first-start": {
     snapshot: () =>
@@ -201,12 +224,12 @@ export const SCENES = {
   "12-empty": {
     snapshot: () => snapshot({ ...RU, lobby: lobby({ members: [] }) }),
   },
-  // The current or last server under the steps (04 §7.7, §8.6), which the design's
-  // renders predate: no screen to compare with.
-  "18-current-server": {
+  // The current or last server in the footer (04 §7.7, §8.6). The design draws it in many
+  // screens' footers; these scenes have no screen of their own.
+  "place-current": {
     snapshot: () => withPlace({ kind: "current", score: [7, 5] }),
   },
-  "19-last-server": {
+  "place-last": {
     snapshot: () =>
       withPlace({ kind: "last", score: null, excluded: true, notPrime: true }),
   },

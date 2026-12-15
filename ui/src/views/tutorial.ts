@@ -45,7 +45,8 @@ const TARGETS: string[][] = [
   ["#update-friends-btn"],
   ["#friends .friend:first-child [data-action=join]"],
   ["#friends .friend:first-child [data-action=lobby]"],
-  ["#lobby-maps .lobby-chips"],
+  // "Change maps", which opens the lobby maps window (09 LB-16).
+  ["#state-block [data-action=editMaps]"],
   ["#state-block [data-action=lobbyStart]"],
   // The check box is in the Account tab's settings (02 AP-8).
   ["#setting-wait-elsewhere"],
@@ -59,10 +60,11 @@ const MOCK_STEPS = new Set([3, 4]);
 
 /**
  * The lobby's controls, whose clicks tell the core nothing while the tutorial runs (07 §5,
- * stage 9): the chips, the squares, Start search, Stop, and the settings' check boxes.
+ * stage 9): the maps' boxes, the squares, Start search, Stop, and the settings' check
+ * boxes; and "Change maps", which opens nothing meanwhile (07 §5, 2026-12-15).
  */
 const LOBBY_CONTROLS =
-  "[data-lobby-map], #state-block [data-action^=lobby], #settings .setting-row";
+  "[data-lobby-map], #state-block [data-action^=lobby], #state-block [data-action=editMaps], #settings .setting-row";
 
 /**
  * The tab each step shows (07 T1): the Account tab for the first three, whose targets are in

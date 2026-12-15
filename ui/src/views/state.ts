@@ -188,7 +188,8 @@ export function launchLook(view: LaunchView): LaunchLook {
   }
 }
 
-type Action = "cancel" | "close" | "launch" | "lobbyStart" | "lobbyStop";
+type Action =
+  "cancel" | "close" | "launch" | "lobbyStart" | "lobbyStop" | "editMaps";
 
 export class StateBlock {
   private snapshot: Snapshot | null = null;
@@ -199,6 +200,10 @@ export class StateBlock {
   private readonly block = byId("state-block");
   /** The page on screen: the block is not on Settings. */
   private page: ViewName = "friends";
+  /** "Change maps" was clicked: the lobby maps window opens, the link given to return to. */
+  onEditMaps: (link: HTMLElement) => void = () => undefined;
+  /** "Change maps" shows or goes; the window it opened goes with it (09 LB-16). */
+  onMapsLink: (shown: boolean) => void = () => undefined;
 
   constructor(private readonly shell: Shell) {
     this.block.addEventListener("click", (event) => {
@@ -226,6 +231,9 @@ export class StateBlock {
           break;
         case "lobbyStop":
           this.shell.send({ type: "lobbyStop" });
+          break;
+        case "editMaps":
+          this.onEditMaps(button);
           break;
       }
     });
@@ -303,12 +311,17 @@ export class StateBlock {
     if (launch) this.drawLaunch(launch);
     else if (join) this.drawJoin(join, snapshot);
     else if (snapshot.account.panel === "setup")
-      this.drawLobby("noToken", noTokenLook());
-    else this.drawLobby("lobby", lobbyLook(snapshot.lobby));
+      this.drawLobby("noToken", noTokenLook(), false);
+    else
+      this.drawLobby(
+        "lobby",
+        lobbyLook(snapshot.lobby),
+        snapshot.lobby.chips.length > 0
+      );
   }
 
   /** The lobby, or the account that cannot work yet (09 LB-3; 02 AP-1). */
-  private drawLobby(status: string, look: LobbyLook): void {
+  private drawLobby(status: string, look: LobbyLook, maps: boolean): void {
     delete this.block.dataset.phase;
     this.block.dataset.status = status;
     this.texts(look.cap, look.title, look.sentence);
@@ -319,6 +332,9 @@ export class StateBlock {
     this.label("launch", null);
     this.label("lobbyStart", look.button === "stop" ? null : t("lobby.start"));
     this.label("lobbyStop", look.button === "start" ? null : t("lobby.stop"));
+    // "Change maps" in the lobby's states; not before the key, nor before any map is known
+    // to choose from, as the chips' row was not (09 LB-16).
+    this.mapsLink(maps);
     const start = this.button("lobbyStart");
     if (start && start.disabled !== !look.startEnabled)
       start.disabled = !look.startEnabled;
@@ -347,6 +363,14 @@ export class StateBlock {
   private hideLobby(): void {
     this.label("lobbyStart", null);
     this.label("lobbyStop", null);
+    this.mapsLink(false);
+  }
+
+  /** "Change maps" after the capital line; its words come with the page's texts. */
+  private mapsLink(shown: boolean): void {
+    const link = this.button("editMaps");
+    if (link) show(link, shown);
+    this.onMapsLink(shown);
   }
 
   private drawJoin(join: JoinView, snapshot: Snapshot): void {

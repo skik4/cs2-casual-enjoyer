@@ -357,8 +357,10 @@ describe("the state block", () => {
       true,
     ]);
     expect(
-      document.getElementById("lobby-maps")?.classList.contains("hidden"),
-      "no chips while no map is known"
+      block()
+        .querySelector("[data-action=editMaps]")
+        ?.classList.contains("hidden"),
+      "no Change maps before the key"
     ).toBe(true);
     document.querySelector<HTMLElement>("#language-btn")?.click();
     expect(drawn()).toMatchObject({
@@ -564,25 +566,14 @@ describe("the state block", () => {
 
   // spec: 07 L7
   it("is not on Settings, but for the CS2 launch", () => {
-    const base = snapshot();
-    const lobby = {
-      ...base.lobby,
-      chips: [{ map: "de_dust2", label: "Dust II", on: true, gone: false }],
-    };
-    shell.push(snapshot({ friends: [KOLYA], lobby }));
+    shell.push(snapshot({ friends: [KOLYA] }));
     const tab = (view: string) =>
       document.querySelector<HTMLElement>(`.view-tab[data-view=${view}]`);
-    const chips = () =>
-      !document.getElementById("lobby-maps")?.classList.contains("hidden");
     expect(drawn().shown).toBe(true);
-    expect(chips()).toBe(true);
     tab("account")?.click();
     expect(drawn().shown).toBe(false);
-    // Nor the lobby's chips: the page fits the window.
-    expect(chips()).toBe(false);
     tab("maps")?.click();
     expect(drawn().shown).toBe(true);
-    expect(chips()).toBe(true);
     tab("account")?.click();
     // The footer's Launch CS2 opens the launch from Settings too: the block shows it.
     shell.push(

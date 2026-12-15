@@ -92,6 +92,12 @@ export class App {
     this.maps = new MapsTab(shell);
     this.state = new StateBlock(shell);
     this.lobbyMaps = new LobbyMaps(shell);
+    this.state.onEditMaps = (link) => {
+      this.lobbyMaps.open(link);
+    };
+    this.state.onMapsLink = (shown) => {
+      if (!shown) this.lobbyMaps.close();
+    };
     this.settings = new Settings(shell);
     this.gsi = new GsiStatus(shell);
     this.updates = new UpdateNotice(shell);
@@ -225,7 +231,7 @@ export class App {
     this.lists.update(snapshot);
     this.maps.update(snapshot);
     this.state.update(snapshot);
-    this.lobbyMaps.draw(snapshot);
+    this.lobbyMaps.draw(snapshot.lobby);
     this.settings.update(snapshot);
     this.gsi.update(snapshot.gsi, snapshot.launchOfferBusy);
     this.updates.update(snapshot.update);
@@ -242,7 +248,7 @@ export class App {
     this.maps.draw(true);
     this.gsi.draw();
     this.state.draw();
-    this.lobbyMaps.draw(this.snapshot, true);
+    this.lobbyMaps.draw(this.snapshot?.lobby ?? null, true);
     this.tutorial.redraw();
     this.updates.draw();
     this.place.draw();
@@ -259,7 +265,6 @@ export class App {
     for (const [name, id] of Object.entries(VIEW_IDS))
       show(byId(id), name === view);
     this.state.setPage(view);
-    this.lobbyMaps.setPage(view);
     this.notifications.refresh();
     this.shell.send({ type: "setView", view });
   }

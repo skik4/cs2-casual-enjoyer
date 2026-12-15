@@ -211,30 +211,27 @@ describe("the window's style", () => {
   });
 
   // spec: 07 V2
-  it("rounds controls by 2, the lifted cards by 4 and the lobby's chips by 14, and nothing else", () => {
+  it("rounds controls by 2 and the lifted cards by 4, and nothing else", () => {
     const page = tokens();
     expect(page.get("--radius-control")).toBe("2px");
     expect(page.get("--radius-card")).toBe("4px");
-    expect(page.get("--radius-chip")).toBe("14px");
+    // The chips' 14 went with the chips (09 LB-16, 2026-12-15).
+    expect(page.get("--radius-chip")).toBeUndefined();
     for (const rule of rules()) {
       const radius = rule.declarations.get("border-radius");
       if (radius === undefined) continue;
       const where = `${rule.selectors.join(", ")} in ${rule.sheet}`;
       // 50% draws a circle: a dot, a spinner, a step's number.
       expect(
-        [
-          "var(--radius-control)",
-          "var(--radius-card)",
-          "var(--radius-chip)",
-          "50%",
-        ],
+        ["var(--radius-control)", "var(--radius-card)", "50%"],
         where
       ).toContain(radius);
-      // The tutorial's card alone is lifted: the launch overlay's card went with stage 3.
+      // The lifted cards: the tutorial's and the lobby maps window. The launch overlay's
+      // card went with stage 3.
       if (radius === "var(--radius-card)")
-        expect(rule.selectors.join(", "), where).toBe(".tutorial-modal");
-      if (radius === "var(--radius-chip)")
-        expect(rule.selectors.join(", "), where).toBe(".chip");
+        expect([".tutorial-modal", ".lobby-maps-window"], where).toContain(
+          rule.selectors.join(", ")
+        );
     }
   });
 
@@ -355,9 +352,11 @@ describe("the CS2 launch and the footer", () => {
   }
 
   // spec: 05 §10.4, 07 V16, 07 V13
-  it("draws the launch's signs before the title, 22 square: the spinner turning in Steam's blue, the warning sign in Steam's error red", () => {
+  it("draws the launch's signs before the title, 20 square: the spinner turning in Steam's blue, the warning sign in Steam's error red", () => {
     const icon = rule(".state-icon");
-    expect([icon.get("width"), icon.get("height")]).toEqual(["22px", "22px"]);
+    expect([icon.get("width"), icon.get("height")]).toEqual(["20px", "20px"]);
+    // The title they stand before is 19 medium (design/components.md, "State block").
+    expect(rule(".state-title").get("font-size")).toBe("19px");
     expect(rule(".state-head").get("gap")).toBe("10px");
     const spinner = rule(".state-head .state-spinner");
     expect([spinner.get("width"), spinner.get("height")]).toEqual([
@@ -723,7 +722,7 @@ describe("the Servers tab", () => {
   });
 
   // spec: 09 LB-1, 09 LB-16, 07 V1, 07 V12
-  it("draws the in-lobby square and the chips with masks over token colours", () => {
+  it("draws the in-lobby square with masks over token colours, and the lobby maps window over the shade", () => {
     const icon = rule(".lobby-icon");
     expect([icon.get("width"), icon.get("height")]).toEqual(["16px", "16px"]);
     expect(icon.get("background")).toBe("currentColor");
@@ -736,17 +735,37 @@ describe("the Servers tab", () => {
     const on = rule(".lobby-btn.on");
     expect(on.get("background")).toBe("var(--in-lobby)");
     expect(on.get("color")).toBe("var(--online)");
-    const chip = rule(".chip");
-    expect(chip.get("height")).toBe("28px");
-    expect(chip.get("padding")).toBe("0 12px");
-    expect(chip.get("border-radius")).toBe("var(--radius-chip)");
-    expect(chip.get("font-size")).toBe("13px");
-    expect(chip.get("box-shadow")).toBe("inset 0 0 0 1px var(--hair)");
-    expect(rule(".chip.on").get("box-shadow")).toBe(
-      "inset 0 0 0 1px var(--chip-on)"
+    // The window: 400 wide on the ground, radius 4, Steam's menu shadow, 22 padding,
+    // 14 apart, the maps in three columns, over the whole window dimmed by the shade.
+    const window = rule(".lobby-maps-window");
+    expect(window.get("width")).toBe("400px");
+    expect(window.get("background")).toBe("var(--ground)");
+    expect(window.get("border-radius")).toBe("var(--radius-card)");
+    expect(window.get("box-shadow")).toBe("var(--shadow-menu)");
+    expect(window.get("padding")).toBe("22px");
+    expect(window.get("gap")).toBe("14px");
+    expect(window.get("z-index")).toBe("var(--z-dialog)");
+    const shade = rule(".lobby-maps-shade");
+    expect(shade.get("background")).toBe("var(--shade)");
+    expect(shade.get("inset")).toBe("0");
+    expect(shade.get("z-index")).toBe("var(--z-dialog)");
+    // Over the rail and the bars too.
+    expect(
+      Number(tokens().get("--z-dialog")) >
+        Number(tokens().get("--z-window-bar"))
+    ).toBe(true);
+    const grid = rule(".lobby-maps-grid");
+    expect(grid.get("grid-template-columns")).toBe("repeat(3, 1fr)");
+    expect(grid.get("gap")).toBe("12px 10px");
+    expect(rule(".lobby-maps-title").get("font-size")).toBe("17px");
+    expect(rule(".check-box.lobby-map").get("font-size")).toBe("13.5px");
+    expect(rule(".check-box.lobby-map.gone").get("color")).toBe(
+      "var(--text-2)"
     );
-    expect(rule(".lobby-chips").get("gap")).toBe("6px");
-    expect(rule(".lobby-maps").get("grid-template-columns")).toBe("120px 1fr");
+    expect(rule(".lobby-maps-hint").get("font-size")).toBe("12.5px");
+    // "Change maps", 13 medium, 14 after the capital line.
+    expect(rule(".state-cap-line").get("gap")).toBe("14px");
+    expect(rule(".link-btn.state-maps-link").get("font-size")).toBe("13px");
     for (const name of ["user-plus", "user-check", "users"]) {
       const svg = read(`ui/public/assets/icons-svg/${name}.svg`);
       for (const attribute of [

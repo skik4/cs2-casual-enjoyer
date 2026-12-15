@@ -285,6 +285,16 @@ impl Lobby {
         true
     }
 
+    /// "Uncheck all" in the lobby maps window: every map goes, those that left casual too
+    /// (09 LB-16). Returns whether any was there.
+    pub fn clear_maps(&mut self) -> bool {
+        if self.maps.is_empty() {
+            return false;
+        }
+        self.maps.clear();
+        true
+    }
+
     /// The in-lobby square clicked: the friend goes in or out.
     pub fn toggle_member(&mut self, id: SteamId64) {
         if let Some(index) = self.members.iter().position(|member| *member == id) {

@@ -252,6 +252,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - Corner radius is 2 px for buttons and fields, 3 px for rows and bars, and 4 px for panels and cards.
   - Nothing has a shadow except the overlay and tutorial cards.
   - **1.0, variant 1:** rows, bars, panels and cards have no box at all: no background, border or shadow, on the one ground (L2). List rows are 52 px high and 4 px apart. Corners are 2 px for controls (buttons, fields, avatars, check boxes) and 4 px for the tutorial's card, which alone is lifted, with Steam's menu shadow and no scrim; dots and spinners are circles. The launch offer's card went in stage 3 of design/plan.md: its phases are in the state block ([05](05-cs2-gsi-and-local-steam.md) 10.4). Map chips will take 14 px with the lobby.
+  - **1.0, the side rail (owner, 2026-12-15):** the lobby's chips go, and their 14 px with them. The lobby maps window is the second lifted card: radius 4, Steam's menu shadow, over the whole window dimmed by `shade` rgba(0, 0, 0, 0.5) ([09](09-lobby.md) LB-16). _Test_: `ui/src/tests/style.test.ts` "rounds controls by 2 and the lifted cards by 4, and nothing else".
 - V3. Buttons have no lift and are 13.5 px medium weight.
   - The primary button is Steam's gradient: 330% wide at position 25%, sliding to 0% on hover, solid `#1a9fff` while pressed.
   - Secondary buttons are grey and a shade lighter on hover. Waiting, Cancel and the rest are grey, so blue means "join now".
@@ -515,6 +516,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - The made-up friend heads the list on steps 4 and 5 only; the step 9 cycle of his row goes, since the steps are now the state block's.
 - While the tutorial runs, clicks on the lobby's controls (chips, the in-lobby squares, Start search, Stop, the check box) tell the core nothing, on every step; a click on the step's own target goes on. Clicks in the friends list do nothing from step 4 on, except Join on step 4 and the square on step 5, which go on.
 - The token help card of 0.9.7's steps 2 and 3 is no longer opened by the tutorial.
+- **1.0, the side rail (owner, 2026-12-15; design/texts.md, "Tutorial"):** step 6 points at "Change maps" in the state block's capital line, as the chips went ([09](09-lobby.md) LB-16). A click on it goes on and opens nothing; while the tutorial runs, the link opens nothing on any step. Its text ends with "The maps are chosen through "Change maps"." ("Карты выбираются по ссылке «Изменить карты».").
 - _Test_: `ui/src/tests/tutorial.test.ts`.
 
 **Rules**

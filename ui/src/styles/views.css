@@ -181,76 +181,88 @@
   color: var(--online);
 }
 
-/* The lobby's maps under the state block (design/components.md, "Lobby
-   maps"): the label in a 120 column, then the chips wrapping */
-.lobby-maps {
-  display: grid;
-  grid-template-columns: 120px 1fr;
-  gap: 12px;
-  align-items: start;
+/* The lobby maps window (09 LB-16; design/components.md, "Lobby maps
+   window"): 400 wide, centred over the window dimmed by the shade, on the
+   ground, lifted by Steam's menu shadow. Inside, 22 around and 14 apart:
+   the title, the maps in three columns, the hint, Uncheck all and Done */
+.lobby-maps-shade {
+  position: fixed;
+  inset: 0;
+  background: var(--shade);
+  z-index: var(--z-dialog);
+  /* A click on the shade over the title bar closes the window, not drags it */
+  -webkit-app-region: no-drag;
 }
 
-.lobby-maps.hidden {
-  display: none;
-}
-
-.lobby-maps-label {
-  font-size: 13.5px;
-  line-height: 28px;
-  color: var(--text-2);
-}
-
-.lobby-chips {
+.lobby-maps-window {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 400px;
+  box-sizing: border-box;
+  padding: 22px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 14px;
+  border-radius: var(--radius-card);
+  background: var(--ground);
+  box-shadow: var(--shadow-menu);
+  z-index: var(--z-dialog);
 }
 
-/* A chip: 28 high, radius 14, 12 padding, 13 regular; off in the hair
-   outline and the secondary grey, on in the chip-on outline with a drawn
-   check in blue */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 12px;
-  border: none;
-  border-radius: var(--radius-chip);
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--hair);
+.lobby-maps-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
+}
+
+.lobby-maps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px 10px;
+}
+
+.check-box.lobby-map {
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+/* A map that left the rotation: its name in the secondary grey, then "not
+   in casual" (09 LB-14) */
+.check-box.lobby-map.gone {
+  grid-column: span 2;
   color: var(--text-2);
-  font-family: inherit;
-  font-size: 13px;
-  cursor: pointer;
 }
 
-.chip:hover {
-  color: var(--text);
+.lobby-map-gone {
+  font-size: 12.5px;
 }
 
-.chip.on {
-  box-shadow: inset 0 0 0 1px var(--chip-on);
-  color: var(--text);
+.lobby-maps-hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
 }
 
-.chip-check {
-  flex: none;
-  width: 13px;
-  height: 13px;
-  background: var(--blue);
-  mask: url("/assets/icons-svg/check.svg") center / contain no-repeat;
+/* "Uncheck all", 13 medium, as the app's links in a line of their own */
+.link-btn.lobby-maps-clear {
+  font-weight: var(--font-weight-medium);
+}
+
+.lobby-maps-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
 }
 
 /* The in-lobby square sits 14 from Join, as a row's parts are apart
    (design/components.md, "Friend row") */
 .join-section:has(.lobby-btn) {
   gap: 14px;
-}
-
-/* A lobby map that left casual: off, with "not in casual" (09 LB-14) */
-.chip-gone {
-  color: var(--text-3);
 }
 
 /* No friends in casual (design/screens/12-empty.png): the drawn people, a

@@ -234,8 +234,7 @@ export const en = {
       "Lobby server: {place}, with {names}. It is full; waiting in the main menu.",
     waitingHere:
       "Lobby server: {place}, with {names}. It is full; waiting on the current server.",
-    waitingElsewhere:
-      "Lobby server: {place}, full. Meanwhile on another server: {here}. Moving once a slot opens.",
+    waitingElsewhere: "Lobby server: {place}, full. Moving once a slot opens.",
     isHere: "This server is the lobby server",
     isHereSub: "{names} here too. {others} on another server: {place}.",
     isHereSubAlone: "{others} on another server: {place}.",
@@ -259,7 +258,12 @@ export const en = {
     noTokenSub: "The lobby and joins work once the friends list has loaded.",
     start: "Start search",
     stop: "Stop",
+    editMaps: "Change maps",
     maps: "Lobby maps",
+    mapsHint:
+      "Only servers of the checked maps are searched. With no map checked, the search does not start.",
+    mapsClear: "Uncheck all",
+    mapsDone: "Done",
     mapGone: "not in casual",
     addTitle: "Add to the lobby",
     removeTitle: "In the lobby. Click to take out",
@@ -548,7 +552,7 @@ export const en = {
     step5Content: "The square button adds a friend to the lobby.",
     step6Title: "Lobby maps",
     step6Content:
-      "The server search covers only the checked maps. Lobby members end up on one server of one of these maps.",
+      "Only the checked maps are searched for a server. Lobby members end up on one server of one of these maps. The maps are chosen through “Change maps”.",
     step7Title: "Start search",
     step7Content:
       "The lobby server is the server on a lobby map with the most lobby members.",

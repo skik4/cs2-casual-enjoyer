@@ -52,8 +52,10 @@ pub enum PageInput {
     Tutorial { running: bool },
     /// The notification closed (02 NT-1).
     DismissNotification,
-    /// A lobby map's chip (09 LB-1).
+    /// A lobby map's box in the lobby maps window (09 LB-1).
     LobbyMap { map: String },
+    /// "Uncheck all" in the lobby maps window (09 LB-16).
+    LobbyClearMaps,
     /// A friend's in-lobby square (09 LB-1).
     LobbyMember { id: String },
     /// "Wait on another server" (09 LB-6).
@@ -162,6 +164,7 @@ pub fn to_input(page: PageInput) -> Option<Input> {
         PageInput::Tutorial { running } => Input::Tutorial(running),
         PageInput::DismissNotification => Input::DismissNotification,
         PageInput::LobbyMap { map } => Input::Lobby(LobbyInput::Map(valid_map(map)?)),
+        PageInput::LobbyClearMaps => Input::Lobby(LobbyInput::ClearMaps),
         PageInput::LobbyMember { id } => Input::Lobby(LobbyInput::Member(SteamId64::parse(&id)?)),
         PageInput::LobbyWaitElsewhere { on } => Input::Lobby(LobbyInput::WaitElsewhere(on)),
         PageInput::LobbyPauseInMenu { on } => Input::Lobby(LobbyInput::PauseInMenu(on)),
@@ -310,12 +313,16 @@ mod tests {
         ));
     }
 
-    // spec: 07 C3, 09 LB-1
+    // spec: 07 C3, 09 LB-1, 09 LB-16
     #[test]
     fn the_page_names_the_lobby_s_commands() {
         assert!(matches!(
             read(json!({ "type": "lobbyMap", "map": "de_dust2" })),
             Some(Input::Lobby(LobbyInput::Map(map))) if map == "de_dust2"
+        ));
+        assert!(matches!(
+            read(json!({ "type": "lobbyClearMaps" })),
+            Some(Input::Lobby(LobbyInput::ClearMaps))
         ));
         assert!(matches!(
             read(json!({ "type": "lobbyMember", "id": ID })),

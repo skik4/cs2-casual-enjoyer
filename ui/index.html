@@ -167,7 +167,21 @@
           >
             <div class="state-top">
               <div class="state-text">
-                <span class="state-cap"></span>
+                <!-- The capital line, then "Change maps" in the lobby's states
+                     (09 LB-16), which opens the lobby maps window -->
+                <span class="state-cap-line">
+                  <span class="state-cap"></span>
+                  <button
+                    type="button"
+                    class="link-btn state-maps-link hidden"
+                    data-action="editMaps"
+                    aria-haspopup="dialog"
+                    aria-controls="lobby-maps"
+                    data-i18n="lobby.editMaps"
+                  >
+                    Change maps
+                  </button>
+                </span>
                 <span class="state-head">
                   <span
                     class="state-icon state-spinner loading-spinner hidden"
@@ -218,14 +232,6 @@
               <span class="step"></span>
               <span class="step"></span>
             </div>
-          </div>
-
-          <!-- The lobby's maps (09 LB-1, LB-14): a chip per casual map -->
-          <div id="lobby-maps" class="lobby-maps hidden">
-            <span class="lobby-maps-label" data-i18n="lobby.maps"
-              >Lobby maps</span
-            >
-            <div class="lobby-chips"></div>
           </div>
 
           <!-- The Friends page (02 §12): its head with the count and the nickname filter
@@ -615,6 +621,44 @@
           data-action="exclude"
         ></button>
       </span>
+    </div>
+
+    <!-- The lobby maps window (09 LB-14, LB-16; design/components.md, "Lobby maps
+         window"), over the window dimmed by the shade; Change maps opens it -->
+    <div id="lobby-maps-shade" class="lobby-maps-shade hidden"></div>
+    <div
+      id="lobby-maps"
+      class="lobby-maps-window hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lobby-maps-title"
+    >
+      <h3 id="lobby-maps-title" class="lobby-maps-title" data-i18n="lobby.maps">
+        Lobby maps
+      </h3>
+      <div id="lobby-maps-grid" class="lobby-maps-grid"></div>
+      <p class="lobby-maps-hint" data-i18n="lobby.mapsHint">
+        Only servers of the checked maps are searched. With no map checked, the
+        search does not start.
+      </p>
+      <div class="lobby-maps-end">
+        <button
+          type="button"
+          id="lobby-maps-clear"
+          class="link-btn lobby-maps-clear"
+          data-i18n="lobby.mapsClear"
+        >
+          Uncheck all
+        </button>
+        <button
+          type="button"
+          id="lobby-maps-done"
+          class="action-btn cancel-btn"
+          data-i18n="lobby.mapsDone"
+        >
+          Done
+        </button>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

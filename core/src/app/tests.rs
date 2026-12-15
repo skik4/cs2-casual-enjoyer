@@ -1617,6 +1617,40 @@ fn a_lobby_without_a_map_in_casual_cannot_start() {
     assert_eq!(running_lobby_attempts(&test), Vec::<JoinId>::new());
 }
 
+// spec: 09 LB-16, 09 LB-1, 09 LB-14
+#[test]
+fn uncheck_all_takes_out_every_lobby_map_once_and_stops_a_running_search() {
+    let mut test = lobby_test(log_open(), &[], &[(1, user_in_menu())]);
+    // A map that left casual goes too (LB-14).
+    test.input(Input::Lobby(LobbyInput::Map("de_thera".to_owned())));
+    test.input(Input::Join(JoinRequest::Lobby));
+    assert!(test.snapshot().lobby.running);
+    let effects = test.input(Input::Lobby(LobbyInput::ClearMaps));
+    assert_eq!(lobby_stop_reason(&effects), Some(json!("no-map")));
+    assert!(
+        test.snapshot()
+            .lobby
+            .chips
+            .iter()
+            .all(|chip| !chip.on && !chip.gone)
+    );
+    assert!(
+        effects.iter().any(
+            |effect| matches!(effect, Effect::SaveSettings(saved) if saved.lobby_maps.is_empty())
+        ),
+        "the empty list is saved"
+    );
+    // A second click before the page has the new snapshot checks nothing again.
+    let effects = test.input(Input::Lobby(LobbyInput::ClearMaps));
+    assert!(test.snapshot().lobby.chips.iter().all(|chip| !chip.on));
+    assert!(
+        !effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::SaveSettings(_))),
+        "nothing to save"
+    );
+}
+
 // spec: 09 LB-13
 #[test]
 fn a_reset_of_the_joins_stops_the_search() {

@@ -35,7 +35,7 @@
   --blue: #1a9fff;
   /* A square button that is on, as the lobby's (variant 1) */
   --in-lobby: rgba(26, 159, 255, 0.22);
-  /* An outline that is on: a lobby map's chip, the tutorial's target */
+  /* An outline that is on: the tutorial's target */
   --chip-on: rgba(26, 159, 255, 0.5);
   /* Words that mark the user's own place, and a join under way */
   --online: #6dcff6;
@@ -95,8 +95,6 @@
      Nothing else is rounded. */
   --radius-control: 2px;
   --radius-card: 4px;
-  /* The lobby's chips (design/components.md, "Lobby maps") */
-  --radius-chip: 14px;
 
   /* ============================================= */
   /* TYPOGRAPHY TOKENS                           */
@@ -175,4 +173,6 @@
   --z-tutorial-overlay: 9998;
   --z-tutorial-modal: 9999;
   --z-window-bar: 10000;
+  /* The lobby maps window and its shade, over the rail and the bars */
+  --z-dialog: 10001;
 }

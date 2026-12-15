@@ -257,6 +257,7 @@ export type PageInput =
   | { type: "tutorial"; running: boolean }
   | { type: "dismissNotification" }
   | { type: "lobbyMap"; map: string }
+  | { type: "lobbyClearMaps" }
   | { type: "lobbyMember"; id: string }
   | { type: "lobbyWaitElsewhere"; on: boolean }
   | { type: "lobbyPauseInMenu"; on: boolean }

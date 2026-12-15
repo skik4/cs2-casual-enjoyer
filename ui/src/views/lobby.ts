@@ -1,9 +1,9 @@
-// The lobby on the page (09 LB-16; design/components.md, "State block", "Lobby maps"): what
-// the state block says of it in each state (09 LB-3), with its steps and its button, and
-// the row of chips, one per casual map. Its check boxes are in the Account tab's settings
+// The lobby on the page (09 LB-16; design/components.md, "State block", "Lobby maps
+// window"): what the state block says of it in each state (09 LB-3), with its steps and its
+// button, and the window where its maps are checked. Its check boxes are in the settings
 // (02 AP-8).
 
-import type { LobbyView, Place, Shell, Snapshot, ViewName } from "../contract";
+import type { LobbyView, Place, Shell } from "../contract";
 import { byId, h, show } from "../dom";
 import { t } from "../i18n";
 import type { StepTone } from "./state";
@@ -92,11 +92,9 @@ export function lobbyLook(lobby: LobbyView): LobbyLook {
       const sentence =
         state.at === "menu"
           ? t("lobby.waitingMenu", { place, names: members })
-          : state.at === "elsewhere" && state.here
-            ? t("lobby.waitingElsewhere", {
-                place,
-                here: placeText(state.here),
-              })
+          : state.at === "elsewhere"
+            ? // The server the user plays on meanwhile is in the footer (04 §7.7).
+              t("lobby.waitingElsewhere", { place })
             : t("lobby.waitingHere", { place, names: members });
       return { ...base, title: t("lobby.waiting"), sentence, step: WAITING };
     }
@@ -169,65 +167,142 @@ export function noTokenLook(): LobbyLook {
 }
 
 /**
- * The row of chips (09 LB-1, LB-14): one per casual map in casual's order, on or off, then
- * the lobby's maps that left casual, off, with "not in casual". A click sends the map.
+ * The lobby maps window (09 LB-16; design/components.md, "Lobby maps window"): opened by
+ * "Change maps" in the state block's capital line, over the dimmed window. One check box
+ * per casual map in three columns, then the maps that left the rotation (LB-14), the hint,
+ * "Uncheck all" and "Done". Each tick goes to the core at once and is drawn as the core
+ * answers. Done, Escape and a click on the dimmed window close it, and the keyboard goes
+ * back to the link.
  */
 export class LobbyMaps {
-  private readonly row = byId("lobby-maps");
+  private readonly shade = byId("lobby-maps-shade");
+  private readonly window = byId("lobby-maps");
+  private readonly grid = byId("lobby-maps-grid");
+  private lobby: LobbyView | null = null;
   private drawn = "";
-  private snapshot: Snapshot | null = null;
-  /** Settings shows no chips, as it shows no state block (02 §16). */
-  private onSettings = false;
+  /** Where the keyboard goes when the window closes: the link that opened it. */
+  private opener: HTMLElement | null = null;
 
   constructor(private readonly shell: Shell) {
-    this.row.addEventListener("click", (event) => {
-      const chip = (event.target as HTMLElement).closest<HTMLButtonElement>(
+    this.grid.addEventListener("click", (event) => {
+      const box = (event.target as HTMLElement).closest<HTMLButtonElement>(
         "button[data-lobby-map]"
       );
-      const map = chip?.dataset.lobbyMap;
+      const map = box?.dataset.lobbyMap;
       if (map) this.shell.send({ type: "lobbyMap", map });
     });
+    byId("lobby-maps-clear").addEventListener("click", () => {
+      // Every map of the lobby goes, those that left the rotation too (LB-14): one input,
+      // so a second click before the next snapshot checks nothing again.
+      this.shell.send({ type: "lobbyClearMaps" });
+    });
+    byId("lobby-maps-done").addEventListener("click", () => {
+      this.close();
+    });
+    this.shade.addEventListener("click", () => {
+      this.close();
+    });
+    // While open, the window has the keyboard: Escape closes it wherever the focus is, and
+    // Tab goes round its own controls, as the page behind is dimmed (aria-modal).
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        this.key(event);
+      },
+      true
+    );
+  }
+
+  private key(event: KeyboardEvent): void {
+    if (!this.isOpen()) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      this.close();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const controls = [
+      ...this.window.querySelectorAll<HTMLElement>("button:not(:disabled)"),
+    ];
+    const first = controls[0];
+    const last = controls.at(-1);
+    if (!first || !last) return;
+    const inside = this.window.contains(document.activeElement);
+    if (event.shiftKey && (!inside || document.activeElement === first)) {
+      event.preventDefault();
+      last.focus();
+    } else if (
+      !event.shiftKey &&
+      (!inside || document.activeElement === last)
+    ) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  isOpen(): boolean {
+    return !this.window.classList.contains("hidden");
+  }
+
+  open(opener: HTMLElement | null): void {
+    this.opener = opener;
+    show(this.shade, true);
+    show(this.window, true);
+    this.draw(this.lobby, true);
+    (
+      this.grid.querySelector<HTMLElement>("button") ?? byId("lobby-maps-done")
+    ).focus();
   }
 
   /**
-   * Draws the chips, in the setup too (design/screens/11-first-start.png); hidden with no
-   * chip, before CS2's maps or any server is known.
+   * Closes the window; the keyboard goes back to the link, or, when the link went with the
+   * lobby's state (a join, the CS2 launch, the setup), it leaves the hidden window.
    */
-  draw(snapshot: Snapshot | null, force = false): void {
-    this.snapshot = snapshot;
-    const lobby = snapshot?.lobby ?? null;
-    const shown = lobby !== null && lobby.chips.length > 0 && !this.onSettings;
-    show(this.row, shown);
-    if (!lobby || !shown) return;
+  close(): void {
+    if (!this.isOpen()) return;
+    const inside = this.window.contains(document.activeElement);
+    show(this.shade, false);
+    show(this.window, false);
+    const back = this.opener;
+    this.opener = null;
+    if (back?.isConnected && !back.closest(".hidden")) back.focus();
+    else if (inside) (document.activeElement as HTMLElement | null)?.blur();
+  }
+
+  /** Draws the maps as the core has them; `force` after a language switch. */
+  draw(lobby: LobbyView | null, force = false): void {
+    this.lobby = lobby;
+    if (!lobby) return;
     const model = JSON.stringify(lobby.chips);
     if (!force && model === this.drawn) return;
     this.drawn = model;
-    const chips = this.row.querySelector(".lobby-chips");
-    chips?.replaceChildren(
+    const focused = (document.activeElement as HTMLElement | null)?.dataset
+      .lobbyMap;
+    this.grid.replaceChildren(
       ...lobby.chips.map((chip) =>
         h(
           "button",
           {
             type: "button",
-            class: `chip${chip.on ? " on" : ""}${chip.gone ? " gone" : ""}`,
+            class: `check-box lobby-map${chip.gone ? " gone" : ""}`,
+            role: "checkbox",
+            // A map that left the rotation is still among the lobby's maps (LB-14).
+            "aria-checked": String(chip.on || chip.gone),
             "data-lobby-map": chip.map,
-            "aria-pressed": String(chip.on),
           },
-          chip.on
-            ? h("span", { class: "chip-check", "aria-hidden": "true" })
-            : null,
+          h("span", { class: "check-box-mark", "aria-hidden": "true" }),
           chip.label,
           chip.gone
-            ? h("span", { class: "chip-gone" }, t("lobby.mapGone"))
+            ? h("span", { class: "lobby-map-gone" }, t("lobby.mapGone"))
             : null
         )
       )
     );
-  }
-
-  /** The page changed: no chips on Settings. */
-  setPage(page: ViewName): void {
-    this.onSettings = page === "account";
-    this.draw(this.snapshot);
+    // The box the keyboard was on keeps it across the redraw.
+    if (focused)
+      [...this.grid.querySelectorAll<HTMLElement>("[data-lobby-map]")]
+        .find((box) => box.dataset.lobbyMap === focused)
+        ?.focus();
   }
 }
