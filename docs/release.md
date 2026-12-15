@@ -42,7 +42,7 @@ The version is the workspace's (`Cargo.toml`, `[workspace.package]`). It goes up
 
 ## 3. The spare Windows user
 
-The release candidate is tried without publishing it: 0.9.7's updater is pointed at a local feed that serves the folder of step 2. The owner ran it on their own account on 2026-11-08 instead ([migration](migration.md), "Removing 0.9"). The edited `app-update.yml` goes with 0.9's folder.
+The release candidate is tried without publishing it: 0.9.7's updater is pointed at a local feed that serves the folder of step 2. The owner ran it on their own account on 2026-11-08 instead, and again on 2026-12-15 for 1.0.0, without item 6: the owner skipped the install for all users ([migration](migration.md), "Removing 0.9"). The edited `app-update.yml` goes with 0.9's folder.
 
 1. As the spare user, install 0.9.7 from its release, for this user only. Set it up, and let CS2 run once with it, so that GSI posts.
 2. Close 0.9.7. In `%LOCALAPPDATA%\Programs\Casual-Enjoyer\resources\app-update.yml`, put:

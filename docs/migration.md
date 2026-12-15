@@ -82,7 +82,7 @@ Decided by the owner on 2026-11-08: **1.0's installer removes 0.9**, through 0.9
   - The harness runs the quoted-path parsing on sample entries.
   - Rust tests pin the key, the question and its stops, the flags and the start after a Yes (`app/src/installer.rs`).
   - The rest waits for the spare Windows user. Nothing was installed or removed on the owner's machine, and no message box was shown on it.
-- **Not tried anywhere yet:** removing an install for all users started with administrator rights (`ExecShellWait "runas"`). It compiles, and the spare Windows user will show whether 0.9's uninstaller behaves so.
+- **Not tried anywhere yet:** removing an install for all users started with administrator rights (`ExecShellWait "runas"`). It compiles, and the spare Windows user will show whether 0.9's uninstaller behaves so. **Skipped by the owner on 2026-12-15** for 1.0.0: few people have 0.9, and none is known to have installed it for all users. It stays unverified.
 - **Tried on 2026-11-08 on the owner's own account**, with the signed 1.0.0 setup. The owner chose this over a spare Windows user. 0.9.7's `app-update.yml` pointed at the local feed (`scripts/serve-feed.mjs`).
   - 0.9.7's updater fetched `latest.yml`, then asked for the setup's `.blockmap`, got 404 and fell back to the whole setup, 3,712,462 bytes, as electron-updater does.
   - The question came, and the owner said Yes. 0.9's uninstall entry and electron-builder's key went, and so did its files.
@@ -93,6 +93,17 @@ Decided by the owner on 2026-11-08: **1.0's installer removes 0.9**, through 0.9
     - 0.9's install folder, empty;
     - 0.9's updater cache, `%LOCALAPPDATA%\cs2-casual-enjoyer-updater`, about 120 MB with 0.9.7's own setup in it.
   - Not tried that day: the answer No; an install of 0.9 for all users; CS2 posting across the switch, since CS2 was closed; the install at 0.9's quit.
+- **Tried again on 2026-12-15 on the owner's own account**, after the data move was dropped, with the owner's signed 1.0.0 setup built from `39c888e`. The owner's 1.0 data was copied aside first, and 1.0 was removed with "Delete app data" ticked, so that 0.9.7 met a machine without 1.0.
+  - The owner installed 0.9.7 from its release, for this user, and started it once. Its `app-update.yml` pointed at the local feed.
+  - 0.9.7's updater fetched `latest.yml`, asked for the `.blockmap`, got 404 and took the whole setup, 3,773,515 bytes.
+  - The owner took the update and the install went through. Whether the question showed the new wording on data was not confirmed: the window was not seen.
+  - 0.9's uninstall entry went. Both "Casual Enjoyer" shortcuts start 1.0.
+  - 1.0.0 started by itself, empty: its settings held only the version and the tutorial flag, and there was no `friends.json`.
+  - The GSI cfg in CS2's folder stayed.
+  - Left behind, as on 2026-11-08: 0.9's install folder, empty; 0.9's updater cache, about 116 MB; 0.9's data folder.
+  - 1.0's uninstaller with "Delete app data" ticked removed 1.0's folder, the data in it and 0.9's data folder, `%APPDATA%\cs2-casual-enjoyer`. The GSI cfg stayed.
+  - The owner's data was then put back in a fresh install, and the uninstaller with the box unticked left all seven files with their sizes. A third install started on that data.
+  - Not tried: the answer No; an install of 0.9 for all users (skipped by the owner); CS2 posting across the switch, since CS2 was closed; the install at 0.9's quit.
 
 ## Decided by the owner, 2026-11-07
 
