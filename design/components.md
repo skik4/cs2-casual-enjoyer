@@ -124,7 +124,7 @@ The lobby's maps leave the page (2026-12-15): the chips row is gone.
   - the title "Карты лобби", 17 medium;
   - one check box per map of casual's rotation, in CS2's group order, in three columns, 12 apart in height, labels 13.5 `text`;
   - the hint, 12.5 `text-2`: "Поиск идёт только по серверам выбранных карт. Без выбранной карты поиск не начинается." (09 LB-1);
-  - the link "Снять все" at the left and the long button "Готово" at the right.
+  - the links "Отметить все" and "Снять все" side by side at the left, 16 apart (owner, 2026-12-15), and the long button "Готово" at the right.
 - Each tick is saved at once. Готово, Esc and a click on the dimmed window close it; the focus returns to the link.
 - A lobby map that left the rotation follows the rotation's maps, its name in `text-2` with "нет в casual" after it. It is not searched, and a click takes it out (09 LB-14).
 

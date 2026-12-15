@@ -1651,6 +1651,59 @@ fn uncheck_all_takes_out_every_lobby_map_once_and_stops_a_running_search() {
     );
 }
 
+// spec: 09 LB-16
+#[test]
+fn check_all_puts_in_every_casual_map_once_and_leaves_the_gone_ones_as_they_are() {
+    let mut test = lobby_test(log_open(), &[], &[(1, user_in_menu())]);
+    test.input(Input::CasualMaps(CasualMaps::read(
+        Some(
+            r#""GameModes.txt" { "templates#include" { "t" { "mg_a" "1" } }
+            "gameTypes" { "classic" { "gameModes" { "casual" { "mapgroupsMP" { "template#include" "t" } } } } }
+            "mapgroups" { "mg_a" { "maps" { "de_mirage" "" "de_inferno" "" } } } }"#,
+        ),
+        None,
+    )));
+    test.input(Input::Lobby(LobbyInput::ClearMaps));
+    // A map that left casual: it stays as it is.
+    test.input(Input::Lobby(LobbyInput::Map("de_thera".to_owned())));
+    let effects = test.input(Input::Lobby(LobbyInput::CheckAllMaps));
+    let chips: Vec<(String, bool, bool)> = test
+        .snapshot()
+        .lobby
+        .chips
+        .iter()
+        .map(|chip| (chip.map.clone(), chip.on, chip.gone))
+        .collect();
+    assert_eq!(
+        chips,
+        [
+            ("de_mirage".to_owned(), true, false),
+            ("de_inferno".to_owned(), true, false),
+            ("de_thera".to_owned(), false, true),
+        ]
+    );
+    let saved: Vec<Vec<String>> = effects
+        .iter()
+        .filter_map(|effect| match effect {
+            Effect::SaveSettings(saved) => Some(saved.lobby_maps.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(saved.len(), 1, "saved once");
+    assert!(
+        saved[0].contains(&"de_thera".to_owned()),
+        "a gone map stays"
+    );
+    // A second click before the next snapshot checks nothing again.
+    let effects = test.input(Input::Lobby(LobbyInput::CheckAllMaps));
+    assert!(
+        !effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::SaveSettings(_))),
+        "nothing to save"
+    );
+}
+
 // spec: 09 LB-13
 #[test]
 fn a_reset_of_the_joins_stops_the_search() {

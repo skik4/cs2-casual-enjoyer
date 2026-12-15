@@ -507,6 +507,22 @@ describe("the lobby's maps", () => {
   });
 
   // spec: 09 LB-16
+  it("checks every casual map with Check all, beside Uncheck all", () => {
+    shell.push(withLobby({ chips: CHIPS }));
+    link().click();
+    expect(element("#lobby-maps-all").textContent.trim()).toBe("Check all");
+    expect(element("#lobby-maps-all").nextElementSibling?.id).toBe(
+      "lobby-maps-clear"
+    );
+    const before = shell.sent.length;
+    element("#lobby-maps-all").click();
+    // One input, as Uncheck all.
+    expect(shell.sent.slice(before)).toEqual([{ type: "lobbyCheckAllMaps" }]);
+    element("#language-btn").click();
+    expect(element("#lobby-maps-all").textContent.trim()).toBe("Отметить все");
+  });
+
+  // spec: 09 LB-16
   it("closes with its link when a join, the CS2 launch or the setup takes the block", () => {
     // The setup turns the link off: the window closes, the keyboard leaves it.
     shell.push(withLobby({ chips: CHIPS }));

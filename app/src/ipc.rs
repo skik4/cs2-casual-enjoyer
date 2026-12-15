@@ -62,6 +62,8 @@ pub enum PageInput {
     LobbyMap { map: String },
     /// "Uncheck all" in the lobby maps window (09 LB-16).
     LobbyClearMaps,
+    /// "Check all" in the lobby maps window (09 LB-16).
+    LobbyCheckAllMaps,
     /// A friend's in-lobby square (09 LB-1).
     LobbyMember { id: String },
     /// "Wait on another server" (09 LB-6).
@@ -177,6 +179,7 @@ pub fn to_input(page: PageInput) -> Option<Input> {
         PageInput::DismissNotification => Input::DismissNotification,
         PageInput::LobbyMap { map } => Input::Lobby(LobbyInput::Map(valid_map(map)?)),
         PageInput::LobbyClearMaps => Input::Lobby(LobbyInput::ClearMaps),
+        PageInput::LobbyCheckAllMaps => Input::Lobby(LobbyInput::CheckAllMaps),
         PageInput::LobbyMember { id } => Input::Lobby(LobbyInput::Member(SteamId64::parse(&id)?)),
         PageInput::LobbyWaitElsewhere { on } => Input::Lobby(LobbyInput::WaitElsewhere(on)),
         PageInput::LobbyPauseInMenu { on } => Input::Lobby(LobbyInput::PauseInMenu(on)),
@@ -343,6 +346,10 @@ mod tests {
         assert!(matches!(
             read(json!({ "type": "lobbyClearMaps" })),
             Some(Input::Lobby(LobbyInput::ClearMaps))
+        ));
+        assert!(matches!(
+            read(json!({ "type": "lobbyCheckAllMaps" })),
+            Some(Input::Lobby(LobbyInput::CheckAllMaps))
         ));
         assert!(matches!(
             read(json!({ "type": "lobbyMember", "id": ID })),

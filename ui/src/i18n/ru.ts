@@ -263,6 +263,7 @@ export const ru: Messages = {
     maps: "Карты лобби",
     mapsHint:
       "Поиск идёт только по серверам выбранных карт. Без выбранной карты поиск не начинается.",
+    mapsAll: "Отметить все",
     mapsClear: "Снять все",
     mapsDone: "Готово",
     mapGone: "нет в casual",

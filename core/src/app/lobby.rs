@@ -26,6 +26,9 @@ pub enum LobbyInput {
     /// "Uncheck all" in the lobby maps window: every map out (09 LB-16). One input, not a
     /// toggle per map, so a second click before the next snapshot checks nothing again.
     ClearMaps,
+    /// "Check all" in the lobby maps window: every map the window lists as casual's goes in
+    /// (09 LB-16; owner, 2026-12-15). One input, as Uncheck all.
+    CheckAllMaps,
     /// A friend's in-lobby square.
     Member(SteamId64),
     /// "Wait on another server".
@@ -178,6 +181,18 @@ impl App {
             LobbyInput::ClearMaps => {
                 if self.lobby.clear_maps() {
                     self.settings.lobby_maps = Vec::new();
+                    out.push(Effect::SaveSettings(self.settings.clone()));
+                }
+            }
+            LobbyInput::CheckAllMaps => {
+                let mut changed = false;
+                for map in self.lobby_window_maps(now) {
+                    if !self.lobby.maps().contains(&map) {
+                        changed |= self.lobby.toggle_map(&map);
+                    }
+                }
+                if changed {
+                    self.settings.lobby_maps = self.lobby.maps().to_vec();
                     out.push(Effect::SaveSettings(self.settings.clone()));
                 }
             }
@@ -384,12 +399,13 @@ impl App {
         self.lobby_facts(now).server.map(|server| server.server)
     }
 
-    /// The lobby as the page draws it (09 LB-3, LB-16).
-    pub(super) fn lobby_view(&self, now: UnixMs) -> LobbyView {
+    /// The maps the lobby maps window lists as casual's, in its order: the rotation, or
+    /// while it is unknown the maps seen and the lobby's own (09 LB-16).
+    fn lobby_window_maps(&self, now: UnixMs) -> Vec<String> {
         let names = self.casual.names();
         let rotation = self.casual.rotation();
         let facts = self.lobby_facts(now);
-        let casual: Vec<String> = rotation.map_or_else(
+        rotation.map_or_else(
             || {
                 let shown = self.finder.maps(&facts.location, names);
                 let mut maps = self
@@ -403,7 +419,14 @@ impl App {
                 maps
             },
             <[String]>::to_vec,
-        );
+        )
+    }
+
+    /// The lobby as the page draws it (09 LB-3, LB-16).
+    pub(super) fn lobby_view(&self, now: UnixMs) -> LobbyView {
+        let names = self.casual.names();
+        let facts = self.lobby_facts(now);
+        let casual = self.lobby_window_maps(now);
         let mut chips: Vec<LobbyChip> = casual
             .iter()
             .map(|map| LobbyChip {

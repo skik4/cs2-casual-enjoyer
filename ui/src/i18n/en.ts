@@ -289,6 +289,7 @@ export const en = {
     maps: "Lobby maps",
     mapsHint:
       "Only servers of the checked maps are searched. With no map checked, the search does not start.",
+    mapsAll: "Check all",
     mapsClear: "Uncheck all",
     mapsDone: "Done",
     mapGone: "not in casual",

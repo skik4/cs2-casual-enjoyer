@@ -247,7 +247,7 @@
   color: var(--text-2);
 }
 
-/* "Uncheck all", 13 medium, as the app's links in a line of their own */
+/* "Check all" and "Uncheck all", 13 medium, as the app's links in a line of their own */
 .link-btn.lobby-maps-clear {
   font-weight: var(--font-weight-medium);
 }
@@ -257,6 +257,12 @@
   align-items: center;
   justify-content: space-between;
   margin-top: 4px;
+}
+
+/* The two links side by side at the left, as the Servers tab's links in a line */
+.lobby-maps-links {
+  display: flex;
+  gap: 16px;
 }
 
 /* The in-lobby square sits 14 from Join, as a row's parts are apart

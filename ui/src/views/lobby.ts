@@ -170,7 +170,7 @@ export function noTokenLook(): LobbyLook {
  * The lobby maps window (09 LB-16; design/components.md, "Lobby maps window"): opened by
  * "Change maps" in the state block's capital line, over the dimmed window. One check box
  * per casual map in three columns, then the maps that left the rotation (LB-14), the hint,
- * "Uncheck all" and "Done". Each tick goes to the core at once and is drawn as the core
+ * "Check all", "Uncheck all" and "Done". Each tick goes to the core at once and is drawn as the core
  * answers. Done, Escape and a click on the dimmed window close it, and the keyboard goes
  * back to the link.
  */
@@ -190,6 +190,10 @@ export class LobbyMaps {
       );
       const map = box?.dataset.lobbyMap;
       if (map) this.shell.send({ type: "lobbyMap", map });
+    });
+    byId("lobby-maps-all").addEventListener("click", () => {
+      // Every map the window lists as casual's goes in: one input, as Uncheck all.
+      this.shell.send({ type: "lobbyCheckAllMaps" });
     });
     byId("lobby-maps-clear").addEventListener("click", () => {
       // Every map of the lobby goes, those that left the rotation too (LB-14): one input,
