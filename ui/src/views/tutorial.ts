@@ -1,5 +1,5 @@
-// The tutorial (07 §5; design/plan.md, stage 9): a floating card through eleven steps, the
-// control it speaks of outlined, a made-up friend on steps 4 and 5. The core pauses the
+// The tutorial (07 §5; design/plan.md, stage 9): a floating card through twelve steps, the
+// control it speaks of outlined, a made-up friend on steps 4, 5 and 9. The core pauses the
 // friends refresh while it runs and remembers once it is finished or skipped (07 T2, T7;
 // owner's decision of 2026-11-07). Clicks on the lobby's controls tell the core nothing
 // while it runs; a click on the step's own target goes on.
@@ -35,7 +35,7 @@ export const COPY_FEEDBACK_MS = 2000;
 export const RELEASES_URL =
   "https://github.com/skik4/cs2-casual-enjoyer/releases";
 
-const STEP_COUNT = 11;
+const STEP_COUNT = 12;
 
 /**
  * What each step points at (07 §5, stage 9's table): the first selector that finds a shown
@@ -44,7 +44,8 @@ const STEP_COUNT = 11;
 const TARGETS: string[][] = [
   [],
   ["#account-setup .account-steps"],
-  ["#update-friends-btn"],
+  // Load friends, or Refresh friends once they are loaded.
+  ["#update-friends-btn", "#refresh-friends-btn"],
   ["#friends .friend:first-child [data-action=join]"],
   ["#friends .friend:first-child [data-action=lobby]"],
   // "Change maps", which opens the lobby maps window (09 LB-16).
@@ -52,13 +53,18 @@ const TARGETS: string[][] = [
   ["#state-block [data-action=lobbyStart]"],
   // The check box is in the Search section of Settings (02 AP-8).
   ["#setting-wait-elsewhere"],
+  // The made-up friend's map square (02 JC-4; owner, 2026-12-16).
+  ["#friends .friend:first-child [data-action=joinOnMaps]"],
   ["#state-block .steps"],
   [],
   [],
 ];
 
-/** The steps with the made-up friend heading the list (07 T5): Join and the lobby's square. */
-const MOCK_STEPS = new Set([3, 4]);
+/**
+ * The steps with the made-up friend heading the list (07 T5): Join, the lobby's square and
+ * the map square.
+ */
+const MOCK_STEPS = new Set([3, 4, 8]);
 
 /**
  * The lobby's controls, whose clicks tell the core nothing while the tutorial runs (07 §5,
@@ -82,6 +88,7 @@ export const STEP_VIEWS: ViewName[] = [
   "friends",
   "friends",
   "account",
+  "friends",
   "friends",
   "friends",
   "friends",
@@ -223,7 +230,7 @@ export class Tutorial {
     }
     this.step = step;
     this.showView(STEP_VIEWS[step] ?? "friends");
-    // 07 T5: the made-up friend heads the list on steps 4 and 5.
+    // 07 T5: the made-up friend heads the list on steps 4, 5 and 9.
     this.lists.lead = MOCK_STEPS.has(step) ? [{ ...MOCK_FRIEND }] : [];
     this.lists.draw();
     this.drawCard();
@@ -370,7 +377,8 @@ export class Tutorial {
   }
 
   /**
-   * 07 T6, stage 9: on step 4 a Join click goes on, on step 5 the square's click goes on;
+   * 07 T6, stage 9: on step 4 a Join click goes on, on step 5 the square's click goes on,
+   * on step 9 the map square's;
    * an in-lobby square never reaches the core while the tutorial runs, and from step 4 on
    * nothing else in the list does either.
    */
@@ -378,7 +386,8 @@ export class Tutorial {
     if (!this.running) return false;
     if (
       (this.step === 3 && action === "join") ||
-      (this.step === 4 && action === "lobby")
+      (this.step === 4 && action === "lobby") ||
+      (this.step === 8 && action === "joinOnMaps")
     ) {
       this.go(this.step + 1);
       return true;

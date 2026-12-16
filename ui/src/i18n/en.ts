@@ -571,7 +571,7 @@ export const en = {
     vanityError: "Error resolving the profile link: ",
   },
 
-  // The tutorial's eleven steps (07 §5; design/texts.md, "Tutorial"), impersonal.
+  // The tutorial's twelve steps (07 §5; design/texts.md, "Tutorial"), impersonal.
   tutorial: {
     stepCounter: "{current} of {total}",
     keyLeft: "Left arrow",
@@ -593,24 +593,27 @@ export const en = {
       "Friends in casual are listed here. \"Join\" goes to a friend's server and waits for a free slot by itself.\nA row that cannot be joined, such as the user's own server, stays in the list with Join off, its tooltip saying why.",
     step5Title: "The lobby",
     step5Content:
-      "The square button adds a friend to the lobby, and a second click takes them out.\nThe lobby is the friends to end up on one server with.",
+      "The square button adds a friend to the lobby; a second click takes them out.\nThe lobby gathers its members on one server of the lobby maps and, after each match, looks for it again. It is meant for friends who all run the app: each adds the others to their lobby and checks the same maps, and every app finds the same server by the same rule, without talking to the others.\nA member without the app counts where they play but never moves by themselves. For such a friend there is the map square, a few steps on.",
     step6Title: "Lobby maps",
     step6Content:
       "Only the checked maps are searched for a server. Lobby members end up on one server of one of these maps. The maps are chosen through “Change maps”.",
     step7Title: "Start search",
     step7Content:
-      'The lobby server is the server on a lobby map with the most lobby members.\n"Start search" goes there; "Stop" ends the search.',
+      'The lobby server is the server on a lobby map with the most lobby members, the user counted too. Between servers with as many members, a move goes only to one with a lower server id in Steam, so the apps meet rather than swap.\n"Start search" goes there, waits for a slot, and follows the lobby server as members move. "Stop" ends the search.',
     step8Title: "Wait on another server",
     step8Content:
       "While the lobby server is full, play goes on on another server of the lobby maps, and the move happens once a slot opens. Without the check, the wait is in the menu.",
-    step9Title: "Steps",
+    step9Title: "Join on a lobby map",
     step9Content:
-      "Waiting, connecting, on the server. Steam tells neither the time nor the queue, so there is no timer.",
-    step10Title: "Error dialogs",
+      "The map square joins a friend once they play one of the lobby maps on Valve's servers. Until then the join waits with no time limit, the square lit and Join showing Cancel. The maps are those checked at the click.\nIt joins once, as Join does; to stay together match after match, the friend needs the app and the lobby too.",
+    step10Title: "Steps",
     step10Content:
-      "While waiting, CS2 may show connection error dialogs. Holding Esc closes them all.",
-    step11Title: "Done",
+      "Waiting, connecting, on the server. Steam tells neither the time nor the queue, so there is no timer.",
+    step11Title: "Error dialogs",
     step11Content:
+      "While waiting, CS2 may show connection error dialogs. Holding Esc closes them all.",
+    step12Title: "Done",
+    step12Content:
       "The tutorial opens again from the question mark at the foot of the side rail.",
     githubReleases: "GitHub Releases",
     linkCopied: "Link copied",

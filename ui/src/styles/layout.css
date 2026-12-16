@@ -51,15 +51,26 @@
   gap: var(--zone-gap);
 }
 
+/* A scrolling page clips at its edges, the sides too, where its rows'
+   buttons and full-width rows end. The room of the tutorial's ring
+   (tutorial.css) is added inside and taken back outside, so the ring shows
+   whole and nothing moves (07 T4). Not at the foot: there the page ends at
+   the footer, which would cover the ring, so the room stays inside */
 .page-list {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  padding: var(--tutorial-ring-room);
+  margin: calc(-1 * var(--tutorial-ring-room));
+  margin-bottom: 0;
 }
 
 /* Settings scrolls whole, its head and sections alike */
 .settings-page {
   overflow-y: auto;
+  padding: var(--tutorial-ring-room);
+  margin: calc(-1 * var(--tutorial-ring-room));
+  margin-bottom: 0;
 }
 
 .settings-page > * {

@@ -934,6 +934,40 @@ describe("the tutorial's card", () => {
     return found[0]?.declarations ?? new Map<string, string>();
   }
 
+  // spec: 07 T4
+  it("keeps room for the tutorial's ring at the scrolling pages' edges, so it is not cut", () => {
+    const ring = rules().filter((each) =>
+      each.selectors.includes(".tutorial-highlight")
+    );
+    expect(ring.length).toBeGreaterThan(0);
+    const shadows = rules()
+      .filter((each) => each.sheet.includes("tutorial"))
+      .map((each) => each.declarations.get("box-shadow"))
+      .filter((shadow) => shadow !== undefined);
+    expect(shadows).toContain("0 0 0 var(--tutorial-ring) var(--blue)");
+    for (const page of [".page-list", ".settings-page"]) {
+      const room = rules().find((each) => each.selectors.includes(page));
+      expect(room?.declarations.get("padding"), page).toBe(
+        "var(--tutorial-ring-room)"
+      );
+      expect(room?.declarations.get("margin"), page).toBe(
+        "calc(-1 * var(--tutorial-ring-room))"
+      );
+      // The foot keeps its edge: the footer would cover the ring there.
+      expect(room?.declarations.get("margin-bottom"), page).toBe("0");
+    }
+    const variables = rules()
+      .filter((each) => each.selectors.includes(":root"))
+      .map((each) => each.declarations);
+    const value = (name: string) =>
+      Number.parseFloat(
+        variables.map((each) => each.get(name)).find(Boolean) ?? "NaN"
+      );
+    expect(value("--tutorial-ring-room")).toBeGreaterThanOrEqual(
+      value("--tutorial-ring")
+    );
+  });
+
   // spec: 07 §5, 07 V12
   it("draws the tutorial's key caps: 22 x 20, an edge outline, 11 bold, the arrows drawn 12", () => {
     const line = rule(".tutorial-keys");

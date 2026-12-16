@@ -267,7 +267,7 @@ The Account tab of variant 1 became Настройки on 2026-12-15, and took t
 - 500 wide, so three long buttons fit, as today (07 §5).
 - The window's own colour, radius 4, lifted by Steam's menu shadow `0 10px 32px 0px rgba(0, 0, 0, 0.6705882353)`. No scrim.
 - Inside:
-  - "6 из 11" with a 2 track filling `blue`;
+  - "6 из 12" with a 2 track filling `blue`;
   - the title, 17 medium;
   - the text, 13.5 `text-2`;
   - the keys line, 12 `text-3`: the drawn key caps ←, → and Esc, each followed by its word (назад, дальше, пропустить);

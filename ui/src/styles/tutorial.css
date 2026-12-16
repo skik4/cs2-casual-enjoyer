@@ -163,11 +163,11 @@ span.tutorial-highlight {
 @keyframes tutorialHighlightGlow {
   0%,
   100% {
-    box-shadow: 0 0 0 2px var(--chip-on);
+    box-shadow: 0 0 0 var(--tutorial-ring) var(--chip-on);
   }
 
   50% {
-    box-shadow: 0 0 0 2px var(--blue);
+    box-shadow: 0 0 0 var(--tutorial-ring) var(--blue);
   }
 }
 
