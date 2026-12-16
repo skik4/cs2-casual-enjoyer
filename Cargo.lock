@@ -428,7 +428,7 @@ dependencies = [
 
 [[package]]
 name = "casual-adapters"
-version = "1.0.3"
+version = "1.0.4"
 dependencies = [
  "base64 0.23.1",
  "casual-core",
@@ -445,7 +445,7 @@ dependencies = [
 
 [[package]]
 name = "casual-core"
-version = "1.0.3"
+version = "1.0.4"
 dependencies = [
  "base64 0.23.1",
  "serde",
@@ -454,7 +454,7 @@ dependencies = [
 
 [[package]]
 name = "casual-enjoyer"
-version = "1.0.3"
+version = "1.0.4"
 dependencies = [
  "base64 0.23.1",
  "casual-adapters",
