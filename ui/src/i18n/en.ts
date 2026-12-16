@@ -578,46 +578,46 @@ export const en = {
     keySkip: "skip",
     step1Title: "Casual Enjoyer",
     step1Content:
-      "A short tour of the window: where the friends come from, how to join a friend, how a lobby gets its members onto one server, and the settings.",
+      "A short tour: where your friends come from, how to join a friend, how a lobby gets you all onto one server, and what is in the settings.",
     step2Title: "Steam API key",
     step2Content:
-      'The key is made once and does not expire.\n1. "Open in Steam" opens the API key page in the Steam client.\n2. Any name will do as the domain, such as **localhost**; the key is registered once the terms are accepted.\n3. Steam may ask for a confirmation in the Steam Mobile app (Steam Guard).\n4. **Ctrl+A** and **Ctrl+C** on the page with the key, then **Ctrl+V** in the field: the key is taken from the page.\nThe key is kept on this computer only, encrypted by Windows for this Windows user, and goes only to the official Steam Web API.',
+      'You make the key once, and it does not expire.\n1. "Open in Steam" opens the API key page in the Steam client.\n2. Type any name as the domain, such as **localhost**, and accept the terms: the key is registered.\n3. Steam may ask you to confirm in the Steam Mobile app (Steam Guard).\n4. On the page with the key, press **Ctrl+A** and **Ctrl+C**, then **Ctrl+V** in the field: the app finds the key itself.\nThe key stays on your computer only, encrypted by Windows for your Windows account, and goes only to the official Steam Web API.',
     step3Title: "Friends",
     step3Content:
-      '"Load friends" reads the friends list from Steam, with what each friend plays.\nWith a key, the friends list must be public at least while it loads; it can be made private again afterwards, until the next load.\nWithout a public list, friends are added under "Custom friends" below, by SteamID64 or profile link.',
+      '"Load friends" gets your friends list from Steam, with what each friend plays.\nWith a key, your friends list must be public at least while it loads; you can make it private again afterwards, until the next load.\nIf your list is private, add friends by hand under "Custom friends" below, by SteamID64 or profile link.',
     step4Title: "Join",
     step4Content:
-      "Friends in casual are listed here. \"Join\" goes to a friend's server and waits for a free slot by itself.\nA row that cannot be joined, such as the user's own server, stays in the list with Join off, its tooltip saying why.",
+      'Your friends playing casual are listed here. "Join" takes you to a friend\'s server and waits for a free slot by itself.\nIf you cannot join a friend, for example they are on your own server, Join is off and its tooltip says why.',
     step5Title: "The lobby",
     step5Content:
-      "The button adds a friend to the lobby; a second click takes them out.\nThe lobby gathers its members on one server of the lobby maps and, after each match, looks for it again. It is meant for friends who all run the app: each adds the others to their lobby and checks the same maps, and every app finds the same server by the same rule, without talking to the others.\nA member without the app counts where they play but never moves by themselves. For such a friend there is the button with the map, a few steps on.",
+      "The button adds a friend to your lobby; a second click takes them out.\nThe lobby gets you all onto one server of the lobby maps and, after each match, looks for it again. It is meant for friends who all run the app: each adds the others to their lobby and checks the same maps, and every app finds the same server by the same rule, without talking to the others.\nA friend without the app counts where they play but never moves by themselves. For such a friend there is the button with the map, a couple of steps on.",
     step6Title: "Lobby maps",
     step6Content:
-      "Only the checked maps are searched for a server. Lobby members end up on one server of one of these maps. The maps are chosen through “Change maps”.",
+      "Servers are searched only on the checked maps, and you all end up on one server of one of them. Choose the maps with “Change maps”.",
     step7Title: "Start search",
     step7Content:
-      'The lobby server is the server on a lobby map with the most lobby members, the user counted too. Between servers with as many members, a move goes only to one with a lower server id in Steam, so the apps meet rather than swap.\n"Start search" goes there, waits for a slot, and follows the lobby server as members move. "Stop" ends the search.',
+      'The lobby server is the server on a lobby map with the most lobby members, you included. Between servers with as many members, a move goes only to one with a lower server id in Steam, so the apps meet rather than swap.\n"Start search" takes you there, waits for a slot, and follows the lobby server as members move. "Stop" ends the search.',
     step8Title: "Join on a lobby map",
     step8Content:
-      "The button joins a friend once they play one of the lobby maps on Valve's servers. Until then the join waits with no time limit, the button lit and Join showing Cancel. The maps are those checked at the click.\nIt joins once, as Join does; to stay together match after match, the friend needs the app and the lobby too.",
+      "The button joins you to a friend once they play one of the lobby maps on Valve's servers. Until then the join waits with no time limit, the button lit and Join showing Cancel. The maps are those checked at the click.\nIt joins once, as Join does; to stay together match after match, the friend needs the app and the lobby too.",
     step9Title: "Steps",
     step9Content:
-      "Waiting, connecting, on the server. Steam tells neither the time nor the queue, so there is no timer.",
+      "This is how a join goes: waiting, connecting, on the server. Steam tells neither the time nor the queue, so there is no timer.",
     step10Title: "Error dialogs",
     step10Content:
-      "While waiting, CS2 may show connection error dialogs. Holding Esc closes them all.",
+      "While you wait, CS2 may show connection error dialogs. Hold Esc to close them all.",
     step11Title: "Search settings",
     step11Content:
-      "Three check boxes, all on by default.\n**Pause in the menu**: after leaving a match for the main menu, the lobby's search joins nothing until the next casual match or Start search.\n**Prime only**: the server list and joins by map keep to servers where a player with a sign of Prime is seen.\n**Wait on another server**: while the lobby server is full, play goes on on another server of a lobby map, and the move comes once a slot opens.",
+      "Three check boxes, all on by default.\n**Pause in the menu**: once you leave a match for the main menu, the lobby's search joins you nowhere until your next casual match or Start search.\n**Prime only**: the server list and joins by map keep to servers where a player with a sign of Prime is seen.\n**Wait on another server**: while the lobby server is full, you play on another server of a lobby map and move over once a slot opens.",
     step12Title: "Player sources",
     step12Content:
-      "Steam lists no casual servers, so the app finds them through players it knows: those of them on Valve's casual servers show which servers there are, on which map and with what score. The Servers tab, joins by map and the lobby's search all rest on it.\n**Pool**: players of the user's own casual matches, kept for a month.\n**Friends of pool players** and **Friends of friends**: read from public friends lists with \"Read lists\", which needs a Steam Web API key.\nThe more players, the more servers are seen.",
+      "Steam shows no list of casual servers. The app learns of them from players it knows: when one of them plays casual on Valve's servers, you see that server, its map and score. The Servers tab, joins by map and the lobby's search all come from this.\n**Pool**: players from your own casual matches, kept for a month.\n**Friends of pool players** and **Friends of friends**: taken from public friends lists with \"Read lists\"; this needs a Steam Web API key.\nThe more players the app knows, the more servers you see.",
     step13Title: "Custom friends",
     step13Content:
-      'For a friends list Steam keeps private: profiles added here by SteamID64 or profile link count as friends everywhere, in the list, joins and the lobby. Several can be added at once; links with /id/ need a Steam Web API key. "Edit" opens the list to remove some.',
+      'If your friends list on Steam is private, add your friends here by SteamID64 or profile link: they count as friends everywhere, in the list, joins and the lobby. You can add several at once; links with /id/ need a Steam Web API key. "Edit" opens the list to remove some.',
     step14Title: "Done",
     step14Content:
-      "The tutorial opens again from the question mark at the foot of the side rail.",
+      "You can open the tutorial again from the question mark at the foot of the side rail.",
     githubReleases: "GitHub Releases",
     linkCopied: "Link copied",
     copyFailed: "Copy failed",

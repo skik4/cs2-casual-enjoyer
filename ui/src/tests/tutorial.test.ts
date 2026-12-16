@@ -257,7 +257,7 @@ describe("the tutorial", () => {
     );
     // The last step names the question mark at the rail's foot.
     expect(document.querySelector(".tutorial-content")?.textContent).toContain(
-      "The tutorial opens again from the question mark at the foot of the side rail."
+      "You can open the tutorial again from the question mark at the foot of the side rail."
     );
     // Enter on the last step no longer finishes; the right arrow does (07 T8).
     key("Enter");
@@ -341,7 +341,7 @@ describe("the tutorial", () => {
     const sent = shell.sent.length;
     // Step 6 names the link it points at (07 §5).
     expect(document.querySelector(".tutorial-content")?.textContent).toBe(
-      "Only the checked maps are searched for a server. Lobby members end up on one server of one of these maps. The maps are chosen through “Change maps”."
+      "Servers are searched only on the checked maps, and you all end up on one server of one of them. Choose the maps with “Change maps”."
     );
     const link = () =>
       document.querySelector<HTMLElement>(
@@ -452,7 +452,7 @@ describe("the tutorial", () => {
       document.querySelector(".tutorial-content")?.innerHTML ?? ""
     ).split("<br>");
     expect(lines).toEqual([
-      "The button joins a friend once they play one of the lobby maps on Valve's servers. Until then the join waits with no time limit, the button lit and Join showing Cancel. The maps are those checked at the click.",
+      "The button joins you to a friend once they play one of the lobby maps on Valve's servers. Until then the join waits with no time limit, the button lit and Join showing Cancel. The maps are those checked at the click.",
       "It joins once, as Join does; to stay together match after match, the friend needs the app and the lobby too.",
     ]);
     const sent = shell.sent.length;
@@ -507,15 +507,15 @@ describe("the tutorial", () => {
         "<br>"
       );
     expect(content()).toEqual([
-      "The button adds a friend to the lobby; a second click takes them out.",
-      "The lobby gathers its members on one server of the lobby maps and, after each match, looks for it again. It is meant for friends who all run the app: each adds the others to their lobby and checks the same maps, and every app finds the same server by the same rule, without talking to the others.",
-      "A member without the app counts where they play but never moves by themselves. For such a friend there is the button with the map, a few steps on.",
+      "The button adds a friend to your lobby; a second click takes them out.",
+      "The lobby gets you all onto one server of the lobby maps and, after each match, looks for it again. It is meant for friends who all run the app: each adds the others to their lobby and checks the same maps, and every app finds the same server by the same rule, without talking to the others.",
+      "A friend without the app counts where they play but never moves by themselves. For such a friend there is the button with the map, a couple of steps on.",
     ]);
     key("ArrowRight");
     key("ArrowRight");
     expect(content()).toEqual([
-      "The lobby server is the server on a lobby map with the most lobby members, the user counted too. Between servers with as many members, a move goes only to one with a lower server id in Steam, so the apps meet rather than swap.",
-      '"Start search" goes there, waits for a slot, and follows the lobby server as members move. "Stop" ends the search.',
+      "The lobby server is the server on a lobby map with the most lobby members, you included. Between servers with as many members, a move goes only to one with a lower server id in Steam, so the apps meet rather than swap.",
+      '"Start search" takes you there, waits for a slot, and follows the lobby server as members move. "Stop" ends the search.',
     ]);
   });
 
@@ -637,7 +637,7 @@ describe("the tutorial", () => {
     // The player sources: what they are for and each source named.
     key("ArrowRight");
     const sources = document.querySelector(".tutorial-content")?.textContent;
-    expect(sources).toContain("Steam lists no casual servers");
+    expect(sources).toContain("Steam shows no list of casual servers");
     expect(
       [...document.querySelectorAll(".tutorial-content strong")].map(
         (each) => each.textContent
@@ -645,7 +645,7 @@ describe("the tutorial", () => {
     ).toEqual(["Pool", "Friends of pool players", "Friends of friends"]);
     key("ArrowRight");
     expect(document.querySelector(".tutorial-content")?.textContent).toContain(
-      "For a friends list Steam keeps private"
+      "If your friends list on Steam is private"
     );
     key("ArrowRight");
     expect(app.currentView()).toBe("friends");
@@ -683,12 +683,12 @@ describe("the tutorial", () => {
         .split("<br>")
         .map((line) => line.replace(/<[^>]+>/g, ""));
     expect(lines()).toEqual([
-      "The key is made once and does not expire.",
+      "You make the key once, and it does not expire.",
       '1. "Open in Steam" opens the API key page in the Steam client.',
-      "2. Any name will do as the domain, such as localhost; the key is registered once the terms are accepted.",
-      "3. Steam may ask for a confirmation in the Steam Mobile app (Steam Guard).",
-      "4. Ctrl+A and Ctrl+C on the page with the key, then Ctrl+V in the field: the key is taken from the page.",
-      "The key is kept on this computer only, encrypted by Windows for this Windows user, and goes only to the official Steam Web API.",
+      "2. Type any name as the domain, such as localhost, and accept the terms: the key is registered.",
+      "3. Steam may ask you to confirm in the Steam Mobile app (Steam Guard).",
+      "4. On the page with the key, press Ctrl+A and Ctrl+C, then Ctrl+V in the field: the app finds the key itself.",
+      "The key stays on your computer only, encrypted by Windows for your Windows account, and goes only to the official Steam Web API.",
     ]);
     expect(
       [...(content()?.querySelectorAll("strong") ?? [])].map(
@@ -697,13 +697,13 @@ describe("the tutorial", () => {
     ).toEqual(["localhost", "Ctrl+A", "Ctrl+C", "Ctrl+V"]);
     key("ArrowRight");
     expect(lines()).toEqual([
-      '"Load friends" reads the friends list from Steam, with what each friend plays.',
-      "With a key, the friends list must be public at least while it loads; it can be made private again afterwards, until the next load.",
-      'Without a public list, friends are added under "Custom friends" below, by SteamID64 or profile link.',
+      '"Load friends" gets your friends list from Steam, with what each friend plays.',
+      "With a key, your friends list must be public at least while it loads; you can make it private again afterwards, until the next load.",
+      'If your list is private, add friends by hand under "Custom friends" below, by SteamID64 or profile link.',
     ]);
     document.querySelector<HTMLElement>("#language-btn")?.click();
     expect(content()?.textContent).toContain(
-      "Без открытого списка друзья добавляются в разделе «Свои друзья» ниже, по SteamID64 или ссылке на профиль."
+      "Если список закрыт, добавь друзей вручную в разделе «Свои друзья» ниже, по SteamID64 или ссылке на профиль."
     );
   });
 
@@ -714,7 +714,7 @@ describe("the tutorial", () => {
     document.querySelector<HTMLElement>("#language-btn")?.click();
     expect(counter()).toBe("1 из 14");
     expect(document.querySelector(".tutorial-content")?.textContent).toBe(
-      "Короткий обзор окна: откуда берутся друзья, как подключиться к другу, как лобби собирает участников на одном сервере и что есть в настройках."
+      "Короткий обзор: откуда берутся твои друзья, как подключиться к другу, как лобби собирает вас на одном сервере и что есть в настройках."
     );
     // The keys' words and the arrows' names in Russian; the last step names the rail's foot.
     expect(
@@ -733,7 +733,7 @@ describe("the tutorial", () => {
     ]);
     for (let step = 1; step < 14; step += 1) key("ArrowRight");
     expect(document.querySelector(".tutorial-content")?.textContent).toContain(
-      "Обучение снова открывается знаком вопроса внизу боковой панели."
+      "Обучение можно открыть снова — знаком вопроса внизу боковой панели."
     );
   });
 });

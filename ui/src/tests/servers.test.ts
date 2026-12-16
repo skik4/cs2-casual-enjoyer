@@ -254,7 +254,7 @@ describe("the Servers tab", () => {
       [
         { lastRoundAt: ROUND_AT },
         "Nobody found on official casual servers right now. The search keeps going.",
-        "На официальных серверах casual сейчас никого не найдено. Поиск продолжается.",
+        "На официальных серверах обычки сейчас никого не найдено. Поиск продолжается.",
       ],
     ];
     for (const [over, english, russian] of cases) {
@@ -662,7 +662,7 @@ describe("the Servers tab", () => {
     expect(sourceRows()).toEqual([
       {
         name: "Пул",
-        line: "игроки из матчей casual за последний месяц",
+        line: "игроки из матчей в обычке за последний месяц",
         count: "1 214",
         buttons: [["Очистить", false]],
       },

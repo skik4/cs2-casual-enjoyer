@@ -406,7 +406,7 @@ describe("the search's settings", () => {
       "Ждать на другом сервере",
     ]);
     expect(settings()[0]?.[1]).toBe(
-      "Если выйти из матча в главное меню, поиск лобби никуда не подключает до следующего матча casual или до кнопки «Начать поиск»."
+      "Если выйти из матча в главное меню, поиск лобби никуда не подключает до следующего матча в обычке или до кнопки «Начать поиск»."
     );
   });
 });
@@ -627,7 +627,7 @@ describe("the lobby's maps", () => {
   // spec: 09 LB-16, 07 I2
   it("speaks Russian in the window", () => {
     shell.push(withLobby({ chips: [] }, { language: "ru" }));
-    expect(link().title).toBe("Карты casual пока не известны.");
+    expect(link().title).toBe("Карты обычки пока не известны.");
     const base = snapshot();
     shell.push(
       withLobby(
@@ -647,7 +647,7 @@ describe("the lobby's maps", () => {
     );
     expect(element("#lobby-maps-clear").textContent).toBe("Снять все");
     expect(element("#lobby-maps-done").textContent).toBe("Готово");
-    expect(boxes()[2]?.textContent).toBe("Theraнет в casual");
+    expect(boxes()[2]?.textContent).toBe("Theraнет в обычке");
   });
 });
 
