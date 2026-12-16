@@ -2124,6 +2124,142 @@ fn with_pause_in_the_menu_leaving_a_lobby_map_makes_the_search_quiet_until_a_cas
     assert_eq!(running_lobby_attempts(&test), [JoinId::LobbyMaps]);
 }
 
+// spec: 04 §7.7, 09 LB-4
+#[test]
+fn a_new_search_after_excluding_the_server_the_user_is_on_leaves_it_for_another() {
+    const OTHER: &str = "90071992547409922";
+    let server = GameServerId::parse(SERVER).unwrap();
+    let mut test = lobby_test(log_open(), &[], &[(1, on_official("de_dust2", SERVER))]);
+    test.input(Input::Gsi {
+        post: match_post(1, "de_dust2", "casual"),
+        lines: Vec::new(),
+    });
+    test.input(Input::ExcludeServer { server, on: true });
+    assert!(
+        running_lobby_attempts(&test).is_empty(),
+        "excluding alone moves nobody"
+    );
+    let effects = test.input(Input::NewSearch { server });
+    assert!(test.snapshot().lobby.running, "the lobby's search starts");
+    assert_eq!(
+        running_lobby_attempts(&test),
+        [JoinId::LobbyMaps],
+        "on a lobby map, the excluded server is no place to stay"
+    );
+    let attempt = join_asks(&effects).pop().expect("the attempt asks Steam");
+    // Steam still shows the user on the excluded server: not joined.
+    test.now = at(1_000);
+    test.input(Input::Presence {
+        request: PresenceRequest::Join(attempt),
+        answer: BTreeMap::from([(id(1), on_official("de_dust2", SERVER))]),
+    });
+    assert_eq!(test.app.joins.end_of(&JoinId::LobbyMaps), None);
+    assert_eq!(running_lobby_attempts(&test), [JoinId::LobbyMaps]);
+    // On another Dust II server, the attempt has joined, and the search forgets the server.
+    let effects = test.run_until(10_000);
+    let attempt = join_asks(&effects).pop().expect("the attempt asks again");
+    test.input(Input::Presence {
+        request: PresenceRequest::Join(attempt),
+        answer: BTreeMap::from([(id(1), on_official("de_dust2", OTHER))]),
+    });
+    assert_eq!(
+        test.app
+            .joins
+            .end_of(&JoinId::LobbyMaps)
+            .map(|(_, reason)| reason),
+        Some(EndReason::Joined)
+    );
+    assert_eq!(test.app.lobby.leave(), None);
+    assert_eq!(
+        running_lobby_attempts(&test),
+        Vec::<JoinId>::new(),
+        "Steam's stale copy of the user starts no second attempt"
+    );
+}
+
+// spec: 04 §7.7, 09 LB-5
+#[test]
+fn a_new_search_stays_with_a_member_on_the_excluded_server_and_ends_with_return() {
+    let server = GameServerId::parse(SERVER).unwrap();
+    // A member comes to play on the excluded server while the search leaves it: it is the
+    // lobby server, and the search stays (09 LB-5).
+    let mut test = lobby_test(
+        log_open(),
+        &[2],
+        &[(1, on_official("de_dust2", SERVER)), (2, user_in_menu())],
+    );
+    test.input(Input::Gsi {
+        post: match_post(1, "de_dust2", "casual"),
+        lines: Vec::new(),
+    });
+    test.input(Input::ExcludeServer { server, on: true });
+    let effects = test.input(Input::NewSearch { server });
+    assert!(effects.iter().any(|effect| matches!(
+        effect,
+        Effect::Journal(record) if record.event == "new-search"
+    )));
+    assert_eq!(running_lobby_attempts(&test), [JoinId::LobbyMaps]);
+    test.input(Input::Presence {
+        request: PresenceRequest::Friends,
+        answer: BTreeMap::from([
+            (id(1), on_official("de_dust2", SERVER)),
+            (id(2), on_official("de_dust2", SERVER)),
+        ]),
+    });
+    assert_eq!(test.app.lobby.leave(), None);
+    assert_eq!(running_lobby_attempts(&test), Vec::<JoinId>::new());
+
+    // Return takes the wish to leave away with the exclusion.
+    let mut test = lobby_test(log_open(), &[], &[(1, on_official("de_dust2", SERVER))]);
+    test.input(Input::Gsi {
+        post: match_post(1, "de_dust2", "casual"),
+        lines: Vec::new(),
+    });
+    test.input(Input::ExcludeServer { server, on: true });
+    let attempt = join_asks(&test.input(Input::NewSearch { server }))
+        .pop()
+        .expect("the attempt asks Steam");
+    test.input(Input::ExcludeServer { server, on: false });
+    assert_eq!(test.app.lobby.leave(), None);
+    // On a lobby map again, the attempt is left to end as joined (09 LB-12).
+    test.input(Input::Presence {
+        request: PresenceRequest::Join(attempt),
+        answer: BTreeMap::from([(id(1), on_official("de_dust2", SERVER))]),
+    });
+    assert_eq!(
+        test.app
+            .joins
+            .end_of(&JoinId::LobbyMaps)
+            .map(|(_, reason)| reason),
+        Some(EndReason::Joined)
+    );
+
+    // The excluded server is the last one, not the user's: the search starts as Start search.
+    let mut test = lobby_test(log_open(), &[], &[(1, user_in_menu())]);
+    test.input(Input::ExcludeServer { server, on: true });
+    test.input(Input::NewSearch { server });
+    assert_eq!(test.app.lobby.leave(), None);
+    assert_eq!(running_lobby_attempts(&test), [JoinId::LobbyMaps]);
+
+    // A member plays on the excluded server: it is the lobby server, and the user stays.
+    let mut test = lobby_test(
+        log_open(),
+        &[2],
+        &[
+            (1, on_official("de_dust2", SERVER)),
+            (2, on_official("de_dust2", SERVER)),
+        ],
+    );
+    test.input(Input::Gsi {
+        post: match_post(1, "de_dust2", "casual"),
+        lines: Vec::new(),
+    });
+    test.input(Input::ExcludeServer { server, on: true });
+    test.input(Input::NewSearch { server });
+    assert!(test.snapshot().lobby.running);
+    assert_eq!(running_lobby_attempts(&test), Vec::<JoinId>::new());
+}
+
 // spec: 09 LB-13
 #[test]
 fn a_protected_match_stops_the_search_with_its_reason() {

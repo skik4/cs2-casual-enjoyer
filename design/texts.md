@@ -117,6 +117,13 @@ Added 2026-12-15 (04 §7.7, §8.6). The line under the steps.
 | `place.exclude`       | Exclude                                                                                                   | Исключить                                                                                            |
 | `place.excludeTitle`  | Map joins and the lobby's search skip this server until the app restarts                                  | Подключение по карте и поиск лобби пропускают этот сервер до перезапуска приложения                  |
 | `place.returnTitle`   | Map joins and the lobby's search take this server again                                                   | Подключение по карте и поиск лобби снова берут этот сервер                                           |
+| `place.ask`           | Start a new search?                                                                                       | Начать новый поиск?                                                                                  |
+| `place.yes`           | Yes                                                                                                       | Да                                                                                                   |
+| `place.yesTitle`      | The lobby's search starts and skips this server                                                           | Начинается поиск лобби, который пропускает этот сервер                                               |
+| `place.no`            | No                                                                                                        | Нет                                                                                                  |
+| `place.noTitle`       | The server stays excluded, and no search starts                                                           | Сервер остаётся исключённым, поиск не начинается                                                     |
+
+Added 2026-12-16: `place.ask` and its answers take the link's place after Exclude while the lobby's search may start or runs (04 §7.7).
 
 ## Tabs and lists
 

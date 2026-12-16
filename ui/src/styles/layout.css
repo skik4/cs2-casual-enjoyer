@@ -120,6 +120,15 @@
   flex: none;
 }
 
+/* "Start a new search? Yes No" in the link's place after Exclude: its parts 12
+   apart, as the line's */
+.footer-place-ask {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
 .footer-place-name {
   min-width: 0;
   overflow: hidden;

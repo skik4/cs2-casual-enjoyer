@@ -273,6 +273,7 @@ Other rules of the iteration:
 
 - Friend: Steam shows the user and the friend on the same server, and both have a server (`src/game/join-manager.js:218-219`; loop: "neither side reporting a server does not count as joined").
 - Server: Steam shows the user on that server (`src/game/join-manager.js:314-319`; map: "a server join succeeds on that server only").
+- **1.0, excluded servers (owner, 2026-12-16):** for a map join or `lobby-maps`, Steam showing the user on an excluded server is never joined, whatever CS2 shows: the attempt moves the user off it ([04](04-maps.md) §7.7). Steam shows a join about 2 s after the connect (section 6.1, measured 2026-10-25), so its stale copy of an excluded server costs about that. A second connect in those seconds needs another candidate's new token; what Steam's lag is on a move between two servers of the same map, where no map load may hold (section 16), is unverified.
 - Map and pinned maps (`src/game/join-manager.js:313-343`). With a fresh GSI state in a match, joined means:
 
   - the mode is casual;

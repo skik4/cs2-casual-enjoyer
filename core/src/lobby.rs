@@ -199,6 +199,9 @@ pub struct Lobby {
     last_server: Option<GameServerId>,
     /// Whether CS2 showed a match at the last look; none while CS2 says nothing.
     was_in_match: Option<bool>,
+    /// The excluded server the user asked to leave with "Start a new search" (04 §7.7;
+    /// owner, 2026-12-16): while the user is still on it, it is no lobby map of theirs.
+    leave: Option<GameServerId>,
 }
 
 impl Lobby {
@@ -332,9 +335,22 @@ impl Lobby {
         self.server_missing = None;
     }
 
+    /// "Start a new search" after excluding the server the user is on (04 §7.7): the
+    /// search leaves it.
+    pub fn set_leave(&mut self, server: Option<GameServerId>) {
+        self.leave = server;
+    }
+
+    /// The excluded server the search leaves, while the user is on it (04 §7.7).
+    #[must_use]
+    pub const fn leave(&self) -> Option<GameServerId> {
+        self.leave
+    }
+
     /// Stop, or an end that stops the search (09 LB-13). The settings stay.
     pub fn stop(&mut self) {
         self.running = false;
+        self.leave = None;
         self.quiet = false;
         self.maps_missing = false;
         self.server_missing = None;

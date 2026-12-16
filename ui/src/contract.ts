@@ -312,6 +312,7 @@ export type PageInput =
   | { type: "setListKey"; key: string | null }
   | { type: "excludeServer"; server: string; on: boolean }
   | { type: "notPrime"; server: string; on: boolean }
+  | { type: "newSearch"; server: string }
   | { type: "focused"; focused: boolean }
   | { type: "checkForUpdate" }
   | { type: "installUpdate" };

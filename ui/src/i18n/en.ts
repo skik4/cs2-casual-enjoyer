@@ -203,6 +203,12 @@ export const en = {
     excludeTitle:
       "Map joins and the lobby's search skip this server until the app restarts",
     returnTitle: "Map joins and the lobby's search take this server again",
+    // Asked after Exclude (04 §7.7; owner, 2026-12-16).
+    ask: "Start a new search?",
+    yes: "Yes",
+    yesTitle: "The lobby's search starts and skips this server",
+    no: "No",
+    noTitle: "The server stays excluded, and no search starts",
   },
 
   // The state block's lobby texts (design/texts.md, "State block: the lobby"; 09 LB-3).

@@ -252,6 +252,7 @@ The Account tab of variant 1 became Настройки on 2026-12-15, and took t
   - the map and score in `text`, cut with an ellipsis when the room runs out;
   - the check box "Не Prime";
   - the link "Исключить", or "Вернуть" once excluded (13 medium `blue`), each with its tooltip.
+  - after "Исключить", while the lobby's search may start or runs: "Начать новый поиск?" in `text`, then Да and Нет as links, in the link's place until answered (owner, 2026-12-16).
 - Nothing at the right: the version and the logos live at the rail's foot (owner, 2026-12-15). With them in the footer, the line lacked 5 to 25 px in Russian while CS2 is not running ("Ожидание CS2 · Запустить CS2", "Последний сервер Ancient, 10 : 12"), measured in Edge at 850.
 - **The update's text** (owner, 2026-12-15) takes the CS2 state's place, dot and all, while the user's own steps run:
   - the question after a click on the version: "Установить 1.0.1? Приложение перезапустится" in `text`, then Да and Нет as links (gone since 2026-12-16: the click updates, the tooltip asks);

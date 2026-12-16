@@ -3,12 +3,13 @@
 
 use serde::Serialize;
 
-use super::{App, Effect};
+use super::{App, Effect, JoinRequest};
 use crate::gsi_state::UserState;
 use crate::join::{EndReason, JoinId, Record, Status};
 use crate::lobby::{AfterEnd, LobbyServer, Member, User, Want, landed};
 use crate::location::Location;
 use crate::maps::targets::LobbyTarget;
+use crate::steam::presence::GameServerId;
 use crate::steam_id::SteamId64;
 use crate::time::UnixMs;
 
@@ -166,6 +167,9 @@ struct Facts {
     members: Vec<Member>,
     server: Option<LobbyServer>,
     joinable: bool,
+    /// The user is on the excluded server the search leaves, where no member plays: the
+    /// user counts as on no lobby map (04 §7.7; owner, 2026-12-16).
+    leaving: bool,
 }
 
 impl App {
@@ -229,6 +233,25 @@ impl App {
         self.lobby_attempts(now, &[], &[], out);
     }
 
+    /// "Start a new search", asked after "Exclude" (04 §7.7; owner, 2026-12-16): the lobby's
+    /// search starts as Start search does, or starts afresh if it runs; and when the user is
+    /// on the excluded server, the search leaves it for another server of a lobby map.
+    pub(super) fn new_search(&mut self, now: UnixMs, server: GameServerId, out: &mut Vec<Effect>) {
+        let leave = self.finder.is_excluded(server) && self.location(now).server == Some(server);
+        if leave {
+            self.lobby.set_leave(Some(server));
+        }
+        out.push(Effect::Journal(
+            Record::new(now, "new-search").with("leave", leave),
+        ));
+        if self.lobby.running() && !self.lobby.quiet() {
+            self.lobby.start();
+            self.lobby_step(now, out);
+        } else {
+            self.join(now, JoinRequest::Lobby, out);
+        }
+    }
+
     /// "Start search", once the credentials and the CS2 check have let it (09 LB-12). A
     /// lobby with no map in casual does not start (LB-1).
     pub(super) fn start_lobby(&mut self, now: UnixMs, out: &mut Vec<Effect>) {
@@ -276,7 +299,7 @@ impl App {
             self.lobby_resets_seen = self.joins.resets();
             self.stop_lobby(now, EndReason::Reset.as_str(), out);
         }
-        let facts = self.lobby_facts(now);
+        let mut facts = self.lobby_facts(now);
         // The search needs a map in casual: the last one taken out, or gone from casual's
         // maps, stops it (LB-1, LB-14).
         if facts.active.is_empty() {
@@ -291,6 +314,10 @@ impl App {
                 continue;
             }
             self.lobby_ends_seen.insert(join.clone(), number);
+            // Joined: Steam showed the user off the server it was to leave (04 §7.7).
+            if *want == Want::Maps && reason == EndReason::Joined {
+                self.lobby.set_leave(None);
+            }
             if !self.lobby.running() {
                 continue;
             }
@@ -301,18 +328,42 @@ impl App {
                 self.lobby_attempts(now, &[], &[], out);
             }
         }
+        // Off the server it was to leave, or with a member come to play there, the search
+        // forgets it (04 §7.7); the facts follow.
+        if self.lobby.leave().is_some()
+            && (self.lobby.leave() != facts.location.server
+                || (self.lobby.running() && !facts.leaving))
+        {
+            self.lobby.set_leave(None);
+            facts = self.lobby_facts(now);
+        } else if self.lobby.leave().is_none() && facts.leaving {
+            facts = self.lobby_facts(now);
+        }
         let user = User {
             server: facts.location.server,
-            casual_map: facts.location.map_to_block.as_deref(),
+            casual_map: if facts.leaving {
+                None
+            } else {
+                facts.location.map_to_block.as_deref()
+            },
         };
         let wants = self
             .lobby
             .wants(facts.server.as_ref(), user, &facts.active, facts.joinable);
-        let landed = if self.lobby.running() {
+        let mut landed = if self.lobby.running() {
             landed(facts.server.as_ref(), user, &facts.active)
         } else {
             Vec::new()
         };
+        // On an excluded server `lobby-maps` has not joined (04 §7.7): left running, it would
+        // move the user off the lobby server.
+        if facts
+            .location
+            .server
+            .is_some_and(|server| self.finder.is_excluded(server))
+        {
+            landed.retain(|want| *want != Want::Maps);
+        }
         self.lobby_attempts(now, &wants, &landed, out);
     }
 
@@ -368,9 +419,21 @@ impl App {
                 member
             })
             .collect();
+        // "Start a new search" leaves the excluded server the user is on, unless a member
+        // plays there: the lobby server ignores exclusions (04 §7.7; 09 LB-5).
+        let leaving = self.lobby.running()
+            && location.server.is_some()
+            && self.lobby.leave() == location.server
+            && !members.iter().any(|member| {
+                member.server == location.server && member.casual && member.official && !member.over
+            });
         let user = User {
             server: location.server,
-            casual_map: location.map_to_block.as_deref(),
+            casual_map: if leaving {
+                None
+            } else {
+                location.map_to_block.as_deref()
+            },
         };
         let server = crate::lobby::lobby_server(&active, user, &members);
         let joinable = self
@@ -385,6 +448,7 @@ impl App {
             members,
             server,
             joinable,
+            leaving,
         }
     }
 
@@ -525,11 +589,12 @@ impl App {
             return LobbyState::WaitingNoServer;
         };
         let in_match = own.is_some() || facts.location.server.is_some();
-        let on_lobby_map = facts
-            .location
-            .map_to_block
-            .as_ref()
-            .is_some_and(|map| facts.active.contains(map));
+        let on_lobby_map = !facts.leaving
+            && facts
+                .location
+                .map_to_block
+                .as_ref()
+                .is_some_and(|map| facts.active.contains(map));
         let at = if !in_match {
             WaitsAt::Menu
         } else if self.lobby.wait_elsewhere() && on_lobby_map {

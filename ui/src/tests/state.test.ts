@@ -582,6 +582,90 @@ describe("the state block", () => {
     expect(line()?.classList.contains("hidden")).toBe(false);
   });
 
+  // spec: 04 §7.7
+  it("asks to start a new search after Exclude while the lobby's search can start", () => {
+    const button = (action: string) =>
+      document.querySelector<HTMLButtonElement>(
+        `#footer-place button[data-action=${action}]`
+      );
+    const ask = () =>
+      document.querySelector<HTMLElement>("#footer-place .footer-place-ask");
+    const current = {
+      kind: "current" as const,
+      server: "90071992547409921",
+      label: "Dust II",
+      score: [3, 1] as [number, number],
+      excluded: false,
+      notPrime: false,
+    };
+    const push = (place: Snapshot["maps"]["place"], canStart: boolean) => {
+      const base = snapshot({ friends: [KOLYA] });
+      shell.push({
+        ...base,
+        maps: { ...base.maps, place },
+        lobby: { ...base.lobby, canStart },
+      });
+    };
+    // No lobby map: Exclude asks nothing.
+    push(current, false);
+    button("exclude")?.click();
+    expect(ask()?.classList.contains("hidden")).toBe(true);
+    // The search can start: the question takes the link's place, the keyboard on Yes.
+    push(current, true);
+    button("exclude")?.click();
+    expect(shell.sent.at(-1)).toEqual({
+      type: "excludeServer",
+      server: current.server,
+      on: true,
+    });
+    expect(ask()?.classList.contains("hidden")).toBe(false);
+    expect(ask()?.querySelector(".footer-place-question")?.textContent).toBe(
+      "Start a new search?"
+    );
+    expect(button("exclude")?.classList.contains("hidden")).toBe(true);
+    expect(document.activeElement).toBe(button("newSearch"));
+    // The snapshot before the exclusion shows keeps the question.
+    push(current, true);
+    expect(ask()?.classList.contains("hidden")).toBe(false);
+    push({ ...current, excluded: true }, true);
+    button("newSearch")?.click();
+    expect(shell.sent.at(-1)).toEqual({
+      type: "newSearch",
+      server: current.server,
+    });
+    expect(ask()?.classList.contains("hidden")).toBe(true);
+    expect(button("exclude")?.textContent).toBe("Return");
+    expect(document.activeElement).toBe(button("exclude"));
+    // No: the server stays excluded, and nothing is sent.
+    push(current, true);
+    button("exclude")?.click();
+    document.querySelector<HTMLElement>("#language-btn")?.click();
+    const sent = shell.sent.length;
+    expect(ask()?.querySelector(".footer-place-question")?.textContent).toBe(
+      "Начать новый поиск?"
+    );
+    expect(button("newSearch")?.textContent).toBe("Да");
+    expect(button("keep")?.textContent).toBe("Нет");
+    button("keep")?.click();
+    expect(shell.sent.length).toBe(sent);
+    expect(ask()?.classList.contains("hidden")).toBe(true);
+    // Another server, or Return through its row, takes the question away.
+    button("exclude")?.click();
+    push({ ...current, server: "90071992547409922" }, true);
+    expect(ask()?.classList.contains("hidden")).toBe(true);
+    push(current, true);
+    button("exclude")?.click();
+    push({ ...current, excluded: true }, true);
+    push(current, true);
+    expect(ask()?.classList.contains("hidden")).toBe(true);
+    // No search can start any more: the question goes, the keyboard to Return.
+    button("exclude")?.click();
+    expect(document.activeElement).toBe(button("newSearch"));
+    push({ ...current, excluded: true }, false);
+    expect(ask()?.classList.contains("hidden")).toBe(true);
+    expect(document.activeElement).toBe(button("exclude"));
+  });
+
   // spec: 07 L7
   it("is not on Settings, but for the CS2 launch", () => {
     shell.push(snapshot({ friends: [KOLYA] }));

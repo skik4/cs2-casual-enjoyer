@@ -449,6 +449,31 @@ fn a_map_attempt_passes_over_an_excluded_server_a_candidate_moved_onto() {
     );
 }
 
+// spec: 04 §7.7
+#[test]
+fn on_an_excluded_server_of_the_map_the_user_has_not_joined_and_is_moved() {
+    let mut sim = sim_with(
+        user_on(Some(OTHER_SERVER), "de_dust2", "[ 3 : 1 ]"),
+        official("de_dust2", "[ 1 : 1 ]", Some(CONNECT), FRIEND_SERVER, false),
+        None,
+    );
+    sim.start(dust2());
+    assert_eq!(
+        sim.end_reason(&dust2()).as_deref(),
+        Some("joined"),
+        "on Dust II already"
+    );
+    let mut sim = sim_with(
+        user_on(Some(OTHER_SERVER), "de_dust2", "[ 3 : 1 ]"),
+        official("de_dust2", "[ 1 : 1 ]", Some(CONNECT), FRIEND_SERVER, false),
+        None,
+    );
+    sim.maps.pass_over.excluded.insert(server(OTHER_SERVER));
+    sim.start(dust2());
+    assert_eq!(sim.end_reason(&dust2()), None);
+    assert_eq!(sim.urls(), vec![url(PLAYER_A, CONNECT)]);
+}
+
 // spec: 04 §8.6
 #[test]
 fn with_prime_only_a_map_attempt_passes_over_a_server_with_a_player_marked_not_prime() {

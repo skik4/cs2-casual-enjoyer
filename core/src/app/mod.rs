@@ -135,6 +135,11 @@ pub enum Input {
         /// Excluded.
         on: bool,
     },
+    /// "Start a new search", asked after "Exclude" (04 §7.7; owner, 2026-12-16).
+    NewSearch {
+        /// The server just excluded.
+        server: GameServerId,
+    },
     /// The check box "Not Prime" on the current or last server (04 §8.6).
     NotPrime {
         /// The server.
@@ -481,6 +486,7 @@ impl App {
             | Input::SetListKey(_)) => self.maps_input(now, maps, &mut out),
             Input::ExcludeServer { server, on } => self.exclude_server(server, on, &mut out),
             Input::NotPrime { server, on } => self.mark_not_prime(now, server, on, &mut out),
+            Input::NewSearch { server } => self.new_search(now, server, &mut out),
             Input::Minimized(minimized) => self.minimized(now, minimized, &mut out),
             Input::Focused(focused) => self.focused = focused,
             Input::Presence { request, answer } => self.presence(now, request, &answer, &mut out),

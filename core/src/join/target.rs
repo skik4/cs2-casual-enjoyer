@@ -53,6 +53,10 @@ pub(super) enum JoinedWhen {
         maps: Vec<String>,
         /// The servers of the running players.
         servers: HashSet<GameServerId>,
+        /// Excluded servers: on one of them, as Steam shows it, the user has not joined
+        /// (04 §7.7; owner, 2026-12-16). Steam shows a join about 2 s after the connect
+        /// (03 §6.1, measured 2026-10-25); a longer lag on a same-map move is unverified (03 §4.4).
+        away: BTreeSet<GameServerId>,
     },
 }
 
@@ -65,7 +69,14 @@ impl TargetView {
             JoinedWhen::Servers(servers) => user
                 .server_id
                 .is_some_and(|server| servers.contains(&server)),
-            JoinedWhen::Maps { maps, servers } => {
+            JoinedWhen::Maps {
+                maps,
+                servers,
+                away,
+            } => {
+                if user.server_id.is_some_and(|server| away.contains(&server)) {
+                    return false;
+                }
                 if let Some(map) = state.and_then(|state| state.map.as_ref()) {
                     return map.mode.as_deref() == Some("casual")
                         && maps.contains(&map.name)
@@ -207,7 +218,11 @@ pub(super) fn maps(
         status_key: pick.map(|(id, player)| format!("{id}\n{}", player.status_key)),
         prime,
         joined: if targets.is_empty() {
-            JoinedWhen::Maps { maps, servers }
+            JoinedWhen::Maps {
+                maps,
+                servers,
+                away: pass_over.excluded.clone(),
+            }
         } else {
             JoinedWhen::Servers(targets)
         },

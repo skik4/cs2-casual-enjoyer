@@ -90,6 +90,8 @@ pub enum PageInput {
     ExcludeServer { server: String, on: bool },
     /// The check box "Not Prime" (04 §8.6).
     NotPrime { server: String, on: bool },
+    /// "Start a new search", asked after "Exclude" (04 §7.7).
+    NewSearch { server: String },
     /// The window's focus (04 §6.2).
     Focused { focused: bool },
     /// A click on the version: look for an update (07 U16).
@@ -206,6 +208,9 @@ pub fn to_input(page: PageInput) -> Option<Input> {
         PageInput::NotPrime { server, on } => Input::NotPrime {
             server: GameServerId::parse(&server)?,
             on,
+        },
+        PageInput::NewSearch { server } => Input::NewSearch {
+            server: GameServerId::parse(&server)?,
         },
         PageInput::Focused { focused } => Input::Focused(focused),
         PageInput::CheckForUpdate => Input::CheckForUpdate,
@@ -402,6 +407,11 @@ mod tests {
             Some(Input::NotPrime { on: false, .. })
         ));
         assert!(read(json!({ "type": "excludeServer", "server": "x", "on": true })).is_none());
+        assert!(matches!(
+            read(json!({ "type": "newSearch", "server": "90071992547409921" })),
+            Some(Input::NewSearch { .. })
+        ));
+        assert!(read(json!({ "type": "newSearch", "server": "x" })).is_none());
     }
 
     // spec: 07 L4, 02 AP-1

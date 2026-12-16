@@ -140,6 +140,10 @@ impl App {
 
     /// "Exclude server" or "Return" (04 §7.7).
     pub(super) fn exclude_server(&mut self, server: GameServerId, on: bool, out: &mut Vec<Effect>) {
+        // Return: the search no longer leaves the server (04 §7.7).
+        if !on && self.lobby.leave() == Some(server) {
+            self.lobby.set_leave(None);
+        }
         let commands = self.finder.exclude(server, on);
         self.map_commands(commands, out);
     }

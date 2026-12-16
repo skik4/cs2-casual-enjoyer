@@ -244,7 +244,10 @@ export class App {
     this.custom.update(snapshot.custom);
     this.gsi.update(snapshot.gsi, snapshot.launchOfferBusy);
     this.updates.update(snapshot.update);
-    this.place.update(snapshot.maps.place);
+    this.place.update(
+      snapshot.maps.place,
+      snapshot.lobby.canStart || snapshot.lobby.running
+    );
     this.tips.draw();
   }
 
