@@ -183,8 +183,8 @@ impl SettingsStore {
             settings.fof_api_key.as_ref(),
             &mut problems,
         );
-        if settings.maps_prime_only {
-            fields.insert("maps_prime_only".into(), json!(true));
+        if settings.maps_prime_only_off {
+            fields.insert("maps_prime_only".into(), json!(false));
         }
         if !settings.lobby_maps.is_empty() {
             fields.insert("lobby_maps".into(), json!(settings.lobby_maps));
@@ -192,8 +192,8 @@ impl SettingsStore {
         if settings.lobby_wait_elsewhere_off {
             fields.insert("lobby_wait_elsewhere".into(), json!(false));
         }
-        if settings.lobby_pause_in_menu {
-            fields.insert("lobby_pause_in_menu".into(), json!(true));
+        if settings.lobby_pause_in_menu_off {
+            fields.insert("lobby_pause_in_menu".into(), json!(false));
         }
         if let Some(language) = settings.language {
             fields.insert("language".into(), json!(language.code()));
@@ -249,7 +249,8 @@ impl SettingsStore {
             friends_ids: Vec::new(),
             custom_friends_ids: Vec::new(),
             fof_api_key: open_sealed(fields.remove("fof_api_key"), "fof_api_key", &mut problems),
-            maps_prime_only: fields.remove("maps_prime_only") == Some(Value::Bool(true)),
+            // On unless turned off (owner, 2026-12-16): a `true` of before reads as on too.
+            maps_prime_only_off: fields.remove("maps_prime_only") == Some(Value::Bool(false)),
             lobby_maps: fields
                 .remove("lobby_maps")
                 .as_ref()
@@ -264,7 +265,8 @@ impl SettingsStore {
                 .unwrap_or_default(),
             lobby_wait_elsewhere_off: fields.remove("lobby_wait_elsewhere")
                 == Some(Value::Bool(false)),
-            lobby_pause_in_menu: fields.remove("lobby_pause_in_menu") == Some(Value::Bool(true)),
+            lobby_pause_in_menu_off: fields.remove("lobby_pause_in_menu")
+                == Some(Value::Bool(false)),
             language: fields
                 .remove("language")
                 .as_ref()
@@ -401,10 +403,10 @@ mod tests {
             friends_ids: vec![id(2), id(3)],
             custom_friends_ids: vec![id(4)],
             fof_api_key: Some(Secret::new(KEY)),
-            maps_prime_only: true,
+            maps_prime_only_off: true,
             lobby_maps: vec!["de_dust2".to_owned(), "de_mirage".to_owned()],
             lobby_wait_elsewhere_off: true,
-            lobby_pause_in_menu: true,
+            lobby_pause_in_menu_off: true,
             language: Some(Language::Ru),
             tutorial_done: true,
         }
@@ -686,6 +688,33 @@ mod tests {
         assert!(saved.get("friends_ids").is_none(), "{saved}");
     }
 
+    // spec: 02 AP-8, 04 §8.4, 09 LB-1
+    #[test]
+    fn prime_only_and_pause_in_the_menu_read_as_on_unless_saved_off() {
+        let read = |file: Value| {
+            let dir = TestDir::new();
+            fs::write(dir.path().join(FILE_NAME), file.to_string()).unwrap();
+            let Loaded::Read { settings, .. } = SettingsStore::new(dir.path()).load().unwrap()
+            else {
+                panic!("settings");
+            };
+            (
+                settings.maps_prime_only_off,
+                settings.lobby_pause_in_menu_off,
+            )
+        };
+        // A file of before: nothing for an off box, `true` for an on one; both read as on.
+        assert_eq!(read(json!({ "version": 1 })), (false, false));
+        assert_eq!(
+            read(json!({ "version": 1, "maps_prime_only": true, "lobby_pause_in_menu": true })),
+            (false, false)
+        );
+        assert_eq!(
+            read(json!({ "version": 1, "maps_prime_only": false, "lobby_pause_in_menu": false })),
+            (true, true)
+        );
+    }
+
     #[test]
     fn fields_this_version_does_not_know_are_kept() {
         let dir = TestDir::new();
@@ -710,12 +739,13 @@ mod tests {
 
     // spec: 04 §8.4, 07 S11
     #[test]
-    fn prime_only_and_an_unknown_account_are_left_out_of_the_file() {
+    fn prime_only_and_pause_in_the_menu_on_and_an_unknown_account_are_left_out_of_the_file() {
         let dir = TestDir::new();
         let path = dir.path().join(FILE_NAME);
         loaded(&dir).save(&Settings::default()).unwrap();
         let saved: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
         assert!(saved.get("maps_prime_only").is_none());
+        assert!(saved.get("lobby_pause_in_menu").is_none());
         assert!(saved.get("steam_id").is_none());
     }
 }

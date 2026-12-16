@@ -209,7 +209,7 @@ impl App {
             }
             LobbyInput::PauseInMenu(on) => {
                 if self.lobby.set_pause_in_menu(on) {
-                    self.settings.lobby_pause_in_menu = on;
+                    self.settings.lobby_pause_in_menu_off = !on;
                     out.push(Effect::SaveSettings(self.settings.clone()));
                 }
             }

@@ -681,7 +681,7 @@ Rules:
   - the pinned-maps join.
 - A server picked by hand is joined anyway: "a server the user picked is theirs to join".
 - A running map or pinned join reads the switch again in every iteration, and judges each server by that iteration's fresh presence. A Prime candidate who moved on takes the server's mark along (`src/game/join-manager.js:259-276`).
-- It is saved in the settings as `maps_prime_only: true`, and removed when off. It is restored at start (`src/ui/map-finder-view.js:270-280`, `src/core/app.js:302`). A failed save is logged, and the switch stays as clicked.
+- It is saved in the settings as `maps_prime_only: true`, and removed when off. **1.0 (owner, 2026-12-16):** on by default, saved as `maps_prime_only: false` while off and absent while on; a `true` of before reads as on ([02](02-account-and-friends.md) AP-8). It is restored at start (`src/ui/map-finder-view.js:270-280`, `src/core/app.js:302`). A failed save is logged, and the switch stays as clicked.
 - When it hides every known server, the empty list says "No server with a visible Prime player right now. The others are hidden by "Prime only". Still searching."
 - **1.0, variant 1 (design/components.md, "Check box"):** the switch is the Servers tab's tool, beside the tabs ([07](07-ui-shell-security-and-updates.md) L6): a check box 16 square, radius 2, outlined in the edge colour while off, filled blue with a drawn white check while on, 8 from its label "Prime only" ("Только Prime") in the secondary grey. It is a button announced as a check box, checked as the core's snapshot says; a click asks the core to turn it over. _Test_: `ui/src/tests/servers.test.ts` "has Prime only as a check box in the Account tab's settings, which a click asks the core to turn over"; `ui/src/tests/style.test.ts` "draws Prime only as the design's check box: …".
 - **1.0 (owner, 2026-11-29):** the check box moves to the Account tab's settings ([02](02-account-and-friends.md) AP-8), with the sentence "Lists and joins by map only servers where a player with a sign of Prime is seen. No proof that the server is all Prime." ("Показывать и подключать к карте только серверы, где виден игрок с признаком Prime. Это не гарантия, что на сервере только Prime.") The Servers tab has no tool beside the tabs then. Its empty text adds where the check box is: "The others are hidden by "Prime only" on the Account tab." ("Остальные скрыты галочкой «Только Prime» на вкладке «Аккаунт».") **1.0, the side rail (owner, 2026-12-15):** the Account tab is Settings, and the text names it: "The others are hidden by "Prime only" in the settings." ("Остальные скрыты галочкой «Только Prime» в настройках.")
@@ -1382,7 +1382,7 @@ Tests: `map-finder-store.test.js:29` "round-trips the data and reads a missing f
 ### 13.5 Kept elsewhere, or not at all
 
 - In `settings.json`:
-  - `maps_prime_only: true`, absent when off;
+  - `maps_prime_only: true`, absent when off (**1.0, 2026-12-16:** `false` while off, absent while on);
   - `fof_api_key`, encrypted like the main credential ([02](02-account-and-friends.md)).
 - Not kept across runs:
   - pins;

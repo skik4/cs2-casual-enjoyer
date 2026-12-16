@@ -381,11 +381,11 @@ impl App {
     #[must_use]
     pub fn new(settings: Settings, store: MapStore, log: SteamLog, now: UnixMs) -> Self {
         let mut finder = MapFinder::new(store, now);
-        finder.set_prime_only(settings.maps_prime_only);
+        finder.set_prime_only(!settings.maps_prime_only_off);
         let lobby = Lobby::new(
             settings.lobby_maps.clone(),
             !settings.lobby_wait_elsewhere_off,
-            settings.lobby_pause_in_menu,
+            !settings.lobby_pause_in_menu_off,
         );
         Self {
             account: Account::new(&settings),
@@ -554,7 +554,7 @@ impl App {
         match input {
             Input::SetPrimeOnly(on) => {
                 self.finder.set_prime_only(on);
-                self.settings.maps_prime_only = on;
+                self.settings.maps_prime_only_off = !on;
                 out.push(Effect::SaveSettings(self.settings.clone()));
             }
             Input::ReadLists(source) => {

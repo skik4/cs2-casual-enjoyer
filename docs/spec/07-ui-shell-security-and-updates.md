@@ -148,7 +148,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - Switching notifies listeners with the new view and the previous one. The Maps view polls only while it is shown.
 - L5. A tab's count badge shows how many entries the tab holds, and nothing at zero. **1.0, variant 1:** the count follows the name in the third grey, the active tab's in the second; the Servers tab counts the maps listed, as the Maps tab did. **1.0, the side rail (owner, 2026-12-15):** the count sits at the rail item's top right, 10.5 px bold, and again after the page's name in its head; Settings has none.
 - L6. Each tab tool is visible only with its own tab. The Maps status is cut short with an ellipsis rather than pushing the tabs aside. **1.0, variant 1:** the tools are the nickname filter for Friends and the "Prime only" check box for Servers ([04](04-maps.md) 8.4). The status leaves the tab bar for the Servers tab's first line, where a narrow window still cuts it with an ellipsis ([04](04-maps.md) 10.2). The Account tab has no tool (stage 6). _Test_: `ui/src/tests/page.test.ts` "tells the core which tab is open, and shows each tab's tool with it alone", the Account tab's included. **Owner, 2026-11-29:** "Prime only" moves to the Account tab's settings ([02](02-account-and-friends.md) AP-8); the nickname filter is the one tool left. **1.0, the side rail (owner, 2026-12-15):** each page's head holds its tool at the right: the nickname filter on Friends, the status line on Servers, nothing on Settings. _Test_: `ui/src/tests/page.test.ts` "tells the core which page is open, with each page's tool in its own head".
-- L7. The tab strip is announced as a tab list, and each tab as a tab with its selected state. The join bar and the update notice are live status regions. **1.0, the side rail (owner, 2026-12-15):** the rail's items are the tab list, each a tab with its selected state and its name as its accessible name. Each item of the rail names itself in a tooltip on hover and on keyboard focus (design/components.md, "Tooltip"): Friends, Servers, Settings, Show Tutorial, Switch Language, the logos' titles of today, and the version's by phase (Part 10). _Test_: `ui/src/tests/page.test.ts` "names each rail item in a tooltip on hover and on focus, and by its accessible name".
+- L7. The tab strip is announced as a tab list, and each tab as a tab with its selected state. The join bar and the update notice are live status regions. **1.0, the side rail (owner, 2026-12-15):** the rail's items are the tab list, each a tab with its selected state and its name as its accessible name. Each item of the rail names itself in a tooltip on hover and on keyboard focus (design/components.md, "Tooltip"): Friends, Servers, Settings, Show Tutorial, Switch Language, the logos' titles of today, and the version's by phase (Part 10). **1.0 (owner, 2026-12-16):** a click on any item of the rail hides its tooltip until the mouse leaves it, as the version's did. _Test_: `ui/src/tests/page.test.ts` "names each rail item in a tooltip on hover and on focus, and by its accessible name, and hides it at a click".
   - **1.0, variant 1:** the state block takes the join bar's place as a polite live status region (_Test_: `ui/src/tests/state.test.ts` "is a live status region, hidden with no join, that keeps its elements and goes after the joined display").
   - **New (owner, 2026-12-15):** the state block shows on Friends and Servers, not on Settings, so Settings fits the window. While a CS2 launch phase shows, it shows on Settings too: the footer's Launch CS2 opens it from any page (_Inferred_ by the main session, 2026-12-15; the design does not say). _Test_: `ui/src/tests/state.test.ts` "is not on Settings, but for the CS2 launch".
 - L8. Every word in the footer is 13 px (**1.0, variant 1:** 12.5 px, in the secondary grey, with no dimmed group). The GSI indicator is a coloured dot and a label:
@@ -172,8 +172,8 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - It is a button that checks for updates (Part 10).
   - Under the mouse it is underlined and brighter.
   - In a development run, or when the core gives no update status, it is a disabled label with no tooltip.
-  - **1.0, the side rail (owner, 2026-12-15):** the version sits at the rail's foot, under the logo links, 11 px in the third grey, brighter under the mouse. While a version is on offer it turns green and bold, the only sign of the offer, and a click on it asks the install's question (Part 10).
-  - **1.0 (owner, 2026-12-15):** the version's tooltip sits on the footer's line, where the question shows. A click on the version hides it, and it stays away until the mouse leaves the version; while the question shows, the version has no tooltip at all. Before, the tooltip covered the question while the mouse stayed on the version. _Test_: `ui/src/tests/update.test.ts` "hides the version's tooltip on a click, so it does not cover the question on the footer's line".
+  - **1.0, the side rail (owner, 2026-12-15):** the version sits at the rail's foot, under the logo links, 11 px in the third grey, brighter under the mouse. While a version is on offer it turns green and bold, the only sign of the offer, and a click on it asks the install's question (Part 10). **Since 2026-12-16 (owner):** the tooltip says the offer and asks, and a click updates at once, with no question in the footer.
+  - **1.0 (owner, 2026-12-15):** the version's tooltip sits on the footer's line, where the question shows. A click on the version hides it, and it stays away until the mouse leaves the version; while the question shows, the version has no tooltip at all. Before, the tooltip covered the question while the mouse stayed on the version. Since 2026-12-16 every rail item's tooltip hides at a click (L7), and there is no question (Part 10). The version's tooltip comes back, under the mouse, once its phase changes: a check from a click that finds a version shows the offer and its question before a second click can update (review, 2026-12-16). A tooltip hidden by a click from the keyboard comes back when the focus does. _Test_: `ui/src/tests/update.test.ts` "updates at a click on the green version, with no question, its tooltip gone; a double click updates once".
 - L10. The update notice sits to the left of the version, outside the dimmed group. It is hidden while there is nothing to say. **1.0, the side rail (owner, 2026-12-15):** the update's text shows in the footer in the CS2 state's place, dot and all, while the user's own steps run, and the current or last server drops its label meanwhile (Part 10). Measured in Edge at 850 px: with the label, the question lacked 146 px and the wait for a join 163 px in Russian.
 - L11. The author's links:
   - Steam profile: `steam://openurl/https://steamcommunity.com/id/<owner>`, opened in the Steam client.
@@ -755,15 +755,15 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - **2026-12-15 (owner):** 1.0 imports nothing from 0.9 (P13), so what this section says of reading 0.9's file and opening its credentials is history.
 - S11. The fields:
 
-  | Field             | Shape                      | Written by                                                         | Meaning                                                      |
-  | ----------------- | -------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------ |
-  | `steam_id`        | string, a SteamID64        | Load friends                                                       | the account the app works for                                |
-  | `auth`            | credential                 | Load friends; also at once, for a fresh token of the saved account | the token (as taken from the pasted page) or the Web API key |
-  | `friends_ids`     | array of SteamID64 strings | Load friends                                                       | the friends list Steam last gave                             |
-  | `fake_friend_ids` | array of SteamID64 strings | the Fake Friends tab                                               | IDs followed by hand                                         |
-  | `fof_api_key`     | credential                 | the Maps key field (`null` deletes)                                | the key for reading friends lists                            |
-  | `maps_prime_only` | `true`, or absent          | Prime only                                                         | absent means off                                             |
-  | `language`        | `"en"` or `"ru"`           | the language button                                                | Part 4                                                       |
+  | Field             | Shape                      | Written by                                                         | Meaning                                                                |
+  | ----------------- | -------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+  | `steam_id`        | string, a SteamID64        | Load friends                                                       | the account the app works for                                          |
+  | `auth`            | credential                 | Load friends; also at once, for a fresh token of the saved account | the token (as taken from the pasted page) or the Web API key           |
+  | `friends_ids`     | array of SteamID64 strings | Load friends                                                       | the friends list Steam last gave                                       |
+  | `fake_friend_ids` | array of SteamID64 strings | the Fake Friends tab                                               | IDs followed by hand                                                   |
+  | `fof_api_key`     | credential                 | the Maps key field (`null` deletes)                                | the key for reading friends lists                                      |
+  | `maps_prime_only` | `true`, or absent          | Prime only                                                         | absent means off (1.0, 2026-12-16: `false` while off, absent means on) |
+  | `language`        | `"en"` or `"ru"`           | the language button                                                | Part 4                                                                 |
 
   ```json
   {
@@ -990,13 +990,14 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
 - The app finds a newer version by itself: at start, every four hours, and at once when the user clicks the version in the footer.
 - Everything about an update happens in the footer, to the left of the version. There is no window, no overlay, no release notes and no talk of versions beyond the number on offer.
 - **1.0, the side rail (owner, 2026-12-15):** the version sits at the rail's foot (L9), and the table below changes:
-  - `available`, `ready` and `failed` show no text: the version turns green, and its tooltip carries the phase: "Update {v} available" / «Доступно обновление {v}», "Update {v} downloaded" / «Обновление {v} скачано», "Update {v} did not download; a click tries again" / «Обновление {v} не скачалось, нажатие повторит загрузку». The version stays green while the version downloads, waits for a join or installs.
-  - The Install and Retry links go: a click on the green version asks (`available`, `ready`) or downloads again without asking (`failed`, U7).
-  - `confirm`, `downloading`, the wait for a join (U10), `installing`, `checking`, `latest` and `checkFailed` show in the footer in the CS2 state's place, and the current or last server drops its label meanwhile (L10). A download that broke off puts the CS2 state back at once.
-  - `confirm` reads "Install {v}? The app restarts" / «Установить {v}? Приложение перезапустится»; the wait reads "{v} downloaded, installs after the join" / «{v} скачано, установится после подключения».
+  - `available`, `ready` and `failed` show no text: the version turns green, and its tooltip carries the phase: "Update {v} available" / «Доступно обновление {v}», "Update {v} downloaded" / «Обновление {v} скачано», "Update {v} did not download; a click tries again" / «Обновление {v} не скачалось, нажатие повторит загрузку». The version stays green while the version downloads, waits for a join or installs. (**Replaced on 2026-12-16** by "One click" below.)
+  - The Install and Retry links go: a click on the green version asks (`available`, `ready`) or downloads again without asking (`failed`, U7). (**Replaced on 2026-12-16** by "One click" below.)
+  - **One click (owner, 2026-12-16):** the tooltip of the offer asks: "Update {v} available. Update now?" / «Доступно обновление {v}. Обновить?», and of a downloaded version "Update {v} downloaded. Install now?" / «Обновление {v} скачано. Установить?». A click on the green version updates at once (U7): `confirm` and its Yes and No go. While the version downloads, waits for a join or installs, the tooltip names that step, as the footer does.
+  - `confirm` (gone since 2026-12-16), `downloading`, the wait for a join (U10), `installing`, `checking`, `latest` and `checkFailed` show in the footer in the CS2 state's place, and the current or last server drops its label meanwhile (L10). A download that broke off puts the CS2 state back at once.
+  - `confirm` reads "Install {v}? The app restarts" / «Установить {v}? Приложение перезапустится»; the wait reads "{v} downloaded, installs after the join" / «{v} скачано, установится после подключения». (**Replaced on 2026-12-16** by "One click" below.)
   - The version's tooltip is "Check for updates" only while nothing is on offer, and "Checking for updates…" while a check runs.
   - While a check runs or a version downloads, waits for a join or installs, a click on the version does nothing, and the pointer stays an arrow. The second click of a double click starts no second download after a broken one, as it asks no second time (U14). _Test_: `ui/src/tests/update.test.ts` "checks on a click on the version, and shows the answer for five seconds".
-  - _Test_: `ui/src/tests/update.test.ts` "turns the version green while a version is on offer, its tooltip naming the phase", "asks before it installs, with the keyboard on No, and Yes installs", "shows the update's steps in the CS2 state's place, the server line without its label, and puts CS2 back when a download breaks off".
+  - _Test_: `ui/src/tests/update.test.ts` "turns the version green while a version is on offer, its tooltip naming the phase", "updates at a click on the green version, with no question, its tooltip gone; a double click updates once", "shows the update's steps in the CS2 state's place, the server line without its label, and puts CS2 back when a download breaks off".
 
 | Phase       | When                                           | Text (en / ru)                                                                                                       | Links                                                                                                                       | Bar                                                                                                                    |
 | ----------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -1028,6 +1029,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - `failed`: no answer from GitHub, or the updater did not run;
   - `off`: a development run.
 - U7. Nothing downloads without the user. Install asks first, in the footer.
+  - **1.0 (owner, 2026-12-16):** the click on the green version is the user's word, and asks nothing more; its tooltip carries the question. Below, "Yes" reads as that click.
   - Yes downloads the version and restarts into it as soon as it is in, with no second question.
   - Retry, after a download broke off, downloads again without asking.
 - U8. The restart into a new version installs silently and starts the app again. An update never shows the installer's pages, and the shortcuts stay as they are.
@@ -1049,18 +1051,18 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - during a download: the version is offered again with `failed`. This is logged once, although the update library reports it twice (an error event and a rejected download).
   - during a check: a warning in the log, and back to idle. The user sees nothing of an automatic check.
   - after the download: the install stays on offer.
-- U14. The question:
+- U14. The question (**gone in 1.0, 2026-12-16**, U7; still: the second click of a double click on the version starts no second update):
   - the keyboard goes to No, so an Enter right after the click lands on No;
   - No or Escape goes back to the offer, with the keyboard on Install;
   - the second click of a double click on Install is not a Yes.
   - **1.0, the side rail (owner, 2026-12-15):** No or Escape goes back to the green version, with the keyboard on it; the second click of a double click on the version asks no second time, and a Yes is a click of its own.
-- U15. An offer that goes away takes its question with it.
+- U15. An offer that goes away takes its question with it. (No question since 2026-12-16, U7.)
 - U16. The user's check:
   - "Checking for updates…" shows until the answer, and a second click meanwhile does nothing;
   - then "No updates available" or "Couldn't check for updates" shows for 5 s (`CHECK_ANSWER_MS`);
   - a version found shows as the offer;
   - after a failure, another click tries again.
-- U17. A language switch keeps the phase and renders it in the new language.
+- U17. A language switch keeps the phase and renders it in the new language. _Test_: `ui/src/tests/update.test.ts` "keeps its phase in the new language".
 - U18. Release files, all three attached to a published GitHub release tagged `v<version>`:
 
   - `Casual-Enjoyer-Setup-<version>.exe`;

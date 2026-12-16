@@ -28,10 +28,14 @@ export class RailTips {
   /** The element whose tooltip shows, if any. */
   private shown: HTMLElement | null = null;
   /**
-   * The version, clicked: its tooltip stays away until the mouse leaves it, as it sits on
-   * the footer's line where the click's question shows (07 L9; owner, 2026-12-15).
+   * The item last clicked: its tooltip stays away until the mouse leaves it (07 L7; owner,
+   * 2026-12-16, the version alone from 2026-12-15).
    */
   private clicked: HTMLElement | null = null;
+  /** The clicked item's text then: a new text, a phase of the update, shows again. */
+  private clickedText = "";
+  /** The item under the mouse, if any. */
+  private hovered: HTMLElement | null = null;
 
   constructor() {
     const rail = this.tip.parentElement;
@@ -40,21 +44,25 @@ export class RailTips {
       : [];
     for (const item of this.items) {
       item.addEventListener("mouseenter", () => {
+        this.hovered = item;
         this.show(item);
       });
       item.addEventListener("focus", () => {
         this.show(item);
       });
       item.addEventListener("mouseleave", () => {
+        if (this.hovered === item) this.hovered = null;
         if (this.clicked === item) this.clicked = null;
         this.hide(item);
       });
-      if (item.id === "app-version")
-        item.addEventListener("click", () => {
-          this.clicked = item;
-          this.hide(item);
-        });
+      item.addEventListener("click", () => {
+        this.clicked = item;
+        this.clickedText = tipText(item);
+        this.hide(item);
+      });
       item.addEventListener("blur", () => {
+        // The keyboard coming back later shows it again (07 L7).
+        if (this.clicked === item && this.hovered !== item) this.clicked = null;
         this.hide(item);
       });
     }
@@ -62,6 +70,18 @@ export class RailTips {
 
   /** Every item's name, and the tooltip on screen, in the current language. */
   draw(): void {
+    // The version, clicked, whose phase changed meanwhile shows its new text: a check that
+    // found a version puts the offer and its question under the mouse (owner, 2026-12-16).
+    // Another item only changes its language, and stays hidden.
+    const clicked = this.clicked;
+    if (clicked && tipText(clicked) !== this.clickedText) {
+      if (clicked.id === "app-version") {
+        this.clicked = null;
+        if (this.hovered === clicked) this.show(clicked);
+      } else {
+        this.clickedText = tipText(clicked);
+      }
+    }
     for (const item of this.items) {
       if (item.id === "app-version") continue;
       const name = tipText(item);

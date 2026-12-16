@@ -137,8 +137,8 @@
 }
 
 /* The update's text in the CS2 state's place (07 §10; owner, 2026-12-15):
-   the question in the primary text, the download's bar in Steam's blue
-   with the megabytes after it, the restart in green */
+   the download's bar in Steam's blue with the megabytes after it, the
+   restart in green; no question since 2026-12-16 */
 .update-notice {
   display: inline-flex;
   align-items: center;
@@ -147,10 +147,6 @@
   font-size: inherit;
   white-space: nowrap;
   color: var(--text-2);
-}
-
-.update-notice[data-phase="confirm"] .update-notice-text {
-  color: var(--text);
 }
 
 .update-notice[data-phase="installing"] .update-notice-text {
@@ -178,9 +174,4 @@
 
 .update-notice-size {
   font-variant-numeric: tabular-nums;
-}
-
-.link-btn.update-notice-link {
-  font-size: inherit;
-  font-weight: var(--font-weight-medium);
 }

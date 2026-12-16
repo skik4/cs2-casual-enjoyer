@@ -466,16 +466,13 @@ export const en = {
 
   update: {
     // The version's tooltips while one is on offer (design/texts.md, "Updates")
-    available: "Update {version} available",
-    confirm: "Install {version}? The app restarts",
-    yes: "Yes",
-    no: "No",
+    available: "Update {version} available. Update now?",
     downloading: "Downloading update {version}",
     size: "{transferred} of {total} MB",
     percent: "{percent}%",
     installing: "Installing update {version} and restarting…",
     failedTitle: "Update {version} did not download; a click tries again",
-    ready: "Update {version} downloaded",
+    ready: "Update {version} downloaded. Install now?",
     waiting: "{version} downloaded, installs after the join",
     checkTitle: "Check for updates",
     checking: "Checking for updates…",

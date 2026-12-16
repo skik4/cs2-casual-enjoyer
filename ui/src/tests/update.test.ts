@@ -94,12 +94,18 @@ describe("the update", () => {
     expect(versionTip()).toBe("Check for updates");
     shell.push(update({ phase: "available", version: "1.0.1" }));
     expect(version().classList.contains("offered")).toBe(true);
-    expect(versionTip()).toBe("Update 1.0.1 available");
+    expect(versionTip()).toBe("Update 1.0.1 available. Update now?");
     // The offer shows nothing in the footer until the version is clicked.
     expect(notice()).toBe("");
     expect(hidden("#gsi-status")).toBe(false);
     shell.push(update({ phase: "ready", version: "1.0.1" }));
-    expect(versionTip()).toBe("Update 1.0.1 downloaded");
+    expect(versionTip()).toBe("Update 1.0.1 downloaded. Install now?");
+    shell.push(update({ phase: "downloading", version: "1.0.1" }));
+    expect(versionTip()).toBe("Downloading update 1.0.1");
+    shell.push(update({ phase: "waiting", version: "1.0.1" }));
+    expect(versionTip()).toBe("1.0.1 downloaded, installs after the join");
+    shell.push(update({ phase: "installing", version: "1.0.1" }));
+    expect(versionTip()).toBe("Installing update 1.0.1 and restarting…");
     shell.push(update({ phase: "failed", version: "1.0.1" }));
     expect(version().classList.contains("offered")).toBe(true);
     expect(versionTip()).toBe(
@@ -107,52 +113,41 @@ describe("the update", () => {
     );
   });
 
-  // spec: 07 L9, 07 U14
-  it("hides the version's tooltip on a click, so it does not cover the question on the footer's line", () => {
+  // spec: 07 U7, 07 U14, 07 L9
+  it("updates at a click on the green version, with no question, its tooltip gone; a double click updates once", () => {
     shell.push(update({ phase: "available", version: "1.0.1" }));
     const tipShown = () => !hidden("#rail-tip");
+    const installs = () =>
+      shell.sent.filter((input) => input.type === "installUpdate").length;
     version().dispatchEvent(new MouseEvent("mouseenter"));
     expect(tipShown()).toBe(true);
     click("#app-version");
-    expect(notice()).toContain("Install 1.0.1? The app restarts");
+    expect(installs()).toBe(1);
     expect(tipShown()).toBe(false);
-    // The keyboard coming back to the version with the mouse still on it shows none.
-    version().dispatchEvent(new FocusEvent("focus"));
-    expect(tipShown()).toBe(false);
-    // While the question shows, hovering the version again shows none either.
-    version().dispatchEvent(new MouseEvent("mouseleave"));
-    version().dispatchEvent(new MouseEvent("mouseenter"));
-    expect(tipShown()).toBe(false);
-    version().dispatchEvent(new MouseEvent("mouseleave"));
-    // Once answered, the tooltip comes back with the next hover.
-    click("[data-action=no]");
-    expect(versionTip()).toBe("Update 1.0.1 available");
-  });
-
-  // spec: 07 U7, 07 U14
-  it("asks before it installs, with the keyboard on No, and Yes installs", () => {
-    shell.push(update({ phase: "available", version: "1.0.1" }));
-    click("#app-version");
-    expect(notice()).toContain("Install 1.0.1? The app restarts");
-    expect(document.activeElement?.getAttribute("data-action")).toBe("no");
-    click("[data-action=no]");
+    // No question in the footer: nothing shows there until the download's step comes.
     expect(notice()).toBe("");
-    expect(document.activeElement).toBe(version());
-    click("#app-version");
-    element("#update-notice").dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
-    );
-    expect(notice()).toBe("");
-    expect(document.activeElement).toBe(version());
-    expect(shell.sent.some((input) => input.type === "installUpdate")).toBe(
-      false
-    );
-    // The second click of a double click on the version asks no second time.
+    expect(element("#update-notice").querySelector("[data-action]")).toBeNull();
+    // The second click of a double click starts no second update.
     version().dispatchEvent(new MouseEvent("click", { detail: 2 }));
-    expect(notice()).toBe("");
+    expect(installs()).toBe(1);
+    // A check from a click that finds a version shows the offer's question under the
+    // mouse before a second click can update.
+    version().dispatchEvent(new MouseEvent("mouseleave"));
+    shell.push(update({ phase: "idle" }));
+    version().dispatchEvent(new MouseEvent("mouseenter"));
     click("#app-version");
-    click("[data-action=yes]");
-    expect(shell.sent.at(-1)).toEqual({ type: "installUpdate" });
+    expect(tipShown()).toBe(false);
+    shell.push(update({ phase: "checking" }));
+    shell.push(update({ phase: "available", version: "1.0.2" }));
+    expect(tipShown()).toBe(true);
+    expect(element("#rail-tip").textContent).toBe(
+      "Update 1.0.2 available. Update now?"
+    );
+    version().dispatchEvent(new MouseEvent("mouseleave"));
+    // A downloaded version installs at a click as well.
+    shell.push(update({ phase: "ready", version: "1.0.1" }));
+    click("#app-version");
+    expect(installs()).toBe(2);
   });
 
   // spec: 07 L10, 07 U12, 07 U13, 07 U7
@@ -160,9 +155,7 @@ describe("the update", () => {
     shell.push(update({ phase: "available", version: "1.0.1" }, true));
     expect(hidden(".footer-place-cap")).toBe(false);
     click("#app-version");
-    expect(hidden("#gsi-status")).toBe(true);
-    expect(hidden(".footer-place-cap")).toBe(true);
-    expect(element(".footer-place-name").textContent).toBe("Dust II, 3 : 1");
+    expect(shell.sent.at(-1)).toEqual({ type: "installUpdate" });
     shell.push(
       update(
         {
@@ -177,6 +170,8 @@ describe("the update", () => {
     expect(notice()).toContain("Downloading update 1.0.1");
     expect(notice()).toContain("2 of 8 MB");
     expect(hidden("#gsi-status")).toBe(true);
+    expect(hidden(".footer-place-cap")).toBe(true);
+    expect(element(".footer-place-name").textContent).toBe("Dust II, 3 : 1");
     expect(megabytes(116_098_843)).toBe("111");
     expect(
       percent({
@@ -239,18 +234,12 @@ describe("the update", () => {
     expect(hidden("#gsi-status")).toBe(false);
   });
 
-  // spec: 07 U17, 07 U15
-  it("keeps its phase in the new language, and a question goes with its offer", () => {
+  // spec: 07 U17
+  it("keeps its phase in the new language", () => {
     shell.push(update({ phase: "available", version: "1.0.1" }));
-    click("#app-version");
     click("#language-btn");
-    expect(notice()).toContain("Установить 1.0.1? Приложение перезапустится");
-    // No tooltip while the question shows (07 L9).
-    expect(versionTip()).toBe("");
+    expect(versionTip()).toBe("Доступно обновление 1.0.1. Обновить?");
     shell.push(update({ phase: "downloading", version: "1.0.1" }));
-    shell.push(update({ phase: "available", version: "1.0.1" }));
-    expect(notice()).toBe("");
-    expect(hidden("#gsi-status")).toBe(false);
-    expect(versionTip()).toBe("Доступно обновление 1.0.1");
+    expect(notice()).toContain("Скачивается обновление 1.0.1");
   });
 });

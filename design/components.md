@@ -30,13 +30,14 @@ The side rail of 2026-12-15 changed the window's frame, the state block, the row
   - the tutorial (the drawn question mark, 16 square) and the language (RU / EN, 11.5 bold), the 32 x 32 window buttons of the title bar before, 8 apart;
   - a 24 x 1 `hair` line, 6 above and below;
   - Steam's and GitHub's logo links, 32 x 32 window buttons with the logo 18 square, grey, white on hover, as 1.0 draws them in the footer today;
-  - the version, "v1.0.0" at 11 in `text-3`, 4 below the logos: a button that checks for updates (07 U3, U16), or with a version on offer, opens the install's question.
+  - the version, "v1.0.0" at 11 in `text-3`, 4 below the logos: a button that checks for updates (07 U3, U16), or with a version on offer, opens the install's question; **since 2026-12-16 (owner)** updates at once, its tooltip asking.
 - The page items are tabs, not buttons, so 07 V3 and V4 keep two sizes.
 - **An update on offer** (owner, 2026-12-15): the version turns `green`, 11 bold, and that is the only sign. The footer shows nothing until the version is clicked. The same holds once a version is downloaded but not installing, and after a download broke off.
 - Each item names itself in a tooltip on hover and on keyboard focus: Друзья, Серверы, Настройки, Показать обучение, Сменить язык; the logos keep their titles of today (`index.footerSteamProfileTitle`, `index.footerGithubProfileTitle`) as tooltips. The version's tooltip:
   - nothing on offer: Проверить обновления;
-  - a version on offer: Доступно обновление 1.0.1;
-  - downloaded, not installing: Обновление 1.0.1 скачано;
+  - a version on offer: Доступно обновление 1.0.1. Обновить? (2026-12-16; a click updates);
+  - downloaded, not installing: Обновление 1.0.1 скачано. Установить? (2026-12-16);
+  - downloading, waiting for a join, installing: the footer's text of that step (2026-12-16);
   - after a broken download: Обновление 1.0.1 не скачалось, нажатие повторит загрузку.
 
 ## Tooltip (`.tipbox`)
@@ -253,7 +254,7 @@ The Account tab of variant 1 became Настройки on 2026-12-15, and took t
   - the link "Исключить", or "Вернуть" once excluded (13 medium `blue`), each with its tooltip.
 - Nothing at the right: the version and the logos live at the rail's foot (owner, 2026-12-15). With them in the footer, the line lacked 5 to 25 px in Russian while CS2 is not running ("Ожидание CS2 · Запустить CS2", "Последний сервер Ancient, 10 : 12"), measured in Edge at 850.
 - **The update's text** (owner, 2026-12-15) takes the CS2 state's place, dot and all, while the user's own steps run:
-  - the question after a click on the version: "Установить 1.0.1? Приложение перезапустится" in `text`, then Да and Нет as links;
+  - the question after a click on the version: "Установить 1.0.1? Приложение перезапустится" in `text`, then Да and Нет as links (gone since 2026-12-16: the click updates, the tooltip asks);
   - the download: "Скачивается обновление 1.0.1", the bar 90 x 4 (`hair` track, `blue` fill), "12 из 30 МБ";
   - a Yes while a join runs: "1.0.1 скачано, установится после подключения", for as long as the join runs;
   - the install: "Установка обновления 1.0.1 и перезапуск…" and the bar, both `green`;

@@ -53,14 +53,15 @@ pub struct Settings {
     pub custom_friends_ids: Vec<SteamId64>,
     /// The key the Maps tab reads friends lists with (04 §9.1).
     pub fof_api_key: Option<Secret>,
-    /// "Prime only" in the Maps tab (04 §8.4).
-    pub maps_prime_only: bool,
+    /// "Prime only" in the Maps tab turned off; on by default (04 §8.4; owner, 2026-12-16).
+    pub maps_prime_only_off: bool,
     /// The lobby's maps, as codes, in the order chosen (09 LB-1).
     pub lobby_maps: Vec<String>,
     /// The lobby's "Wait on another server" turned off; on by default (09 LB-1).
     pub lobby_wait_elsewhere_off: bool,
-    /// The lobby's "Pause in the menu", off by default (09 LB-8; owner, 2026-11-29).
-    pub lobby_pause_in_menu: bool,
+    /// The lobby's "Pause in the menu" turned off; on by default (09 LB-8; owner,
+    /// 2026-12-16, off by default from 2026-11-29).
+    pub lobby_pause_in_menu_off: bool,
     /// The language the user picked; none until they switch it (07 I3).
     pub language: Option<Language>,
     /// The tutorial was finished or skipped (07 T2; owner's decision of 2026-11-07).

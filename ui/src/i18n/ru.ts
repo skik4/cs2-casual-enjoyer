@@ -429,16 +429,13 @@ export const ru: Messages = {
   },
 
   update: {
-    available: "Доступно обновление {version}",
-    confirm: "Установить {version}? Приложение перезапустится",
-    yes: "Да",
-    no: "Нет",
+    available: "Доступно обновление {version}. Обновить?",
     downloading: "Скачивается обновление {version}",
     size: "{transferred} из {total} МБ",
     percent: "{percent}%",
     installing: "Установка обновления {version} и перезапуск…",
     failedTitle: "Обновление {version} не скачалось, нажатие повторит загрузку",
-    ready: "Обновление {version} скачано",
+    ready: "Обновление {version} скачано. Установить?",
     waiting: "{version} скачано, установится после подключения",
     checkTitle: "Проверить обновления",
     checking: "Проверка обновлений…",

@@ -2021,15 +2021,33 @@ fn a_member_out_of_casual_stays_listed_and_other_friends_out_of_casual_do_not() 
     assert!(test.snapshot().friends.is_empty(), "taken out, gone");
 }
 
+// spec: 04 §8.4, 09 LB-8
+#[test]
+fn prime_only_and_pause_in_the_menu_are_on_by_default() {
+    let (test, _) = Test::new(Settings::default(), log_open());
+    let snapshot = test.snapshot();
+    assert!(snapshot.maps.prime_only, "Prime only");
+    assert!(snapshot.lobby.pause_in_menu, "Pause in the menu");
+}
+
 // spec: 09 LB-8
 #[test]
 fn with_pause_in_the_menu_leaving_a_lobby_map_makes_the_search_quiet_until_a_casual_match() {
     let mut test = lobby_test(log_open(), &[], &[(1, user_in_menu())]);
+    // On by default (owner, 2026-12-16): off, then on again, each kept.
+    assert!(test.snapshot().lobby.pause_in_menu, "on by default");
+    assert_eq!(
+        saves(&test.input(Input::Lobby(LobbyInput::PauseInMenu(false))))
+            .last()
+            .map(|settings| settings.lobby_pause_in_menu_off),
+        Some(true),
+        "the setting is kept"
+    );
     assert_eq!(
         saves(&test.input(Input::Lobby(LobbyInput::PauseInMenu(true))))
             .last()
-            .map(|settings| settings.lobby_pause_in_menu),
-        Some(true),
+            .map(|settings| settings.lobby_pause_in_menu_off),
+        Some(false),
         "the setting is kept"
     );
     assert!(test.snapshot().lobby.pause_in_menu);

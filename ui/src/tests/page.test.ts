@@ -189,7 +189,7 @@ describe("the page", () => {
   });
 
   // spec: 07 L7, 07 L11
-  it("names each rail item in a tooltip on hover and on focus, and by its accessible name", () => {
+  it("names each rail item in a tooltip on hover and on focus, and by its accessible name, and hides it at a click", () => {
     shell.push(snapshot({ friends: [friend()] }));
     const tip = () => {
       const element = document.getElementById("rail-tip");
@@ -229,6 +229,29 @@ describe("the page", () => {
     expect(tip()).toBe("Настройки");
     settings?.blur();
     expect(tip()).toBeNull();
+    // A click hides any item's tooltip until the mouse leaves it (owner, 2026-12-16).
+    for (const item of items) {
+      item.dispatchEvent(new MouseEvent("mouseenter"));
+      item.focus();
+      item.dispatchEvent(new MouseEvent("click"));
+      expect(tip(), item.dataset.tip).toBeNull();
+      item.dispatchEvent(new FocusEvent("focus"));
+      expect(tip(), item.dataset.tip).toBeNull();
+      item.dispatchEvent(new MouseEvent("mouseleave"));
+      item.blur();
+      item.dispatchEvent(new MouseEvent("mouseenter"));
+      expect(tip(), item.dataset.tip).not.toBeNull();
+      item.dispatchEvent(new MouseEvent("mouseleave"));
+    }
+    // A click from the keyboard, with the mouse away: back on it later, it names itself.
+    const friends = items[0];
+    friends?.focus();
+    friends?.dispatchEvent(new MouseEvent("click"));
+    expect(tip()).toBeNull();
+    friends?.blur();
+    friends?.focus();
+    expect(tip()).toBe("Friends");
+    friends?.blur();
   });
 
   // spec: 07 L1, 07 L3
