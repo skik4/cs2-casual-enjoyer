@@ -4,7 +4,13 @@
 // owner's decision of 2026-11-07). Clicks on the lobby's controls tell the core nothing
 // while it runs; a click on the step's own target goes on.
 
-import type { FriendRow, Shell, ViewName } from "../contract";
+import type {
+  FriendRow,
+  JoinStatus,
+  JoinView,
+  Shell,
+  ViewName,
+} from "../contract";
 import { h, rich } from "../dom";
 import { t } from "../i18n";
 import type { Lists } from "./lists";
@@ -27,6 +33,34 @@ export const MOCK_FRIEND: FriendRow = {
   inLobby: false,
   lobbyServer: false,
 };
+
+/**
+ * Step 9's made-up join to the made-up friend, which the state block shows going through
+ * its steps in turn (07 T5; owner, 2026-12-16).
+ */
+export const MOCK_JOIN: JoinView = {
+  id: "tutorial",
+  kind: "friend",
+  target: MOCK_FRIEND.steamId,
+  name: MOCK_FRIEND.name,
+  status: "waiting",
+};
+
+/** The phases it goes through, over and over while the step shows. */
+export const MOCK_JOIN_PHASES: JoinStatus[] = [
+  "waiting",
+  "connecting",
+  "joined",
+];
+
+/**
+ * How long each phase shows: 0.9.7's 1.2 s (07 T5). Display only: nothing waits on it, it
+ * only paces a made-up join that no signal drives.
+ */
+export const MOCK_JOIN_PHASE_MS = 1200;
+
+/** The step whose target is the state block's steps, where the made-up join shows. */
+const MOCK_JOIN_STEP = 8;
 
 /** How long the copy's answer shows on the last step (07 T6). Display only. */
 export const COPY_FEEDBACK_MS = 2000;
@@ -205,6 +239,10 @@ export class Tutorial {
   private card: HTMLElement | null = null;
   private highlighted: Element | null = null;
   private readonly startedListeners = new Set<(running: boolean) => void>();
+  /** The made-up join's timer while step 9 shows. */
+  private phaseTimer: ReturnType<typeof setInterval> | null = null;
+  /** Shows a made-up join in the state block, or none (07 T5). */
+  onMockJoin: (join: JoinView | null, row: FriendRow) => void = () => undefined;
 
   constructor(
     private readonly shell: Shell,
@@ -246,6 +284,7 @@ export class Tutorial {
   stop(): void {
     if (!this.running) return;
     this.step = -1;
+    this.mockJoin(false);
     this.unhighlight();
     this.card?.remove();
     this.card = null;
@@ -275,7 +314,33 @@ export class Tutorial {
     // 07 T5: the made-up friend heads the list on steps 4, 5 and 8.
     this.lists.lead = MOCK_STEPS.has(step) ? [{ ...MOCK_FRIEND }] : [];
     this.lists.draw();
+    this.mockJoin(step === MOCK_JOIN_STEP);
     this.drawCard();
+  }
+
+  /**
+   * 07 T5: on step 9 the state block shows a made-up join to the made-up friend, its
+   * phases in turn, waiting, connecting, on the server, and again, until the step is left.
+   */
+  private mockJoin(on: boolean): void {
+    if (this.phaseTimer !== null) clearInterval(this.phaseTimer);
+    this.phaseTimer = null;
+    if (!on) {
+      this.onMockJoin(null, MOCK_FRIEND);
+      return;
+    }
+    let phase = 0;
+    const draw = () => {
+      this.onMockJoin(
+        { ...MOCK_JOIN, status: MOCK_JOIN_PHASES[phase] ?? "waiting" },
+        MOCK_FRIEND
+      );
+    };
+    draw();
+    this.phaseTimer = setInterval(() => {
+      phase = (phase + 1) % MOCK_JOIN_PHASES.length;
+      draw();
+    }, MOCK_JOIN_PHASE_MS);
   }
 
   private drawCard(): void {

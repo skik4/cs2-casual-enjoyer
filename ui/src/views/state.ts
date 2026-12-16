@@ -13,6 +13,7 @@
 //   "Steam token needed", with Start search off.
 
 import type {
+  FriendRow,
   JoinStatus,
   JoinView,
   LaunchView,
@@ -204,6 +205,8 @@ export class StateBlock {
   /** Where the keyboard was before the launch took the block (05 §10.5). */
   private returnFocus: HTMLElement | null = null;
   private readonly block = byId("state-block");
+  /** The tutorial's made-up join and its friend's row, shown over the rest (07 T5). */
+  private tutorialJoin: { join: JoinView; row: FriendRow } | null = null;
   /** The page on screen: the block is not on Settings. */
   private page: ViewName = "friends";
   /** "Change maps" was clicked: the lobby maps window opens, the link given to return to. */
@@ -223,7 +226,9 @@ export class StateBlock {
       const id = button.dataset.id;
       switch (button.dataset.action as Action) {
         case "cancel":
-          if (!launch && id) this.shell.send({ type: "cancel", id });
+          // The tutorial's made-up join has nothing to cancel (07 T5).
+          if (!launch && id && !this.tutorialJoin)
+            this.shell.send({ type: "cancel", id });
           break;
         case "close":
           if (launch) this.shell.send({ type: "closeLaunch" });
@@ -277,6 +282,17 @@ export class StateBlock {
     if (here && back?.isConnected) back.focus();
   }
 
+  /**
+   * The tutorial's made-up join, or none (07 T5): it takes the block over a join or the
+   * lobby, though not over the CS2 launch. The block reads out nothing meanwhile: its
+   * phases go round, and the card speaks for the step.
+   */
+  showTutorialJoin(join: JoinView | null, row: FriendRow): void {
+    this.tutorialJoin = join ? { join, row } : null;
+    this.block.setAttribute("aria-live", join ? "off" : "polite");
+    this.draw();
+  }
+
   /** The page changed: the block shows on Friends and Servers (owner, 2026-12-15). */
   setPage(page: ViewName): void {
     this.page = page;
@@ -313,8 +329,14 @@ export class StateBlock {
     );
     if (!snapshot) return;
     const launch = snapshot.launch;
+    const mock = launch ? null : this.tutorialJoin;
     const join = launch ? null : shownJoin(snapshot);
     if (launch) this.drawLaunch(launch);
+    else if (mock)
+      this.drawJoin(mock.join, {
+        ...snapshot,
+        friends: [mock.row, ...snapshot.friends],
+      });
     else if (join) this.drawJoin(join, snapshot);
     else if (snapshot.account.panel === "setup")
       this.drawLobby("noToken", noTokenLook(), t("lobby.mapsNeedFriends"));

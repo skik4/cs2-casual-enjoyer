@@ -117,6 +117,9 @@ export class App {
     });
     // 07 T8: the tutorial's end leaves Settings for Friends, unless the account still needs
     // its setup.
+    this.tutorial.onMockJoin = (join, row) => {
+      this.state.showTutorialJoin(join, row);
+    };
     this.tutorial.onRunning((running) => {
       this.custom.tutorial = running;
       this.maps.tutorial = running;

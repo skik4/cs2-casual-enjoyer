@@ -1,9 +1,14 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import page from "../../index.html?raw";
 import { App } from "../app";
 import { setLanguage } from "../i18n";
-import { MOCK_FRIEND, placeCard, roomScroll } from "../views/tutorial";
+import {
+  MOCK_FRIEND,
+  MOCK_JOIN_PHASE_MS,
+  placeCard,
+  roomScroll,
+} from "../views/tutorial";
 import { FakeShell, friend, snapshot } from "./fixtures";
 
 function mount(): { shell: FakeShell; app: App } {
@@ -41,6 +46,12 @@ function targetName(target: Element): string | null {
 
 function counter(): string | null | undefined {
   return document.querySelector(".tutorial-step-counter")?.textContent;
+}
+
+function el(selector: string): HTMLElement {
+  const found = document.querySelector<HTMLElement>(selector);
+  if (!found) throw new Error(`${selector} is not on the page`);
+  return found;
 }
 
 function key(name: string): void {
@@ -506,6 +517,83 @@ describe("the tutorial", () => {
       "The lobby server is the server on a lobby map with the most lobby members, the user counted too. Between servers with as many members, a move goes only to one with a lower server id in Steam, so the apps meet rather than swap.",
       '"Start search" goes there, waits for a slot, and follows the lobby server as members move. "Stop" ends the search.',
     ]);
+  });
+
+  // spec: 07 T5, 07 §5
+  it("shows a made-up join to the made-up friend in the state block on step 9, its steps in turn, until the step is left", () => {
+    vi.useFakeTimers();
+    try {
+      shell.push(snapshot({ lobby: LOBBY }));
+      app.tutorial.start();
+      for (let step = 1; step < 9; step += 1) key("ArrowRight");
+      expect(counter()).toBe("9 of 14");
+      const block = el("#state-block");
+      const look = () => ({
+        status: block.dataset.status,
+        title: block.querySelector(".state-title")?.textContent,
+        sentence: block.querySelector(".state-sentence")?.textContent,
+        steps: [...block.querySelectorAll(".steps > .step")].map(
+          (step) => step.className
+        ),
+        cancel: !block
+          .querySelector("[data-action=cancel]")
+          ?.classList.contains("hidden"),
+      });
+      const seen = [look()];
+      for (let turn = 0; turn < 3; turn += 1) {
+        vi.advanceTimersByTime(MOCK_JOIN_PHASE_MS);
+        seen.push(look());
+      }
+      expect(seen.map((each) => each.status)).toEqual([
+        "waiting",
+        "connecting",
+        "joined",
+        "waiting",
+      ]);
+      expect(seen[0]?.title).toBe(MOCK_FRIEND.name);
+      expect(seen.map((each) => each.sentence)).toEqual([
+        "Waiting for a free slot on the server: Dust II, 7 : 0.",
+        "Connecting to the server: Dust II, 7 : 0.",
+        "On the server: Dust II, 7 : 0.",
+        "Waiting for a free slot on the server: Dust II, 7 : 0.",
+      ]);
+      expect(seen.map((each) => each.steps)).toEqual([
+        ["step step-red", "step", "step"],
+        ["step step-done", "step step-yellow", "step"],
+        ["step step-done", "step step-done", "step step-green"],
+        ["step step-red", "step", "step"],
+      ]);
+      expect(seen.map((each) => each.cancel)).toEqual([
+        true,
+        true,
+        false,
+        true,
+      ]);
+      // Its target stays outlined as the phases change, and the block reads nothing out.
+      expect(el("#state-block .steps").classList).toContain(
+        "tutorial-highlight"
+      );
+      expect(block.getAttribute("aria-live")).toBe("off");
+      // Its Cancel cancels nothing.
+      const sent = shell.sent.length;
+      el("#state-block [data-action=cancel]").click();
+      expect(shell.sent.slice(sent)).toEqual([]);
+      // Left, the block shows the lobby again, and nothing goes round any more.
+      key("ArrowRight");
+      expect(block.dataset.status).toBe("lobby");
+      expect(block.getAttribute("aria-live")).toBe("polite");
+      vi.advanceTimersByTime(MOCK_JOIN_PHASE_MS * 3);
+      expect(block.dataset.status).toBe("lobby");
+      // Back on it, it starts over; the end of the tutorial ends it too.
+      key("ArrowLeft");
+      expect(block.dataset.status).toBe("waiting");
+      app.tutorial.stop();
+      expect(block.dataset.status).toBe("lobby");
+      vi.advanceTimersByTime(MOCK_JOIN_PHASE_MS);
+      expect(block.dataset.status).toBe("lobby");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   // spec: 07 T1, 07 §5, 02 AP-8, 04 §4, 02 CF-1

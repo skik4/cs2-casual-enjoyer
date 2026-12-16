@@ -550,6 +550,7 @@ Written 2026-11-07 from the code at 0.9.7 (commit 4f1b311), its Jest tests, CHAN
   - From step 7 on, this friend heads the friends list.
   - Going back before step 7 removes him.
   - On step 9 his button reads Cancel, and his label cycles waiting, connecting, joined at 1.2 s each until the step is left. Then the label is reset and the button reads Join again.
+  - **1.0 (owner, 2026-12-16):** the cycle comes back in the state block, whose steps step 9 outlines: a made-up join to the made-up friend takes the block, its title his name, its sentence and steps those of a friend join to Dust II, 7 : 0, going waiting, connecting, on the server and again at 1.2 s each (display only: nothing waits on it), until the step is left or the tutorial ends; then the block shows what it showed before. Its Cancel cancels nothing, and the block reads nothing out meanwhile (`aria-live` off), the card speaking for the step. Not over the CS2 launch. _Test_: `ui/src/tests/tutorial.test.ts` "shows a made-up join to the made-up friend in the state block on step 9, its steps in turn, until the step is left".
 - T6. Clicks during the tutorial:
   - the help link on step 2 opens the help and goes on;
   - on step 8 a Join click in the list goes on and starts no join;
