@@ -560,6 +560,52 @@ describe("the Servers tab", () => {
     });
   });
 
+  // spec: 04 §10.3, 07 §5
+  it("lets the sources' Read lists and Clear do nothing while the tutorial runs", () => {
+    shell.push(
+      withMaps(
+        sources({
+          pool: 1214,
+          poolWithoutPrime: 312,
+          poolFriends: 3480,
+          poolDue: 40,
+          fof: 860,
+          fofReadAt: READ_AT,
+          friends: 30,
+          hasKey: true,
+        })
+      )
+    );
+    app.tutorial.start();
+    const before = shell.sent.length;
+    const click = (selector: string) => {
+      el(`#map-sources ${selector}`).click();
+    };
+    click("[data-source=fof][data-action=read]");
+    click("[data-source=poolFriends][data-action=read]");
+    click("[data-source=fof][data-action=clear]");
+    click("[data-source=fof][data-action=clear]");
+    click("[data-source=pool][data-action=clear]");
+    expect(
+      document.querySelector("#map-sources [data-action=clear-all]"),
+      "no question to clear the pool"
+    ).toBeNull();
+    expect(
+      shell.sent
+        .slice(before)
+        .filter((sent) => sent.type !== "setView" && sent.type !== "tutorial")
+    ).toEqual([]);
+    // Once it ends, they work again.
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
+    );
+    click("[data-source=fof][data-action=read]");
+    expect(shell.sent.at(-1)).toEqual({
+      type: "readLists",
+      source: "friendsOfFriends",
+    });
+  });
+
   // spec: 04 §10.3, 07 I8
   it("lists each source with what it is, its count, and its buttons, in both languages", () => {
     const over = sources({

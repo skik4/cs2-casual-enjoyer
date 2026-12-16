@@ -119,6 +119,7 @@ export class App {
     // its setup.
     this.tutorial.onRunning((running) => {
       this.custom.tutorial = running;
+      this.maps.tutorial = running;
       if (!running) this.showView(this.needsSetup() ? "account" : "friends");
     });
     byId("tutorial-btn").addEventListener("click", () => {

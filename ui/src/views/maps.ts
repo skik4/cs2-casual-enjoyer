@@ -187,6 +187,11 @@ function greyButton(
 }
 
 export class MapsTab {
+  /**
+   * While the tutorial runs, the sources' Read lists and Clear do nothing: its step 12
+   * outlines them (04 §10.3; owner, 2026-12-16).
+   */
+  tutorial = false;
   private view: MapsView | null = null;
   /** The lobby's search runs: every Join is off (09 LB-9). */
   private searching = false;
@@ -424,7 +429,7 @@ export class MapsTab {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
       "button[data-action]"
     );
-    if (!button || button.disabled) return;
+    if (!button || button.disabled || this.tutorial) return;
     const source = button.dataset.source;
     const action = button.dataset.action;
     if (source === "pool") {

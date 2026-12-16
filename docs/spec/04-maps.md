@@ -973,6 +973,8 @@ Empty list, the first that applies (`src/ui/map-finder-view.js:789-804`):
 
 ### 10.3 Sources block
 
+**1.0, the tutorial (owner, 2026-12-16):** while the tutorial runs, Read lists and Clear do nothing, and Clear on the pool asks nothing: its step 12 outlines this block ([07](07-ui-shell-security-and-updates.md) §5). _Test_: `ui/src/tests/servers.test.ts` "lets the sources' Read lists and Clear do nothing while the tutorial runs".
+
 **1.0, the side rail (owner, 2026-12-15):** the block and the key's rows sit on Settings, under "Player sources" ("Источники игроков"). With the main credential a key, the key's rows give way to one line under the sources, "The main API key reads the friends lists." ("Списки друзей читает основной ключ API.", `mapFinder.fofUsesMainKey`). _Test_: `ui/src/tests/servers.test.ts` "gives the key's rows way to one line while the main key reads the lists".
 
 Each of the three rows has a name with a tooltip, a count, a state and buttons (`src/ui/map-finder-view.js:421-601`). Counts are written with thousands set apart as the language writes them: "19 510" in Russian, "19,510" in English.
