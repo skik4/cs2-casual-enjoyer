@@ -103,6 +103,10 @@ pub struct PlaceView {
     pub excluded: bool,
     /// Marked not Prime (04 §8.6).
     pub not_prime: bool,
+    /// After "Exclude", the line asks "Start a new search?" (04 §7.7): the user plays on
+    /// this server, on a lobby map, where no member plays, and the lobby's search may start
+    /// or runs.
+    pub may_leave: bool,
 }
 
 impl App {
@@ -177,7 +181,7 @@ impl App {
     }
 
     /// The line under the steps, current server first (04 §7.7).
-    pub(super) fn place_view(&self) -> Option<PlaceView> {
+    pub(super) fn place_view(&self, now: UnixMs) -> Option<PlaceView> {
         let (kind, place) = match (&self.places.current, &self.places.last) {
             (Some(current), _) => ("current", current),
             (None, Some(last)) => ("last", last),
@@ -190,6 +194,7 @@ impl App {
             score: place.score,
             excluded: self.finder.is_excluded(place.server),
             not_prime: self.finder.marked_not_prime(place.server),
+            may_leave: kind == "current" && self.may_leave(now, place.server),
         })
     }
 }

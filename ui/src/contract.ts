@@ -147,6 +147,9 @@ export interface PlaceView {
   score: [number, number] | null;
   excluded: boolean;
   notPrime: boolean;
+  /** After Exclude, ask "Start a new search?": the user plays on it, on a lobby map, where
+   * no member plays, and the lobby's search may start or runs (04 §7.7). */
+  mayLeave: boolean;
 }
 
 /** A place the lobby's block names: a map's name and its score (09 LB-3). */

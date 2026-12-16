@@ -47,6 +47,7 @@ function update(
             score: [3, 1],
             excluded: false,
             notPrime: false,
+            mayLeave: false,
           }
         : null,
     },

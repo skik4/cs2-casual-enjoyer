@@ -254,7 +254,7 @@ impl App {
             },
             main_is_key: matches!(self.account.credential(), Some(Credential::Key(_))),
             key_saved: self.settings.fof_api_key.is_some(),
-            place: self.place_view(),
+            place: self.place_view(now),
         }
     }
 }

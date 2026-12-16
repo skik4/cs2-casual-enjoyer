@@ -206,9 +206,10 @@ export const en = {
     // Asked after Exclude (04 §7.7; owner, 2026-12-16).
     ask: "Start a new search?",
     yes: "Yes",
-    yesTitle: "The lobby's search starts and skips this server",
+    yesTitle:
+      "The lobby's search moves to another server of a lobby map once a slot frees there; until then the match here goes on",
     no: "No",
-    noTitle: "The server stays excluded, and no search starts",
+    noTitle: "The server stays excluded, and the search does not move from it",
   },
 
   // The state block's lobby texts (design/texts.md, "State block: the lobby"; 09 LB-3).

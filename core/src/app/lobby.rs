@@ -172,7 +172,19 @@ struct Facts {
     leaving: bool,
 }
 
+/// A member counts as playing on the server as the lobby server counts them (09 LB-2): in a
+/// casual match on an official server, not over.
+fn plays_on(member: &Member, server: Option<GameServerId>) -> bool {
+    server.is_some() && member.server == server && member.casual && member.official && !member.over
+}
+
 impl App {
+    /// Start search may be clicked: the lobby has a map in casual (LB-1), and no plain join
+    /// runs (LB-9).
+    fn can_start(&self, facts: &Facts) -> bool {
+        !facts.active.is_empty() && !self.joins.any_plain_running()
+    }
+
     /// A lobby input (09 LB-1, LB-9).
     pub(super) fn lobby_input(&mut self, now: UnixMs, input: LobbyInput, out: &mut Vec<Effect>) {
         match input {
@@ -233,17 +245,40 @@ impl App {
         self.lobby_attempts(now, &[], &[], out);
     }
 
-    /// "Start a new search", asked after "Exclude" (04 §7.7; owner, 2026-12-16): the lobby's
-    /// search starts as Start search does, or starts afresh if it runs; and when the user is
-    /// on the excluded server, the search leaves it for another server of a lobby map.
+    /// Whether "Exclude" on the server asks "Start a new search?" (04 §7.7; owner,
+    /// 2026-12-16): the user plays on it, in a casual match on a lobby map, and no lobby
+    /// server elsewhere draws the user, so the search would have nothing to do; no member
+    /// plays there, which would make it the lobby server; and the search may start, or runs.
+    pub(super) fn may_leave(&self, now: UnixMs, server: GameServerId) -> bool {
+        let facts = self.lobby_facts(now);
+        let on_lobby_map = facts
+            .location
+            .map_to_block
+            .as_ref()
+            .is_some_and(|map| facts.active.contains(map));
+        let member_there = facts
+            .members
+            .iter()
+            .any(|member| plays_on(member, Some(server)));
+        // Members on another server: the search goes to them anyway (09 LB-5).
+        let elsewhere = facts.server.as_ref().is_some_and(|lobby| !lobby.user);
+        facts.location.server == Some(server)
+            && on_lobby_map
+            && !member_there
+            && !elsewhere
+            && (self.lobby.running() || self.can_start(&facts))
+    }
+
+    /// "Start a new search", the yes to the question after "Exclude" (04 §7.7; owner,
+    /// 2026-12-16): the search goes for another server of a lobby map while the user plays
+    /// on, and moves the user once a slot shows. It starts as Start search does; a search
+    /// that runs looks again. Nothing happens once the question no longer stands.
     pub(super) fn new_search(&mut self, now: UnixMs, server: GameServerId, out: &mut Vec<Effect>) {
-        let leave = self.finder.is_excluded(server) && self.location(now).server == Some(server);
-        if leave {
-            self.lobby.set_leave(Some(server));
+        if !self.finder.is_excluded(server) || !self.may_leave(now, server) {
+            return;
         }
-        out.push(Effect::Journal(
-            Record::new(now, "new-search").with("leave", leave),
-        ));
+        self.lobby.set_leave(Some(server));
+        out.push(Effect::Journal(Record::new(now, "new-search")));
         if self.lobby.running() && !self.lobby.quiet() {
             self.lobby.start();
             self.lobby_step(now, out);
@@ -424,9 +459,9 @@ impl App {
         let leaving = self.lobby.running()
             && location.server.is_some()
             && self.lobby.leave() == location.server
-            && !members.iter().any(|member| {
-                member.server == location.server && member.casual && member.official && !member.over
-            });
+            && !members
+                .iter()
+                .any(|member| plays_on(member, location.server));
         let user = User {
             server: location.server,
             casual_map: if leaving {
@@ -522,7 +557,7 @@ impl App {
             wait_elsewhere: self.lobby.wait_elsewhere(),
             pause_in_menu: self.lobby.pause_in_menu(),
             running: self.lobby.running(),
-            can_start: !facts.active.is_empty() && !self.joins.any_plain_running(),
+            can_start: self.can_start(&facts),
             state: self.lobby_state(&facts),
         }
     }

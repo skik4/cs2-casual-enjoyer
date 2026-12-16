@@ -512,6 +512,7 @@ describe("the state block", () => {
       score: [3, 1] as [number, number],
       excluded: false,
       notPrime: false,
+      mayLeave: false,
     };
     shell.push(withPlace(current));
     expect(line()?.classList.contains("hidden")).toBe(false);
@@ -583,7 +584,7 @@ describe("the state block", () => {
   });
 
   // spec: 04 §7.7
-  it("asks to start a new search after Exclude while the lobby's search can start", () => {
+  it("asks to start a new search after Exclude where the core says it stands", () => {
     const button = (action: string) =>
       document.querySelector<HTMLButtonElement>(
         `#footer-place button[data-action=${action}]`
@@ -597,21 +598,18 @@ describe("the state block", () => {
       score: [3, 1] as [number, number],
       excluded: false,
       notPrime: false,
+      mayLeave: true,
     };
-    const push = (place: Snapshot["maps"]["place"], canStart: boolean) => {
+    const push = (place: Snapshot["maps"]["place"]) => {
       const base = snapshot({ friends: [KOLYA] });
-      shell.push({
-        ...base,
-        maps: { ...base.maps, place },
-        lobby: { ...base.lobby, canStart },
-      });
+      shell.push({ ...base, maps: { ...base.maps, place } });
     };
-    // No lobby map: Exclude asks nothing.
-    push(current, false);
+    // The last server, or anywhere the search moves the user anyway: Exclude asks nothing.
+    push({ ...current, kind: "last", mayLeave: false });
     button("exclude")?.click();
     expect(ask()?.classList.contains("hidden")).toBe(true);
-    // The search can start: the question takes the link's place, the keyboard on Yes.
-    push(current, true);
+    // Playing on a lobby map: the question takes the link's place, the keyboard on Yes.
+    push(current);
     button("exclude")?.click();
     expect(shell.sent.at(-1)).toEqual({
       type: "excludeServer",
@@ -625,9 +623,9 @@ describe("the state block", () => {
     expect(button("exclude")?.classList.contains("hidden")).toBe(true);
     expect(document.activeElement).toBe(button("newSearch"));
     // The snapshot before the exclusion shows keeps the question.
-    push(current, true);
+    push(current);
     expect(ask()?.classList.contains("hidden")).toBe(false);
-    push({ ...current, excluded: true }, true);
+    push({ ...current, excluded: true });
     button("newSearch")?.click();
     expect(shell.sent.at(-1)).toEqual({
       type: "newSearch",
@@ -637,7 +635,7 @@ describe("the state block", () => {
     expect(button("exclude")?.textContent).toBe("Return");
     expect(document.activeElement).toBe(button("exclude"));
     // No: the server stays excluded, and nothing is sent.
-    push(current, true);
+    push(current);
     button("exclude")?.click();
     document.querySelector<HTMLElement>("#language-btn")?.click();
     const sent = shell.sent.length;
@@ -651,17 +649,18 @@ describe("the state block", () => {
     expect(ask()?.classList.contains("hidden")).toBe(true);
     // Another server, or Return through its row, takes the question away.
     button("exclude")?.click();
-    push({ ...current, server: "90071992547409922" }, true);
+    push({ ...current, server: "90071992547409922" });
     expect(ask()?.classList.contains("hidden")).toBe(true);
-    push(current, true);
+    push(current);
     button("exclude")?.click();
-    push({ ...current, excluded: true }, true);
-    push(current, true);
+    push({ ...current, excluded: true });
+    push(current);
     expect(ask()?.classList.contains("hidden")).toBe(true);
-    // No search can start any more: the question goes, the keyboard to Return.
+    // The question no longer stands, a member come to play there: it goes, the keyboard
+    // to Return.
     button("exclude")?.click();
     expect(document.activeElement).toBe(button("newSearch"));
-    push({ ...current, excluded: true }, false);
+    push({ ...current, excluded: true, mayLeave: false });
     expect(ask()?.classList.contains("hidden")).toBe(true);
     expect(document.activeElement).toBe(button("exclude"));
   });

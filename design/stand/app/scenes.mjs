@@ -93,6 +93,7 @@ function withPlace(over) {
         score: null,
         excluded: false,
         notPrime: false,
+        mayLeave: true,
         ...over,
       },
     },
@@ -231,7 +232,13 @@ export const SCENES = {
   },
   "place-last": {
     snapshot: () =>
-      withPlace({ kind: "last", score: null, excluded: true, notPrime: true }),
+      withPlace({
+        kind: "last",
+        score: null,
+        excluded: true,
+        notPrime: true,
+        mayLeave: false,
+      }),
   },
   "16-tutorial": {
     snapshot: () => snapshot({ ...RU, friends: friends(), lobby: lobby() }),

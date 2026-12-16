@@ -2234,14 +2234,25 @@ fn a_new_search_stays_with_a_member_on_the_excluded_server_and_ends_with_return(
         Some(EndReason::Joined)
     );
 
-    // The excluded server is the last one, not the user's: the search starts as Start search.
-    let mut test = lobby_test(log_open(), &[], &[(1, user_in_menu())]);
+    // The last server: Start search does it, so nothing is asked, and a late yes does nothing.
+    let mut test = lobby_test(log_open(), &[], &[(1, on_official("de_dust2", SERVER))]);
+    test.input(Input::Gsi {
+        post: match_post(1, "de_dust2", "casual"),
+        lines: Vec::new(),
+    });
+    test.input(Input::Gsi {
+        post: menu_post(1),
+        lines: Vec::new(),
+    });
+    let place = test.snapshot().maps.place.expect("the last server");
+    assert_eq!(place.kind, "last");
+    assert!(!place.may_leave);
     test.input(Input::ExcludeServer { server, on: true });
     test.input(Input::NewSearch { server });
+    assert!(!test.snapshot().lobby.running);
     assert_eq!(test.app.lobby.leave(), None);
-    assert_eq!(running_lobby_attempts(&test), [JoinId::LobbyMaps]);
 
-    // A member plays on the excluded server: it is the lobby server, and the user stays.
+    // A member plays on the excluded server: it is the lobby server, and nothing is asked.
     let mut test = lobby_test(
         log_open(),
         &[2],
@@ -2255,9 +2266,96 @@ fn a_new_search_stays_with_a_member_on_the_excluded_server_and_ends_with_return(
         lines: Vec::new(),
     });
     test.input(Input::ExcludeServer { server, on: true });
+    let place = test.snapshot().maps.place.expect("the current server");
+    assert!(!place.may_leave);
     test.input(Input::NewSearch { server });
+    assert!(!test.snapshot().lobby.running);
+}
+
+// spec: 04 §7.7, 09 LB-4
+#[test]
+fn the_question_stands_on_the_current_server_of_a_lobby_map_and_a_running_search_goes_on() {
+    const OTHER: &str = "90071992547409922";
+    let server = GameServerId::parse(SERVER).unwrap();
+    // Members play on another server: the search goes to them anyway, so nothing is asked.
+    let mut test = lobby_test(
+        log_open(),
+        &[2, 3],
+        &[
+            (1, on_official("de_dust2", SERVER)),
+            (2, on_official("de_dust2", OTHER)),
+            (3, on_official("de_dust2", OTHER)),
+        ],
+    );
+    test.input(Input::Gsi {
+        post: match_post(1, "de_dust2", "casual"),
+        lines: Vec::new(),
+    });
+    assert!(
+        !test
+            .snapshot()
+            .maps
+            .place
+            .expect("the current server")
+            .may_leave
+    );
+
+    // A plain join runs: the search cannot start, so nothing is asked (09 LB-9).
+    let mut test = lobby_test(
+        log_open(),
+        &[],
+        &[(1, on_official("de_dust2", SERVER)), (2, out_of_cs2())],
+    );
+    test.input(Input::Gsi {
+        post: match_post(1, "de_dust2", "casual"),
+        lines: Vec::new(),
+    });
+    test.input(Input::Join(JoinRequest::Friend(id(2))));
+    assert!(
+        !test
+            .snapshot()
+            .maps
+            .place
+            .expect("the current server")
+            .may_leave
+    );
+
+    // Off the lobby maps, Start search moves the user anyway: nothing is asked.
+    let mut test = lobby_test(log_open(), &[], &[(1, on_official("de_mirage", SERVER))]);
+    test.input(Input::Gsi {
+        post: match_post(1, "de_mirage", "casual"),
+        lines: Vec::new(),
+    });
+    let place = test.snapshot().maps.place.expect("the current server");
+    assert!(!place.may_leave);
+
+    // The search runs and has nothing to do on a lobby map: the yes sends it on, the user
+    // playing until a slot shows, with no new start.
+    let mut test = lobby_test(log_open(), &[], &[(1, on_official("de_dust2", SERVER))]);
+    test.input(Input::Gsi {
+        post: match_post(1, "de_dust2", "casual"),
+        lines: Vec::new(),
+    });
+    assert!(
+        test.snapshot()
+            .maps
+            .place
+            .expect("the current server")
+            .may_leave
+    );
+    test.input(Input::Join(JoinRequest::Lobby));
     assert!(test.snapshot().lobby.running);
     assert_eq!(running_lobby_attempts(&test), Vec::<JoinId>::new());
+    test.input(Input::ExcludeServer { server, on: true });
+    let effects = test.input(Input::NewSearch { server });
+    assert!(
+        !effects.iter().any(|effect| matches!(
+            effect,
+            Effect::Journal(record) if record.event == "lobby-start"
+        )),
+        "the running search goes on"
+    );
+    assert_eq!(running_lobby_attempts(&test), [JoinId::LobbyMaps]);
 }
 
 // spec: 09 LB-13

@@ -1,8 +1,9 @@
 // The current or last server in the footer (04 §7.7, §8.6; design/components.md,
 // "Footer"): after the CS2 state, its label, the map and score, the check box "Not Prime"
 // and the link Exclude or Return. It moved there from under the state block's steps on
-// 2026-12-15, so it shows on every page. After Exclude it asks "Start a new search?" in the
-// link's place, while the lobby's search may start or runs (owner, 2026-12-16).
+// 2026-12-15, so it shows on every page. After Exclude on the server the user plays on, on a
+// lobby map, it asks "Start a new search?" in the link's place, as the core says through
+// `mayLeave` (owner, 2026-12-16).
 
 import type { PlaceView, Shell } from "../contract";
 import { byId, setText, show } from "../dom";
@@ -13,8 +14,6 @@ export class FooterPlace {
   private place: PlaceView | null = null;
   /** Whether the label shows: not while the update's text takes the CS2 state's place. */
   private labelled = true;
-  /** The lobby's search may start, or runs: the question after Exclude may be asked. */
-  private searchable = false;
   /** The server just excluded, while the question about it is asked. */
   private asking: string | null = null;
   /** A snapshot has shown the server asked about excluded. */
@@ -41,7 +40,7 @@ export class FooterPlace {
           server: shown.server,
           on: !shown.excluded,
         });
-        if (!shown.excluded && this.searchable) {
+        if (!shown.excluded && shown.mayLeave) {
           this.asking = shown.server;
           this.askedSeen = false;
           this.draw();
@@ -54,18 +53,16 @@ export class FooterPlace {
     });
   }
 
-  /** `searchable`: the lobby's search may start, or runs. */
-  update(place: PlaceView | null, searchable: boolean): void {
+  update(place: PlaceView | null): void {
     this.place = place;
-    this.searchable = searchable;
     if (this.asking !== null) {
       if (place?.server === this.asking && place.excluded)
         this.askedSeen = true;
-      // The question goes with its server, with no search to start, or once the server is
+      // The question goes with its server, once it no longer stands, or once the server is
       // back through its row's Return.
       if (
         place?.server !== this.asking ||
-        !searchable ||
+        !place.mayLeave ||
         (this.askedSeen && !place.excluded)
       )
         // The keyboard on Yes or No goes to Return, not to the page.

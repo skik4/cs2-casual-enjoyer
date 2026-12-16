@@ -108,22 +108,22 @@ Gone: `join.freeSlot`, `join.noSlot`, `join.waitButton`, `join.connecting`, `joi
 
 Added 2026-12-15 (04 §7.7, §8.6). The line under the steps.
 
-| Key                   | English                                                                                                   | Russian                                                                                              |
-| --------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `place.current`       | Current server                                                                                            | Текущий сервер                                                                                       |
-| `place.last`          | Last server                                                                                               | Последний сервер                                                                                     |
-| `place.notPrime`      | Not Prime                                                                                                 | Не Prime                                                                                             |
-| `place.notPrimeTitle` | The server is remembered as not Prime, and the pool players seen on it without a sign of Prime are marked | Сервер запоминается как не Prime, а игроки пула без знака Prime, замеченные на нём, получают пометку |
-| `place.exclude`       | Exclude                                                                                                   | Исключить                                                                                            |
-| `place.excludeTitle`  | Map joins and the lobby's search skip this server until the app restarts                                  | Подключение по карте и поиск лобби пропускают этот сервер до перезапуска приложения                  |
-| `place.returnTitle`   | Map joins and the lobby's search take this server again                                                   | Подключение по карте и поиск лобби снова берут этот сервер                                           |
-| `place.ask`           | Start a new search?                                                                                       | Начать новый поиск?                                                                                  |
-| `place.yes`           | Yes                                                                                                       | Да                                                                                                   |
-| `place.yesTitle`      | The lobby's search starts and skips this server                                                           | Начинается поиск лобби, который пропускает этот сервер                                               |
-| `place.no`            | No                                                                                                        | Нет                                                                                                  |
-| `place.noTitle`       | The server stays excluded, and no search starts                                                           | Сервер остаётся исключённым, поиск не начинается                                                     |
+| Key                   | English                                                                                                              | Russian                                                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `place.current`       | Current server                                                                                                       | Текущий сервер                                                                                                           |
+| `place.last`          | Last server                                                                                                          | Последний сервер                                                                                                         |
+| `place.notPrime`      | Not Prime                                                                                                            | Не Prime                                                                                                                 |
+| `place.notPrimeTitle` | The server is remembered as not Prime, and the pool players seen on it without a sign of Prime are marked            | Сервер запоминается как не Prime, а игроки пула без знака Prime, замеченные на нём, получают пометку                     |
+| `place.exclude`       | Exclude                                                                                                              | Исключить                                                                                                                |
+| `place.excludeTitle`  | Map joins and the lobby's search skip this server until the app restarts                                             | Подключение по карте и поиск лобби пропускают этот сервер до перезапуска приложения                                      |
+| `place.returnTitle`   | Map joins and the lobby's search take this server again                                                              | Подключение по карте и поиск лобби снова берут этот сервер                                                               |
+| `place.ask`           | Start a new search?                                                                                                  | Начать новый поиск?                                                                                                      |
+| `place.yes`           | Yes                                                                                                                  | Да                                                                                                                       |
+| `place.yesTitle`      | The lobby's search moves to another server of a lobby map once a slot frees there; until then the match here goes on | Поиск лобби переведёт на другой сервер карты лобби, как только там освободится место; до тех пор матч здесь продолжается |
+| `place.no`            | No                                                                                                                   | Нет                                                                                                                      |
+| `place.noTitle`       | The server stays excluded, and the search does not move from it                                                      | Сервер остаётся исключённым, поиск с него не уводит                                                                      |
 
-Added 2026-12-16: `place.ask` and its answers take the link's place after Exclude while the lobby's search may start or runs (04 §7.7).
+Added 2026-12-16: `place.ask` and its answers take the link's place after Exclude on the server the user plays on, on a lobby map (04 §7.7).
 
 ## Tabs and lists
 
