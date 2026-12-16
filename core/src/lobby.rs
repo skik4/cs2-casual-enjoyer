@@ -47,12 +47,14 @@ pub struct LobbyServer {
     pub map: String,
     /// The members on it, in the lobby's order.
     pub members: Vec<SteamId64>,
-    /// The user is on it, and no other server ties with it: nowhere to go.
+    /// The user is on it: no other server has as many of the lobby, or the user's is the
+    /// lowest of those tied, where the others come (09 LB-2). Nowhere to go.
     pub user: bool,
-    /// A member on it, or on a tied server, shows a connect.
+    /// A member on it, or on one of its tied targets, shows a connect.
     pub free_slot: bool,
-    /// The other servers with as many of the lobby, the user's own left out: `lobby-server`
-    /// goes for them too, and joins whichever shows a slot first (09 LB-2).
+    /// The other tied servers the user may go for, lower than the user's own when the user is
+    /// on one of them: `lobby-server` goes for them too, and joins whichever shows a slot
+    /// first (09 LB-2).
     pub ties: Vec<LobbyServer>,
 }
 
@@ -65,10 +67,10 @@ impl LobbyServer {
 
 /// The lobby server (09 LB-2): among the official casual servers on a lobby map whose match
 /// is not over, where the user or a member plays, the one with the most of them, the user
-/// counted as any member (owner, 2026-11-29). A tie goes to the first free slot: the tied
-/// servers but the user's own all become targets, one that shows a slot named first, then
-/// the lowest member `SteamID64`. A user whose server ties with others is not on the lobby
-/// server.
+/// counted as any member (owner, 2026-11-29). A tie moves only toward a lower server id
+/// (owner, 2026-12-16): a user on a tied server goes for the tied servers lower than their
+/// own, and stays on the lowest; a user on none goes for them all. Of the targets, one that
+/// shows a slot is named first, then the lowest id.
 #[must_use]
 pub fn lobby_server(maps: &[String], user: User<'_>, members: &[Member]) -> Option<LobbyServer> {
     let mut servers: Vec<LobbyServer> = Vec::new();
@@ -118,11 +120,17 @@ pub fn lobby_server(maps: &[String], user: User<'_>, members: &[Member]) -> Opti
     if top.len() == 1 {
         return top.pop();
     }
-    // A tie: the user's own server is no target; the others race for the first slot.
-    top.retain(|entry| !entry.user);
+    // A tie: every app orders the servers by their id alike, and moves only go down, so two
+    // members on two tied servers never go for each other's (09 LB-2, "Swaps").
+    if let Some(own) = top.iter().find(|entry| entry.user).cloned() {
+        top.retain(|entry| entry.server < own.server);
+        if top.is_empty() {
+            return Some(own);
+        }
+    }
     // Named first: one that shows a slot, so the page names where the attempt goes; then
-    // the lowest member id.
-    top.sort_by_key(|entry| (!entry.free_slot, entry.members.iter().min().copied()));
+    // the lowest id.
+    top.sort_by_key(|entry| (!entry.free_slot, entry.server));
     let mut first = top.remove(0);
     first.free_slot |= top.iter().any(|entry| entry.free_slot);
     first.ties = top;

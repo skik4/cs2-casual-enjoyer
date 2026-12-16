@@ -67,14 +67,40 @@ fn the_lobby_server_has_the_most_members_and_the_user_counts_with_them() {
     assert_eq!(found.server, server(B));
     assert!(found.user);
 
-    // The user on A makes it two against two: B is the target, the user's own A is none.
+    // The user on A makes it two against two: A is the lower id, so the user stays there
+    // and the two on B are to come.
     let user = User {
         server: Some(server(A)),
         casual_map: Some("de_dust2"),
     };
     let found = lobby_server(&lobby, user, &members).unwrap();
-    assert_eq!(found.server, server(B), "the tie goes for the other server");
-    assert!(!found.user && found.ties.is_empty());
+    assert_eq!(found.server, server(A), "the tie goes to the lower id");
+    assert!(found.user && found.ties.is_empty());
+    // On C with the one there, two against two against two: A and B, both lower.
+    let on_c = User {
+        server: Some(server(C)),
+        casual_map: Some("de_inferno"),
+    };
+    let three = maps(&["de_dust2", "de_mirage", "de_inferno"]);
+    let found = lobby_server(
+        &three,
+        on_c,
+        &[
+            members[0].clone(),
+            on(7, server(A), "de_dust2"),
+            members[1].clone(),
+            members[2].clone(),
+            members[3].clone(),
+        ],
+    )
+    .unwrap();
+    assert_eq!(
+        found
+            .targets()
+            .map(|entry| entry.server)
+            .collect::<Vec<_>>(),
+        [server(A), server(B)]
+    );
 }
 
 // spec: 09 LB-2
@@ -83,15 +109,15 @@ fn a_tie_goes_for_every_tied_server_and_the_first_slot_on_any_counts() {
     let lobby = maps(&["de_dust2"]);
     let mut kolya = on(4, server(B), "de_dust2");
     let misha = on(3, server(C), "de_dust2");
-    // From the menu: both servers, the lowest member id named first.
+    // From the menu: both servers, the lowest id named first.
     let found = lobby_server(&lobby, User::default(), &[kolya.clone(), misha.clone()]).unwrap();
-    assert_eq!(found.server, server(C), "member 3 below 4");
+    assert_eq!(found.server, server(B), "B below C");
     assert_eq!(
         found
             .targets()
             .map(|entry| entry.server)
             .collect::<Vec<_>>(),
-        [server(C), server(B)]
+        [server(B), server(C)]
     );
     assert!(!found.free_slot);
     // A slot on either one is a slot for the attempt.
@@ -102,43 +128,67 @@ fn a_tie_goes_for_every_tied_server_and_the_first_slot_on_any_counts() {
 
 // spec: 09 LB-2
 #[test]
-fn a_tie_with_the_users_own_server_targets_the_others_and_a_slot_there_counts_for_nothing() {
+fn a_tie_with_the_users_own_server_goes_only_for_lower_ids_and_the_lowest_stays() {
     let lobby = maps(&["de_dust2"]);
-    let user = User {
-        server: Some(server(A)),
+    let on_server = |n: u64| User {
+        server: Some(server(n)),
         casual_map: Some("de_dust2"),
     };
-    // One each on A (the user), B and C: B and C are the targets.
-    let mut here = on(9, server(A), "de_dust2");
-    here.connect = true;
-    let members = [on(4, server(B), "de_dust2"), on(3, server(C), "de_dust2")];
-    let found = lobby_server(&lobby, user, &members).unwrap();
-    assert!(!found.user);
-    assert_eq!(
+    let a = on(1, server(A), "de_dust2");
+    let b = on(2, server(B), "de_dust2");
+    let c = on(3, server(C), "de_dust2");
+    let targets = |found: &LobbyServer| {
         found
             .targets()
             .map(|entry| entry.server)
-            .collect::<Vec<_>>(),
-        [server(C), server(B)]
-    );
-    assert!(!found.free_slot);
-    // A member beside the user on A makes A two: nowhere to go, whatever A shows.
-    let found = lobby_server(&lobby, user, &[here.clone(), members[0].clone()]).unwrap();
-    assert!(found.user && found.ties.is_empty());
-    // A slot on the user's own server is no slot for the attempt; one on B names B first.
-    let mut b_free = members[0].clone();
-    b_free.connect = true;
-    let lone = User {
-        server: Some(server(A)),
-        casual_map: Some("de_dust2"),
+            .collect::<Vec<_>>()
     };
-    let found = lobby_server(&lobby, lone, &[b_free, members[1].clone()]).unwrap();
-    assert_eq!(
-        found.server,
-        server(B),
-        "the one with a slot is named first"
-    );
+    // One each on A, B and C, A the lowest. The user on A stays: the others come.
+    let found = lobby_server(&lobby, on_server(A), &[b.clone(), c.clone()]).unwrap();
+    assert!(found.user && found.ties.is_empty());
+    assert_eq!(found.server, server(A));
+    // On B: only A, never C.
+    let found = lobby_server(&lobby, on_server(B), &[a.clone(), c.clone()]).unwrap();
+    assert!(!found.user);
+    assert_eq!(targets(&found), [server(A)]);
+    // On C: A and B, whichever shows a slot first; the one with a slot named first.
+    let found = lobby_server(&lobby, on_server(C), &[a.clone(), b.clone()]).unwrap();
+    assert_eq!(targets(&found), [server(A), server(B)]);
+    assert!(!found.free_slot);
+    let mut b_free = b.clone();
+    b_free.connect = true;
+    let found = lobby_server(&lobby, on_server(C), &[a.clone(), b_free]).unwrap();
+    assert_eq!(targets(&found), [server(B), server(A)]);
     assert!(found.free_slot);
+    // A slot on a higher server counts for nothing: the user on B does not go to C.
+    let mut c_free = c.clone();
+    c_free.connect = true;
+    let found = lobby_server(&lobby, on_server(B), &[a.clone(), c_free]).unwrap();
+    assert_eq!(targets(&found), [server(A)]);
+    assert!(!found.free_slot);
+    // Outside a tie the direction does not matter: two on C beat the user alone on A.
+    let found = lobby_server(
+        &lobby,
+        on_server(A),
+        &[c.clone(), on(4, server(C), "de_dust2")],
+    )
+    .unwrap();
+    assert_eq!(found.server, server(C));
+    assert!(!found.user);
+    // The user alone on A, two on B and two on C: the tie is not the user's, so both B and
+    // C are targets, whatever their ids.
+    let two_each = [
+        b.clone(),
+        on(5, server(B), "de_dust2"),
+        c.clone(),
+        on(6, server(C), "de_dust2"),
+    ];
+    let found = lobby_server(&lobby, on_server(A), &two_each).unwrap();
+    assert!(!found.user);
+    assert_eq!(targets(&found), [server(B), server(C)]);
+    // A member beside the user on A makes A two: nowhere to go.
+    let found = lobby_server(&lobby, on_server(A), &[a, b]).unwrap();
+    assert!(found.user && found.ties.is_empty());
 }
 
 // spec: 09 LB-2
@@ -149,12 +199,12 @@ fn the_user_counts_as_any_member_and_none_is_found_off_the_lobby_maps() {
         server: Some(server(A)),
         casual_map: Some("de_dust2"),
     };
-    // One against one: the user goes for the member's server, as the member, running the
-    // app too, goes for the user's (the swap of 09 LB-2, checked in sim.rs).
+    // One against one: both apps pick A, the lower id. The user on A stays, and the member,
+    // running the app too, comes; they never go for each other's (09 LB-2, "Swaps").
     let members = [on(3, server(B), "de_dust2")];
     let found = lobby_server(&lobby, user, &members).unwrap();
-    assert_eq!(found.server, server(B));
-    assert!(!found.user);
+    assert_eq!(found.server, server(A));
+    assert!(found.user);
     let theirs = lobby_server(
         &lobby,
         User {

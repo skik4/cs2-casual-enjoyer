@@ -61,38 +61,8 @@ const SLOT_WAIT: Spread = Spread([5_100, 36_300, 153_500, 219_400]);
 /// A link shown, then gone (n=31).
 const SLOT_LIFE: Spread = Spread([1_000, 15_400, 51_400, 64_300]);
 
-/// How an app on a server tied with others picks where to go: today's rule and the guards
-/// against swaps weighed on 2026-12-16 (09 LB-2, "Swaps"). Servers are ordered by their
-/// `SteamID`, which every app sees alike. Outside a tie every guard goes for the one server
-/// with the most of the lobby, as today.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Guard {
-    /// Today: every tied server but one's own, whichever shows a slot first.
-    FirstSlot,
-    /// Only the tied server with the lowest id; the one on it stays.
-    Lowest,
-    /// Any tied server with a lower id than one's own, whichever shows a slot first: moves
-    /// only go down, so no two can cross.
-    Lower,
-    /// The first slot, as today, until an app moves in a tie a second time, a sign the first
-    /// move missed; from then on, `Lower`.
-    FirstThenLower,
-    /// The first slot, as today, but held while one's own server shows a slot: the others
-    /// may come (the signal measured on 2026-11-29).
-    OwnSlot,
-}
-
-const GUARDS: [Guard; 5] = [
-    Guard::FirstSlot,
-    Guard::Lowest,
-    Guard::Lower,
-    Guard::FirstThenLower,
-    Guard::OwnSlot,
-];
-
 #[derive(Debug, Clone, Copy)]
 struct Config {
-    guard: Guard,
     switch: Spread,
     presence: Spread,
     slot_wait: Spread,
@@ -103,7 +73,6 @@ struct Config {
 }
 
 const MEASURED: Config = Config {
-    guard: Guard::FirstSlot,
     switch: SWITCH,
     presence: PRESENCE,
     slot_wait: SLOT_WAIT,
@@ -163,10 +132,6 @@ struct Agent {
     poll_at: i64,
     /// The members as the last friends round read them.
     view: Vec<Member>,
-    /// Moved once in a tie (`Guard::FirstThenLower`).
-    tie_moved: bool,
-    /// Moved in a tie again: from now on, only down.
-    missed: bool,
 }
 
 impl Agent {
@@ -224,8 +189,6 @@ fn run(config: Config, apps: usize, seed: u64, setup: impl Fn(&mut [Server])) ->
                 round_at: rng.below(FRIENDS_ROUND_MS),
                 poll_at: rng.below(POLL_MS),
                 view: Vec::new(),
-                tie_moved: false,
-                missed: false,
             }
         })
         .collect();
@@ -320,50 +283,15 @@ fn run(config: Config, apps: usize, seed: u64, setup: impl Fn(&mut [Server])) ->
                 continue;
             }
             let Some(found) = found else { continue };
-            // A slot shows through a member Steam shows there now or through the finder's
-            // players.
-            let shows_slot = |index: usize| {
-                free[index]
-                    && (config.finder_sees
-                        || (0..apps).any(|other| other != me && shown[other] == index))
-            };
-            let targets: Vec<usize> = found
-                .targets()
-                .filter_map(|target| (0..apps).find(|index| server_id(*index) == target.server))
-                .collect();
-            let here = 1 + agent
-                .view
-                .iter()
-                .filter(|member| member.server == Some(server_id(agent.on)))
-                .count();
-            let tied = found.members.len() == here;
-            if tied && agent.tie_moved && config.guard == Guard::FirstThenLower {
-                agent.missed = true;
-            }
-            let first = |only_lower: bool| {
-                targets
-                    .iter()
-                    .copied()
-                    .filter(|index| !only_lower || *index < agent.on)
-                    .find(|index| shows_slot(*index))
-            };
-            let pick = if tied {
-                match config.guard {
-                    Guard::FirstSlot => first(false),
-                    Guard::Lowest => targets
-                        .iter()
-                        .copied()
-                        .min()
-                        .filter(|lowest| *lowest < agent.on && shows_slot(*lowest)),
-                    Guard::Lower => first(true),
-                    Guard::FirstThenLower => first(agent.missed),
-                    Guard::OwnSlot => (!free[agent.on]).then(|| first(false)).flatten(),
-                }
-            } else {
-                first(false)
-            };
+            // The first target whose slot shows, through a member Steam shows there now or
+            // through the finder's players.
+            let pick = found.targets().find_map(|target| {
+                let index = (0..apps).find(|index| server_id(*index) == target.server)?;
+                let visible = config.finder_sees
+                    || (0..apps).any(|other| other != me && shown[other] == index);
+                (free[index] && visible).then_some(index)
+            });
             if let Some(index) = pick {
-                agent.tie_moved |= tied;
                 agent.connecting = Some((now + rng.sample(config.switch), index));
             }
         }
@@ -414,19 +342,25 @@ fn apps_on_full_servers_come_together_with_the_journals_timings() {
                 apart, 0,
                 "{apps} apps, finder_sees {finder_sees}: {apart} of 60 evenings never came together"
             );
+            // Two apps never cross: only the one on the higher server moves (owner,
+            // 2026-12-16). Three or more may, rarely, when presence lag shows one app a
+            // server winning outright while another still sees the tie.
+            if apps == 2 {
+                let swaps: usize = runs.iter().map(|run| run.swaps).sum();
+                assert_eq!(swaps, 0, "finder_sees {finder_sees}");
+            }
         }
     }
 }
 
 // spec: 09 LB-2
 #[test]
-fn two_apps_whose_servers_open_a_slot_at_once_swap_and_with_even_timings_never_settle() {
-    // Both full servers open a slot at the same moment, and Steam is slow to show a move:
-    // each app goes for the other's server, as 09 LB-2's "Swaps" says. With timings this
-    // even, each move frees the slot the other app then takes, and the two swap all
-    // evening: the risk the owner chose to measure before guarding against it.
+fn two_apps_whose_servers_open_a_slot_at_once_do_not_swap_and_come_together() {
+    // Both full servers open a slot at the same moment, and Steam is slow to show a move.
+    // Under the first-slot rule of 2026-11-29 each app went for the other's server, and with
+    // timings this even the two swapped all evening. Moving only toward the lower id, one
+    // app stays and the other comes (09 LB-2, owner 2026-12-16).
     let config = Config {
-        guard: Guard::FirstSlot,
         switch: Spread::fixed(300),
         presence: Spread::fixed(2_500),
         slot_wait: Spread::fixed(60_000),
@@ -438,8 +372,9 @@ fn two_apps_whose_servers_open_a_slot_at_once_swap_and_with_even_timings_never_s
             server.next_open = 10_000;
         }
     });
-    assert!(outcome.swaps >= 100, "{outcome:?}");
-    assert_eq!(outcome.together_at, None, "{outcome:?}");
+    assert_eq!(outcome.swaps, 0, "{outcome:?}");
+    assert_eq!(outcome.moves, 1, "{outcome:?}");
+    assert!(outcome.together_at.is_some(), "{outcome:?}");
 }
 
 /// The numbers for the owner: `cargo test -p casual-core lobby::sim::report -- --ignored
@@ -448,14 +383,11 @@ fn two_apps_whose_servers_open_a_slot_at_once_swap_and_with_even_timings_never_s
 #[ignore = "a report, not a check"]
 fn report() {
     println!(
-        "guard           apps finder  together  median_s  p90_s  max_s  moves  swaps/evening  evenings_with_swaps  refused"
+        "apps finder  together  median_s  p90_s  max_s  moves  swaps/evening  evenings_with_swaps  refused"
     );
-    for (guard, apps, finder_sees) in GUARDS.iter().flat_map(|guard| {
-        (2..=4).flat_map(move |apps| [true, false].map(move |finder| (*guard, apps, finder)))
-    }) {
-        {
+    for apps in 2..=4 {
+        for finder_sees in [true, false] {
             let config = Config {
-                guard,
                 finder_sees,
                 ..MEASURED
             };
@@ -465,8 +397,7 @@ fn report() {
             times.sort_unstable();
             let total = |pick: fn(&Outcome) -> usize| runs.iter().map(pick).sum::<usize>();
             println!(
-                "{:<15} {apps}    {finder_sees:<5}  {}/{seeds}  {}  {}  {}  {:.2}  {:.3}  {}  {:.2}",
-                format!("{guard:?}"),
+                "{apps}    {finder_sees:<5}  {}/{seeds}  {}  {}  {}  {:.2}  {:.3}  {}  {:.2}",
                 times.len(),
                 percentile(&times, 0.5) / 1000,
                 percentile(&times, 0.9) / 1000,
@@ -477,37 +408,5 @@ fn report() {
                 total(|run| run.refused) as f64 / seeds as f64,
             );
         }
-    }
-}
-
-/// Every guard on the even timings of the test above, where today's rule never settles:
-/// `cargo test -p casual-core lobby::sim::report_even -- --ignored --nocapture`.
-#[test]
-#[ignore = "a report, not a check"]
-fn report_even() {
-    println!("guard           together_s  moves  swaps");
-    for guard in GUARDS {
-        let config = Config {
-            guard,
-            switch: Spread::fixed(300),
-            presence: Spread::fixed(2_500),
-            slot_wait: Spread::fixed(60_000),
-            slot_life: Spread::fixed(15_000),
-            finder_sees: true,
-        };
-        let outcome = run(config, 2, 1, |servers| {
-            for server in servers {
-                server.next_open = 10_000;
-            }
-        });
-        println!(
-            "{:<15} {:<10}  {}  {}",
-            format!("{guard:?}"),
-            outcome
-                .together_at
-                .map_or_else(|| "never".to_owned(), |at| (at / 1000).to_string()),
-            outcome.moves,
-            outcome.swaps
-        );
     }
 }
