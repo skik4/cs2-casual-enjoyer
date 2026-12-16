@@ -400,7 +400,7 @@ describe("the tutorial", () => {
       document.querySelector(".tutorial-content")?.innerHTML ?? ""
     ).split("<br>");
     expect(lines).toEqual([
-      "The map square joins a friend once they play one of the lobby maps on Valve's servers. Until then the join waits with no time limit, the square lit and Join showing Cancel. The maps are those checked at the click.",
+      "This button joins a friend once they play one of the lobby maps on Valve's servers. Until then the join waits with no time limit, the button lit and Join showing Cancel. The maps are those checked at the click.",
       "It joins once, as Join does; to stay together match after match, the friend needs the app and the lobby too.",
     ]);
     const sent = shell.sent.length;
@@ -455,9 +455,9 @@ describe("the tutorial", () => {
         "<br>"
       );
     expect(content()).toEqual([
-      "The square button adds a friend to the lobby; a second click takes them out.",
+      "This button adds a friend to the lobby; a second click takes them out.",
       "The lobby gathers its members on one server of the lobby maps and, after each match, looks for it again. It is meant for friends who all run the app: each adds the others to their lobby and checks the same maps, and every app finds the same server by the same rule, without talking to the others.",
-      "A member without the app counts where they play but never moves by themselves. For such a friend there is the map square, a few steps on.",
+      "A member without the app counts where they play but never moves by themselves. For such a friend there is the button with the map, a few steps on.",
     ]);
     key("ArrowRight");
     key("ArrowRight");
