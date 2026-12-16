@@ -152,7 +152,7 @@ Built as the lobby maps window, for 02 CF-7: Изменить under Свои д�
   - avatar 28, radius 2;
   - the name, 14.5 medium, cut with an ellipsis past 230;
   - 10 after it, the map and score, 13 `text-2`, with a middle dot in `text-3` 6 from each side ("Mirage · 5 : 6"); cut with an ellipsis when the room runs out;
-  - after it, at most one word, 12.5: "сервер лобби" or "тот же сервер" in `online`, "вне casual" in `text-2`;
+  - after it, at most one word, 12.5: "сервер лобби" or "тот же сервер" in `online`, "вне casual" or "кастомный сервер" (02 RW-10) in `text-2`;
   - the free space;
   - the in-lobby square;
   - one long button.
@@ -164,6 +164,7 @@ Built as the lobby maps window, for 02 CF-7: Изменить under Свои д�
   | joinable                                                                      | Подключиться (Join look) | сервер лобби, if so                   |
   | an attempt to this friend runs                                                | Отменить                 | none                                  |
   | the user is on this server                                                    | Подключиться, off        | тот же сервер                         |
+  | in casual on a community server (02 RW-10, 2026-12-16)                        | Подключиться, off        | кастомный сервер                      |
   | in CS2 outside casual, or a lobby member outside casual (02 FL-1, 2026-12-15) | Подключиться, off        | вне casual, after Steam's status line |
   | the lobby's search runs                                                       | Подключиться, off        | as above                              |
 

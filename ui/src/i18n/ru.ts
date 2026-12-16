@@ -169,6 +169,7 @@ export const ru: Messages = {
     currentMap: "текущая карта",
     lobbyServer: "сервер лобби",
     notInCasual: "вне casual",
+    communityServer: "кастомный сервер",
     excluded: "исключён",
     notPrime: "не Prime",
   },

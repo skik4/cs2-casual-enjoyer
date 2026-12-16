@@ -941,6 +941,38 @@ fn on_official(map: &str, server: &str) -> Option<SteamAccount> {
     })
 }
 
+// spec: 02 RW-10
+#[test]
+fn a_friend_in_casual_on_a_community_server_is_marked_and_one_on_valves_is_not() {
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2, 3]), log_open());
+    let community = Some(SteamAccount {
+        persona_name: "c".to_owned(),
+        game_id: Some("730".to_owned()),
+        rich_presence: RichPresence::parse(
+            r##""game:state" "game" "game:mode" "casual" "game:map" "de_dust2" "game:server" "community" "steam_display" "#display_GameKnownMap" "Addon" "3329709053""##,
+        ),
+        server_id: Some("85568392920039425".to_owned()),
+        avatar: None,
+    });
+    test.input(Input::Presence {
+        request: PresenceRequest::Friends,
+        answer: BTreeMap::from([(id(2), on_official("de_dust2", SERVER)), (id(3), community)]),
+    });
+    let rows: Vec<(String, bool, bool)> = test
+        .snapshot()
+        .friends
+        .iter()
+        .map(|row| (row.steam_id.clone(), row.casual, row.community))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            (id(2).to_string(), true, false),
+            (id(3).to_string(), true, true)
+        ]
+    );
+}
+
 // spec: 04 §10.2, 04 §10.4, 04 §10.5, 04 §8.3, 05 §2.1
 #[test]
 fn the_maps_tab_lists_maps_with_their_servers_and_their_facts() {

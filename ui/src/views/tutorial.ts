@@ -18,6 +18,7 @@ export const MOCK_FRIEND: FriendRow = {
   placeholder: false,
   casual: true,
   here: false,
+  community: false,
   map: "Dust II",
   score: "7 : 0",
   status: null,

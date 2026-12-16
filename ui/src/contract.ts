@@ -38,6 +38,8 @@ export interface FriendRow {
   placeholder: boolean;
   casual: boolean;
   here: boolean;
+  /** In casual on a community server: shown, but not joinable (02 RW-10). */
+  community: boolean;
   map: string | null;
   score: string | null;
   status: string | null;

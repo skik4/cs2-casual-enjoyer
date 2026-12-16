@@ -209,6 +209,39 @@ describe("a friend's row", () => {
       expect(text).not.toContain(word);
   });
 
+  // spec: 02 RW-10
+  it("shows a friend on a community server with Join off and the reason", () => {
+    expect(draw(friend({ community: true }))).toEqual({
+      ...OFF,
+      off: true,
+      line: "Dust II·3 : 1 community server",
+      reason: "community server",
+      here: false,
+    });
+    // A running join keeps Cancel; landed, or beside the user, reads "same server".
+    expect(draw(friend({ community: true, join: "waiting" }))).toMatchObject({
+      ...CANCEL,
+      reason: null,
+    });
+    for (const row of [
+      friend({ community: true, join: "joined" }),
+      friend({ community: true, here: true }),
+    ])
+      expect(draw(row)).toMatchObject({ ...OFF, reason: "same server" });
+  });
+
+  // spec: 02 RW-10
+  it("names a community server in Russian", () => {
+    shell.push(
+      snapshot({ language: "ru", friends: [friend({ community: true })] })
+    );
+    expect(read(document.querySelector("#friends .friend"))).toMatchObject({
+      button: "Подключиться",
+      reason: "кастомный сервер",
+      disabled: true,
+    });
+  });
+
   // spec: 02 FL-1, 02 FL-2, 09 LB-10
   it("lists friends in CS2 outside casual after those in casual, Join off with the reason, the square on", () => {
     const menu = friend({

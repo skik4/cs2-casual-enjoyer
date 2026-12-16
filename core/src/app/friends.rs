@@ -34,6 +34,9 @@ pub struct FriendRow {
     pub casual: bool,
     /// On the user's own server: shown, but not joinable (02 RW-7).
     pub here: bool,
+    /// In casual on a server that is not one of Valve's, by the one official test of
+    /// [`Presence`]: shown, but not joinable (02 RW-10; owner, 2026-12-16).
+    pub community: bool,
     /// The map's name, in casual with a map (02 RW-3).
     pub map: Option<String>,
     /// The score without brackets, in casual (02 RW-3).
@@ -179,6 +182,7 @@ impl Roster {
                     };
                     kept.casual = false;
                     kept.here = false;
+                    kept.community = false;
                     kept
                 } else {
                     return None;
@@ -259,6 +263,7 @@ fn row(
         placeholder: false,
         casual,
         here,
+        community: casual && !presence.official,
         map: presence
             .map
             .as_deref()
@@ -295,6 +300,7 @@ fn placeholder(id: SteamId64, name: Option<String>, joins: &Joins) -> FriendRow 
         placeholder: true,
         casual: false,
         here: false,
+        community: false,
         map: None,
         score: None,
         status: None,

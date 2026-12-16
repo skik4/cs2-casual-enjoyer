@@ -76,16 +76,17 @@ The title of a join is the friend's name or the map's name. `{map}, {score}` sta
 
 ## Rows
 
-| Key                  | English        | Russian        | Notes                                       |
-| -------------------- | -------------- | -------------- | ------------------------------------------- |
-| `common.join`        | Join           | Подключиться   | kept                                        |
-| `common.cancel`      | Cancel         | Отменить       | kept                                        |
-| `rows.sameServer`    | same server    | тот же сервер  | replaces `join.together`, `join.youAreHere` |
-| `rows.lobbyServer`   | lobby server   | сервер лобби   | new                                         |
-| `rows.notInCasual`   | not in casual  | вне casual     | a lobby member outside casual               |
-| `rows.currentServer` | current server | текущий сервер | Servers tab; replaces `join.youAreHere`     |
-| `rows.currentMap`    | current map    | текущая карта  | Servers tab; replaces `join.onThisMap`      |
-| `join.matchOver`     | match over     | матч завершён  | kept                                        |
+| Key                    | English          | Russian          | Notes                                                                        |
+| ---------------------- | ---------------- | ---------------- | ---------------------------------------------------------------------------- |
+| `common.join`          | Join             | Подключиться     | kept                                                                         |
+| `common.cancel`        | Cancel           | Отменить         | kept                                                                         |
+| `rows.sameServer`      | same server      | тот же сервер    | replaces `join.together`, `join.youAreHere`                                  |
+| `rows.lobbyServer`     | lobby server     | сервер лобби     | new                                                                          |
+| `rows.notInCasual`     | not in casual    | вне casual       | a lobby member outside casual                                                |
+| `rows.communityServer` | community server | кастомный сервер | new (owner, 2026-12-16): a friend in casual on a community server (02 RW-10) |
+| `rows.currentServer`   | current server   | текущий сервер   | Servers tab; replaces `join.youAreHere`                                      |
+| `rows.currentMap`      | current map      | текущая карта    | Servers tab; replaces `join.onThisMap`                                       |
+| `join.matchOver`       | match over       | матч завершён    | kept                                                                         |
 
 Added 2026-12-15 (04 §7.7, §8.6):
 

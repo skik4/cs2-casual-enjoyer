@@ -67,6 +67,11 @@ export function notInCasual(): Reason {
   return { text: t("rows.notInCasual"), here: false };
 }
 
+/** "кастомный сервер": a friend in casual on a server not Valve's (02 RW-10). */
+export function communityServer(): Reason {
+  return { text: t("rows.communityServer"), here: false };
+}
+
 /** "сервер лобби": the row's server is the lobby server (09 LB-16). */
 export function lobbyServer(): Reason {
   return { text: t("rows.lobbyServer"), here: true };
@@ -125,11 +130,18 @@ export function buttonLook(look: RowLook): ButtonLook {
 
 /**
  * A friend's look (02 §13, §14): Join off on the user's own server (02 RW-7), and for a
- * friend out of casual, a lobby member or a friend in CS2 elsewhere (02 FL-1, 09 LB-10);
+ * friend out of casual, a lobby member or a friend in CS2 elsewhere (02 FL-1, 09 LB-10),
+ * and for a friend on a community server (02 RW-10);
  * off on every row while the search runs (09 LB-9).
  */
 export function friendLook(row: FriendRow, searching = false): RowLook {
-  const blocked = row.casual ? (row.here ? sameServer() : null) : notInCasual();
+  const blocked = !row.casual
+    ? notInCasual()
+    : row.here
+      ? sameServer()
+      : row.community
+        ? communityServer()
+        : null;
   return rowLook(row.join, blocked, sameServer(), searching);
 }
 

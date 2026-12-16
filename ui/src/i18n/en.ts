@@ -186,6 +186,7 @@ export const en = {
     currentMap: "current map",
     lobbyServer: "lobby server",
     notInCasual: "not in casual",
+    communityServer: "community server",
     excluded: "excluded",
     notPrime: "not Prime",
   },
