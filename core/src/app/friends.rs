@@ -45,6 +45,8 @@ pub struct FriendRow {
     pub status: Option<String>,
     /// The row's join, running or just landed.
     pub join: Option<JoinStatus>,
+    /// That join is one on the lobby maps: the map square is lit (02 JC-4).
+    pub join_on_maps: bool,
     /// A lobby member: the in-lobby square is on (09 LB-1).
     pub in_lobby: bool,
     /// On the lobby server (09 LB-16).
@@ -70,6 +72,8 @@ pub enum JoinStatus {
     Connecting,
     /// The target left casual.
     Missing,
+    /// A join on the lobby maps waits for the friend to play one (02 JC-4).
+    WaitingMap,
     /// On the server.
     Joined,
 }
@@ -82,6 +86,7 @@ impl JoinStatus {
             Status::Waiting => Some(Self::Waiting),
             Status::Connecting => Some(Self::Connecting),
             Status::Missing => Some(Self::Missing),
+            Status::WaitingMap => Some(Self::WaitingMap),
             Status::Joined => Some(Self::Joined),
             Status::Cancelled => None,
         }
@@ -276,6 +281,7 @@ fn row(
             account.rich_presence.status().map(str::to_owned)
         },
         join: join_status(id, joins),
+        join_on_maps: join_on_maps(id, joins),
         in_lobby: false,
         lobby_server: false,
     }
@@ -305,9 +311,17 @@ fn placeholder(id: SteamId64, name: Option<String>, joins: &Joins) -> FriendRow 
         score: None,
         status: None,
         join: join_status(id, joins),
+        join_on_maps: join_on_maps(id, joins),
         in_lobby: false,
         lobby_server: false,
     }
+}
+
+/// The row's join is one on the lobby maps (02 JC-4).
+fn join_on_maps(id: SteamId64, joins: &Joins) -> bool {
+    joins
+        .view(&JoinId::Friend(id))
+        .is_some_and(|view| view.maps.is_some() && JoinStatus::of(view.status).is_some())
 }
 
 fn join_status(id: SteamId64, joins: &Joins) -> Option<JoinStatus> {

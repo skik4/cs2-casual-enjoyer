@@ -2,7 +2,8 @@
 // may send back. It mirrors `core/src/app/snapshot.rs`, `core/src/app/maps_view.rs` and
 // `app/src/ipc.rs`; the page never gets a token or a key (02 §2).
 
-export type JoinStatus = "waiting" | "connecting" | "missing" | "joined";
+export type JoinStatus =
+  "waiting" | "connecting" | "missing" | "waitingMap" | "joined";
 export type FieldLook = "empty" | "invalid" | "expired" | "valid";
 
 export interface Keyed {
@@ -44,6 +45,8 @@ export interface FriendRow {
   score: string | null;
   status: string | null;
   join: JoinStatus | null;
+  /** The row's join is one on the lobby maps: the map square is lit (02 JC-4). */
+  joinOnMaps: boolean;
   /** A lobby member: the in-lobby square is on (09 LB-1). */
   inLobby: boolean;
   /** On the lobby server (09 LB-16). */
@@ -57,6 +60,8 @@ export interface JoinView {
   target: string | null;
   name: string | null;
   status: JoinStatus;
+  /** A friend join on the lobby maps: their names; empty for any other (02 JC-4). */
+  maps?: string[];
 }
 
 /** The CS2 launch, drawn in the state block while one of its phases shows (05 §10.4). */
@@ -270,6 +275,7 @@ export type ViewName = "friends" | "maps" | "account";
 
 export type JoinTarget =
   | { kind: "friend"; id: string }
+  | { kind: "friendOnMaps"; id: string }
   | { kind: "map"; map: string }
   | { kind: "server"; server: string; map: string; label: string };
 

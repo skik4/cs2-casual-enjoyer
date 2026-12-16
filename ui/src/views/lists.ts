@@ -57,7 +57,12 @@ export class Lists {
     // 09 LB-9: Join is off on every row while the search runs; the tutorial's made-up
     // friend keeps its Join, whose click reaches no core.
     const searching = snapshot.lobby.running && this.lead.length === 0;
-    renderRows(this.friends, filterRows(friends, this.filter.value), searching);
+    renderRows(
+      this.friends,
+      filterRows(friends, this.filter.value),
+      searching,
+      snapshot.lobby.maps
+    );
     show(byId("friends-empty"), friends.length === 0 && snapshot.friendsLoaded);
     // The count on the rail's item and in the page's head (07 L5).
     const count = tabCount(friends.filter((row) => row.casual).length);
@@ -76,6 +81,8 @@ export class Lists {
       this.shell.send({ type: "lobbyMember", id });
     else if (button.dataset.running === "1")
       this.shell.send({ type: "cancel", id });
+    else if (button.dataset.action === "joinOnMaps")
+      this.shell.send({ type: "join", target: { kind: "friendOnMaps", id } });
     else this.shell.send({ type: "join", target: { kind: "friend", id } });
   }
 }

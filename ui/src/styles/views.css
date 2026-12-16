@@ -171,6 +171,22 @@
   mask: url("/assets/icons-svg/user-plus.svg") center / contain no-repeat;
 }
 
+/* The map square beside it (02 JC-4): the drawn map, the rail's Maps icon; lit
+   as the in-lobby square while its join waits for a lobby map */
+.maps-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: url("/assets/icons-svg/map.svg") center / contain no-repeat;
+}
+
+.maps-btn.on,
+.maps-btn.on:hover:not(:disabled) {
+  background: var(--in-lobby);
+  color: var(--online);
+}
+
 .lobby-btn.on .lobby-icon {
   mask-image: url("/assets/icons-svg/user-check.svg");
 }

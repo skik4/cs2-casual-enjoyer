@@ -49,6 +49,10 @@ Placeholders:
 | `lobby.mapGone`          | not in casual                                                                                                   | нет в casual                                                                                                               |
 | `lobby.addTitle`         | Add to the lobby                                                                                                | Добавить в лобби                                                                                                           |
 | `lobby.removeTitle`      | In the lobby. Click to take out                                                                                 | В лобби. Нажатие убирает из лобби                                                                                          |
+| `lobby.onMapsTitle`      | Join once on a lobby map: {maps}                                                                                | Подключиться, когда будет на карте лобби: {maps}                                                                           |
+| `lobby.onMapsRunning`    | Waiting for a lobby map. Click to cancel                                                                        | Ожидание карты лобби. Нажатие отменяет                                                                                     |
+| `lobby.onMapsNone`       | No lobby map is checked                                                                                         | Карты лобби не выбраны                                                                                                     |
+| `lobby.onMapsBusy`       | A join to this friend runs                                                                                      | Подключение к этому другу уже идёт                                                                                         |
 
 ## State block: a join
 
@@ -63,6 +67,7 @@ Placeholders:
 | `joinState.map`           | Waiting for a free slot on any of {count} {map} servers.                             | Ожидание свободного места на любом из {count} серверов {map}.                                 | new; plural forms by 07 §4                                  |
 | `joinState.mapOne`        | Waiting for a free slot on the {map} server.                                         | Ожидание свободного места на сервере {map}.                                                   | exactly one server; `joinState.map` for every other count   |
 | `joinState.missingServer` | No server to join now. The attempt ends if none opens within a minute.               | Сервера для подключения сейчас нет. Если он не появится в течение минуты, попытка закончится. | a map, server or pinned join with nothing to join (stage 2) |
+| `joinState.waitingMap`    | {name} is not on a lobby map ({maps}) now. The join goes once that changes.          | {name} сейчас не на карте лобби ({maps}). Подключение начнётся, когда это изменится.          | new (owner, 2026-12-16): a join on the lobby maps (02 JC-4) |
 
 The title of a join is the friend's name or the map's name. `{map}, {score}` stand for one place: the map and the score when there is a score, the map alone when there is none. A map join names the map alone while connecting, and the user's server once joined (stage 2).
 
@@ -76,17 +81,18 @@ The title of a join is the friend's name or the map's name. `{map}, {score}` sta
 
 ## Rows
 
-| Key                    | English          | Russian          | Notes                                                                        |
-| ---------------------- | ---------------- | ---------------- | ---------------------------------------------------------------------------- |
-| `common.join`          | Join             | Подключиться     | kept                                                                         |
-| `common.cancel`        | Cancel           | Отменить         | kept                                                                         |
-| `rows.sameServer`      | same server      | тот же сервер    | replaces `join.together`, `join.youAreHere`                                  |
-| `rows.lobbyServer`     | lobby server     | сервер лобби     | new                                                                          |
-| `rows.notInCasual`     | not in casual    | вне casual       | a lobby member outside casual                                                |
-| `rows.communityServer` | community server | кастомный сервер | new (owner, 2026-12-16): a friend in casual on a community server (02 RW-10) |
-| `rows.currentServer`   | current server   | текущий сервер   | Servers tab; replaces `join.youAreHere`                                      |
-| `rows.currentMap`      | current map      | текущая карта    | Servers tab; replaces `join.onThisMap`                                       |
-| `join.matchOver`       | match over       | матч завершён    | kept                                                                         |
+| Key                    | English           | Russian          | Notes                                                                        |
+| ---------------------- | ----------------- | ---------------- | ---------------------------------------------------------------------------- |
+| `common.join`          | Join              | Подключиться     | kept                                                                         |
+| `common.cancel`        | Cancel            | Отменить         | kept                                                                         |
+| `rows.sameServer`      | same server       | тот же сервер    | replaces `join.together`, `join.youAreHere`                                  |
+| `rows.lobbyServer`     | lobby server      | сервер лобби     | new                                                                          |
+| `rows.notInCasual`     | not in casual     | вне casual       | a lobby member outside casual                                                |
+| `rows.communityServer` | community server  | кастомный сервер | new (owner, 2026-12-16): a friend in casual on a community server (02 RW-10) |
+| `rows.waitingMap`      | waiting for a map | ждёт карту       | new (owner, 2026-12-16): a join on the lobby maps waits (02 JC-4)            |
+| `rows.currentServer`   | current server    | текущий сервер   | Servers tab; replaces `join.youAreHere`                                      |
+| `rows.currentMap`      | current map       | текущая карта    | Servers tab; replaces `join.onThisMap`                                       |
+| `join.matchOver`       | match over        | матч завершён    | kept                                                                         |
 
 Added 2026-12-15 (04 §7.7, §8.6):
 

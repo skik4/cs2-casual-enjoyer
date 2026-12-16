@@ -24,7 +24,7 @@ import type {
 } from "../contract";
 import { byId, setText, show } from "../dom";
 import { t, tPlural } from "../i18n";
-import { type LobbyLook, lobbyLook, noTokenLook } from "./lobby";
+import { type LobbyLook, joinNames, lobbyLook, noTokenLook } from "./lobby";
 import { scoreText } from "./maps";
 
 /** The colour of the current step's line: waiting, connecting, on the server. */
@@ -49,6 +49,7 @@ export function joinStep(status: JoinStatus): {
   switch (status) {
     case "waiting":
     case "missing":
+    case "waitingMap":
       return { current: 0, tone: "red" };
     case "connecting":
       return { current: 1, tone: "yellow" };
@@ -133,6 +134,11 @@ export function joinSentence(join: JoinView, snapshot: Snapshot): string {
   const name = joinName(join, snapshot);
   const byMap = join.kind === "map";
   switch (join.status) {
+    case "waitingMap":
+      return t("joinState.waitingMap", {
+        name,
+        maps: joinNames(join.maps ?? []),
+      });
     case "missing":
       return join.kind === "friend"
         ? t("joinState.missing", { name })

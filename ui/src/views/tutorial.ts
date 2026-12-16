@@ -23,6 +23,7 @@ export const MOCK_FRIEND: FriendRow = {
   score: "7 : 0",
   status: null,
   join: null,
+  joinOnMaps: false,
   inLobby: false,
   lobbyServer: false,
 };

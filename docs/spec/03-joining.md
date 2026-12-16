@@ -225,7 +225,7 @@ The order is a requirement: several tests depend on it (`src/game/join-manager.j
 6. In a protected match: cancel `protected-match` (4.5).
 7. Update the memory of the server just left (4.4).
 8. Joined, and not on the server just left: JOINED (4.4). This comes before anything that could connect, "so a game that is already where it should be never gets another connect".
-9. The target has nothing to join: MISSING, with its own 60 s budget, then cancel `missing` (4.7). Otherwise the missing timer is cleared.
+9. The target has nothing to join: MISSING, with its own 60 s budget, then cancel `missing` (4.7). Otherwise the missing timer is cleared. A friend join on the lobby maps (02 JC-4) is WAITINGMAP instead, with no budget, asking again a friends round later.
 10. CS2 loaded a map since this attempt's first connect, less than 15 s ago: hold. CONNECTING, no connect (section 6.1).
 11. No connect offered: WAITING.
 12. The connect offered was used already, sent by any attempt or skipped as the user's arrival: no connect. CONNECTING, or WAITING once 15 s passed with no map loaded since it was used (section 6.2).
@@ -253,13 +253,14 @@ Other rules of the iteration:
 
 ### 4.3 Statuses
 
-| Status     | Meaning                                                         | Set when                                                                                                                                |
-| ---------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| waiting    | Nothing to send now: no link, or the token sent was turned away | the start; no connect offered; a used token older than 15 s with no map loaded since                                                    |
-| connecting | A connect is out, or CS2 is on its way                          | a connect sent; a used token younger than 15 s, or a map loaded since; a token skipped as the user's arrival; the hold after a map load |
-| missing    | The target has nothing to join                                  | a friend not in a running casual match; no joinable player for a map, server or pinned target                                           |
-| joined     | The user is where the attempt wanted                            | the "is joined" rule holds                                                                                                              |
-| cancelled  | The attempt has ended                                           | any cancel; the end of the JOINED display                                                                                               |
+| Status     | Meaning                                                                               | Set when                                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| waiting    | Nothing to send now: no link, or the token sent was turned away                       | the start; no connect offered; a used token older than 15 s with no map loaded since                                                    |
+| connecting | A connect is out, or CS2 is on its way                                                | a connect sent; a used token younger than 15 s, or a map loaded since; a token skipped as the user's arrival; the hold after a map load |
+| missing    | The target has nothing to join                                                        | a friend not in a running casual match; no joinable player for a map, server or pinned target                                           |
+| waitingMap | A friend join on the lobby maps whose friend plays none of them (02 JC-4, 2026-12-16) | the friend not on one of Valve's servers on one of its maps; it never ends by time, and asks once a friends round                       |
+| joined     | The user is where the attempt wanted                                                  | the "is joined" rule holds                                                                                                              |
+| cancelled  | The attempt has ended                                                                 | any cancel; the end of the JOINED display                                                                                               |
 
 - Steam not answering changes no status.
 - JOINED is shown for `JOIN_SUCCESS_DISPLAY_MS` (1.5 s), then the attempt is cancelled, with the journal's reason staying `joined` (`src/game/join-manager.js:578-580`).
@@ -883,7 +884,7 @@ Owner's decision, 2026-11-06; shipped in 0.9.4 (`34c9062`):
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `attempt-start` | `join`                                                                                                                                                                                                                                | an attempt starts                                                                                                    |
 | `attempt-end`   | `join`, `reason` (section 8)                                                                                                                                                                                                          | an attempt ends; once per attempt                                                                                    |
-| `snapshot`      | `join`, and those of `userInCS2` (Steam's copy), `userServer`, `targetSupported`, `joinAs`, `connect`, `status` (the target's status key) that changed                                                                                | the attempt's first snapshot with all six, then each snapshot where any changed (`src/game/join-manager.js:961-989`) |
+| `snapshot`      | `join`, and those of `userInCS2` (Steam's copy), `userServer`, `targetSupported` (for a join on the lobby maps, 02 JC-4: on one of its maps), `joinAs`, `connect`, `status` (the target's status key) that changed                    | the attempt's first snapshot with all six, then each snapshot where any changed (`src/game/join-manager.js:961-989`) |
 | `connect`       | `join`, `joinAs`, `connect`, `why` (`start`, `link`, `token`, `player`), `change` (`left`, `map-loaded`) when a server change was the user's own move (5.2), and `prime: {only, players, check?}` for map, server and pinned attempts | a connect is handed to Steam                                                                                         |
 | `skip`          | `join`, `joinAs`, `connect`, `why: "own-arrival"`                                                                                                                                                                                     | a token is taken for the user's own arrival                                                                          |
 | `steam-log`     | `state`: `usable`, `untrusted` or `missing`                                                                                                                                                                                           | what Steam's game log is good for changes; no `join`                                                                 |

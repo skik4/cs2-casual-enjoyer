@@ -170,6 +170,7 @@ export const ru: Messages = {
     lobbyServer: "сервер лобби",
     notInCasual: "вне casual",
     communityServer: "кастомный сервер",
+    waitingMap: "ждёт карту",
     excluded: "исключён",
     notPrime: "не Prime",
   },
@@ -272,6 +273,10 @@ export const ru: Messages = {
     mapGone: "нет в casual",
     addTitle: "Добавить в лобби",
     removeTitle: "В лобби. Нажатие убирает из лобби",
+    onMapsTitle: "Подключиться, когда будет на карте лобби: {maps}",
+    onMapsRunning: "Ожидание карты лобби. Нажатие отменяет",
+    onMapsNone: "Карты лобби не выбраны",
+    onMapsBusy: "Подключение к этому другу уже идёт",
     and: "и",
   },
 
@@ -291,6 +296,8 @@ export const ru: Messages = {
     },
     missingServer:
       "Сервера для подключения сейчас нет. Если он не появится в течение минуты, попытка закончится.",
+    waitingMap:
+      "{name} сейчас не на карте лобби ({maps}). Подключение начнётся, когда это изменится.",
   },
 
   cs2Launch: {

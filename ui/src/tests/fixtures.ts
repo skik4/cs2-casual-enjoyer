@@ -17,6 +17,7 @@ export function friend(overrides: Partial<FriendRow> = {}): FriendRow {
     score: "3 : 1",
     status: null,
     join: null,
+    joinOnMaps: false,
     inLobby: false,
     lobbyServer: false,
     ...overrides,

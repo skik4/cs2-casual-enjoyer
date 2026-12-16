@@ -86,17 +86,22 @@ impl TargetView {
 }
 
 /// A friend's target: the user and the friend share one request (03 §4.1). Either side
-/// unanswered makes the whole snapshot unknown.
+/// unanswered makes the whole snapshot unknown. A join on the lobby maps counts the friend
+/// only on one of Valve's servers on one of `maps` (02 JC-4).
 pub(super) fn friend(
     answer: &Answer,
     user: SteamId64,
     friend: SteamId64,
+    maps: Option<&[String]>,
 ) -> Option<(Presence, TargetView)> {
     let user = presence_of(answer, user)?;
     let them = presence_of(answer, friend)?;
     let view = TargetView {
         name: Some(them.persona_name.clone()).filter(|name| !name.is_empty()),
-        supported: them.in_supported_mode,
+        supported: them.in_supported_mode
+            && maps.is_none_or(|maps| {
+                them.official && them.map.as_ref().is_some_and(|map| maps.contains(map))
+            }),
         connect: them.connect.clone(),
         join_as: Some(friend),
         status_key: Some(them.status_key.clone()),

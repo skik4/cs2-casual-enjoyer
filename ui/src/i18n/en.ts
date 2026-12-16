@@ -187,6 +187,7 @@ export const en = {
     lobbyServer: "lobby server",
     notInCasual: "not in casual",
     communityServer: "community server",
+    waitingMap: "waiting for a map",
     excluded: "excluded",
     notPrime: "not Prime",
   },
@@ -298,6 +299,10 @@ export const en = {
     mapGone: "not in casual",
     addTitle: "Add to the lobby",
     removeTitle: "In the lobby. Click to take out",
+    onMapsTitle: "Join once on a lobby map: {maps}",
+    onMapsRunning: "Waiting for a lobby map. Click to cancel",
+    onMapsNone: "No lobby map is checked",
+    onMapsBusy: "A join to this friend runs",
     and: "and",
   },
 
@@ -320,6 +325,8 @@ export const en = {
     // which words "missing" for a friend only
     missingServer:
       "No server to join now. The attempt ends if none opens within a minute.",
+    waitingMap:
+      "{name} is not on a lobby map ({maps}) now. The join goes once that changes.",
   },
 
   // The CS2 launch in the state block (05 §10.4; design/texts.md, "CS2 launch, in the state

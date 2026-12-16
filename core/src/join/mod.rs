@@ -103,6 +103,8 @@ pub enum Status {
     Connecting,
     /// The target has nothing to join.
     Missing,
+    /// A join on the lobby maps whose friend is not on one of them yet (02 JC-4).
+    WaitingMap,
     /// The user is where the attempt wanted.
     Joined,
     /// The attempt has ended.
@@ -305,6 +307,8 @@ pub struct AttemptView {
     /// of a cancelled attempt for the same id. Read only by the window, which shows the
     /// attempt started last (owner's answer of 2026-11-27).
     pub number: u64,
+    /// A friend join on the lobby maps: the maps it waits for (02 JC-4).
+    pub maps: Option<Vec<String>>,
 }
 
 /// A connect that went out, or was skipped as the user's own arrival.
@@ -393,6 +397,8 @@ struct Attempt {
     sent_here: HashMap<String, Used>,
     journaled: Option<SnapshotFacts>,
     phase: Phase,
+    /// A friend join on the lobby maps: the maps it waits for, taken at the click (02 JC-4).
+    maps: Option<Vec<String>>,
 }
 
 /// Every attempt, and what they share: the account, the used tokens, the last connect, the
@@ -427,6 +433,7 @@ impl Joins {
         world: &mut World<'_>,
         join: &JoinId,
         credentials: Credentials,
+        maps: Option<Vec<String>>,
     ) -> Vec<Command> {
         let mut out = Vec::new();
         if self
@@ -456,14 +463,17 @@ impl Joins {
             sent_here: HashMap::new(),
             journaled: None,
             phase: Phase::Pausing(world.now),
+            maps: maps.clone(),
         };
         match self.attempts.iter_mut().find(|(id, _)| id == join) {
             Some((_, old)) => *old = attempt,
             None => self.attempts.push((join.clone(), attempt)),
         }
-        out.push(Command::Journal(
-            Record::new(world.now, "attempt-start").with("join", join.to_string()),
-        ));
+        let mut record = Record::new(world.now, "attempt-start").with("join", join.to_string());
+        if let Some(maps) = maps {
+            record = record.with("maps", maps);
+        }
+        out.push(Command::Journal(record));
         out.push(Command::Changed(join.clone()));
         self.ask(world, join, &mut out);
         out
@@ -589,6 +599,7 @@ impl Joins {
                 status: attempt.status,
                 name: attempt.name.clone(),
                 number: attempt.number,
+                maps: attempt.maps.clone(),
             })
             .collect()
     }
@@ -601,6 +612,7 @@ impl Joins {
             status: attempt.status,
             name: attempt.name.clone(),
             number: attempt.number,
+            maps: attempt.maps.clone(),
         })
     }
 
@@ -786,7 +798,7 @@ impl Attempt {
         !self.cancelled
             && matches!(
                 self.status,
-                Status::Waiting | Status::Connecting | Status::Missing
+                Status::Waiting | Status::Connecting | Status::Missing | Status::WaitingMap
             )
     }
 }

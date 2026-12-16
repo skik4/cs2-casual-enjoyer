@@ -18,6 +18,10 @@ use crate::time::UnixMs;
 pub enum JoinRequest {
     /// A friend's row.
     Friend(SteamId64),
+    /// A friend's map square: join once the friend plays a lobby map (02 JC-4). The page
+    /// sends no maps; the click takes the lobby's then, so a CS2 launch or check in between
+    /// changes nothing.
+    FriendOnMaps(SteamId64, Vec<String>),
     /// A map row.
     Map(String),
     /// A server row: the map of the card clicked, and the label "<map> <score>" of the
@@ -39,7 +43,7 @@ impl JoinRequest {
     #[must_use]
     pub fn id(&self) -> JoinId {
         match self {
-            Self::Friend(id) => JoinId::Friend(*id),
+            Self::Friend(id) | Self::FriendOnMaps(id, _) => JoinId::Friend(*id),
             Self::Map(map) => JoinId::Map(map.clone()),
             Self::Server { server, .. } => JoinId::Server(*server),
             Self::Lobby => JoinId::LobbyMaps,
@@ -130,6 +134,18 @@ impl App {
     /// cancel; a second click for the same target while its CS2 check is out replaces the
     /// first, so one attempt starts.
     pub(super) fn join(&mut self, now: UnixMs, request: JoinRequest, out: &mut Vec<Effect>) {
+        // A join on the lobby maps takes them at the click: those checked and in the
+        // rotation (02 JC-4, 09 LB-14). With none, there is nothing to wait for.
+        let request = match request {
+            JoinRequest::FriendOnMaps(id, maps) if maps.is_empty() => {
+                let maps = self.lobby.active_maps(self.casual.rotation());
+                if maps.is_empty() {
+                    return;
+                }
+                JoinRequest::FriendOnMaps(id, maps)
+            }
+            other => other,
+        };
         let lobby = request == JoinRequest::Lobby;
         // A quiet search starts again at Start search (09 LB-8).
         let searching = self.lobby.running() && !self.lobby.quiet();
@@ -217,7 +233,11 @@ impl App {
                 },
             );
         }
-        self.start_attempt(now, &request.id(), credentials, out);
+        let maps = match request {
+            JoinRequest::FriendOnMaps(_, maps) => Some(maps.clone()),
+            _ => None,
+        };
+        self.start_attempt(now, &request.id(), credentials, maps, out);
     }
 
     /// Starts an attempt in the engine: a row's, or one of the lobby's.
@@ -226,11 +246,12 @@ impl App {
         now: UnixMs,
         join: &JoinId,
         credentials: Credentials,
+        maps: Option<Vec<String>>,
         out: &mut Vec<Effect>,
     ) {
         let state = self.user_state(now);
         let commands = self.with_world(now, state.as_ref(), |joins, world| {
-            joins.start(world, join, credentials)
+            joins.start(world, join, credentials, maps)
         });
         self.join_commands(commands, out);
     }

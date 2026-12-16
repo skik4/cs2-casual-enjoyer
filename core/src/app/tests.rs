@@ -1275,6 +1275,135 @@ fn log_reads(effects: &[Effect]) -> Vec<(AttemptRef, Vec<u32>)> {
         .collect()
 }
 
+// spec: 02 JC-4
+#[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one join on the lobby maps followed from the click to the connect"
+)]
+fn a_join_on_the_lobby_maps_waits_for_a_map_with_no_time_limit_and_joins_once_the_friend_is_on_one()
+{
+    let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_open());
+    // No lobby map checked: nothing to wait for, nothing starts.
+    let effects = test.input(Input::Join(JoinRequest::FriendOnMaps(id(2), Vec::new())));
+    assert!(join_asks(&effects).is_empty(), "nothing starts");
+    test.input(Input::Lobby(LobbyInput::Map("de_dust2".to_owned())));
+    let effects = test.input(Input::Join(JoinRequest::FriendOnMaps(id(2), Vec::new())));
+    let start = effects
+        .iter()
+        .find_map(|effect| match effect {
+            Effect::Journal(record) if record.event == "attempt-start" => Some(record.clone()),
+            _ => None,
+        })
+        .expect("the attempt starts");
+    assert_eq!(start.get("maps"), Some(&serde_json::json!(["de_dust2"])));
+    let mut attempt = join_asks(&effects)
+        .into_iter()
+        .next()
+        .expect("it asks Steam");
+    // The friend plays Mirage, on one of Valve's servers, with a free slot: no connect, it
+    // waits for a map, past the minute a friend out of casual would end the join in.
+    let round = crate::planner::FRIENDS_ROUND_MS;
+    let mut ms = 0;
+    let mut asked = 0;
+    while ms < 90_000 {
+        let effects = test.input(Input::Presence {
+            request: PresenceRequest::Join(attempt.clone()),
+            answer: BTreeMap::from([
+                (id(1), user_in_menu()),
+                (id(2), on_official("de_mirage", SERVER)),
+            ]),
+        });
+        assert!(opened(&effects).is_empty() && log_reads(&effects).is_empty());
+        let row = test
+            .snapshot()
+            .friends
+            .into_iter()
+            .find(|row| row.steam_id == id(2).to_string())
+            .expect("the row stays");
+        assert_eq!(row.join, Some(super::friends::JoinStatus::WaitingMap));
+        assert!(row.join_on_maps);
+        // Once a friends round, not at the join's pace.
+        assert!(
+            join_asks(&test.run_until(ms + round - 1)).is_empty(),
+            "at {ms}"
+        );
+        ms += round;
+        attempt = join_asks(&test.run_until(ms))
+            .into_iter()
+            .next()
+            .expect("it asks again a round later");
+        asked += 1;
+    }
+    assert!(asked >= 20, "{asked}");
+    // Mirage checked now: the running join keeps the maps of its click.
+    test.input(Input::Lobby(LobbyInput::Map("de_mirage".to_owned())));
+    // A community server on Dust II is no lobby map's server; Dust II on Valve's with no
+    // slot is, and the join waits for the slot; back on Mirage, it waits for a map again.
+    let community = Some(SteamAccount {
+        persona_name: "c".to_owned(),
+        game_id: Some("730".to_owned()),
+        rich_presence: RichPresence::parse(
+            r##""game:state" "game" "game:mode" "casual" "game:map" "de_dust2" "game:server" "community" "steam_display" "#display_GameKnownMap" "Addon" "3329709053""##,
+        ),
+        server_id: Some("85568392920039425".to_owned()),
+        avatar: None,
+    });
+    let full_dust = Some(SteamAccount {
+        persona_name: "p".to_owned(),
+        game_id: Some("730".to_owned()),
+        rich_presence: RichPresence::parse(
+            r##""game:state" "game" "game:mode" "casual" "game:map" "de_dust2" "game:score" "[ 3 : 1 ]" "game:server" "kv" "steam_display" "#display_GameKnownMapScore""##,
+        ),
+        server_id: Some(SERVER.to_owned()),
+        avatar: None,
+    });
+    for (friend, expected) in [
+        (
+            on_official("de_mirage", SERVER),
+            super::friends::JoinStatus::WaitingMap,
+        ),
+        (community, super::friends::JoinStatus::WaitingMap),
+        (full_dust, super::friends::JoinStatus::Waiting),
+        (
+            on_official("de_mirage", SERVER),
+            super::friends::JoinStatus::WaitingMap,
+        ),
+    ] {
+        let effects = test.input(Input::Presence {
+            request: PresenceRequest::Join(attempt.clone()),
+            answer: BTreeMap::from([(id(1), user_in_menu()), (id(2), friend)]),
+        });
+        assert!(log_reads(&effects).is_empty(), "{expected:?}");
+        let row = test
+            .snapshot()
+            .friends
+            .into_iter()
+            .find(|row| row.steam_id == id(2).to_string())
+            .expect("the row stays");
+        assert_eq!(row.join, Some(expected));
+        ms += round;
+        attempt = join_asks(&test.run_until(ms))
+            .into_iter()
+            .next()
+            .expect("it asks again");
+    }
+    assert_eq!(
+        test.snapshot().friends[0].join,
+        Some(super::friends::JoinStatus::WaitingMap),
+        "no time limit"
+    );
+    // On Dust II: the usual join, up to the look before the connect.
+    let effects = test.input(Input::Presence {
+        request: PresenceRequest::Join(attempt),
+        answer: BTreeMap::from([
+            (id(1), user_in_menu()),
+            (id(2), on_official("de_dust2", SERVER)),
+        ]),
+    });
+    assert_eq!(log_reads(&effects).len(), 1, "the look before the connect");
+}
+
 /// A friend's join up to the look before its first connect: the attempt, and the processes
 /// the look is to check.
 fn join_up_to_the_connect(test: &mut Test) -> (AttemptRef, Vec<u32>) {

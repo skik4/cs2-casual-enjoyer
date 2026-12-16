@@ -35,7 +35,9 @@ impl Joins {
         let user = current.credentials.user;
         let join = attempt.join.clone();
         let resolved = match &join {
-            JoinId::Friend(friend) => target::friend(answer, user, *friend),
+            JoinId::Friend(friend) => {
+                target::friend(answer, user, *friend, current.maps.as_deref())
+            }
             _ => target::maps(
                 answer,
                 user,
@@ -168,12 +170,19 @@ impl Joins {
         };
         let name = view.name.clone().or_else(|| attempt.name.clone());
         let first_connect_at = attempt.first_connect_at;
+        let waits_for_map = attempt.maps.is_some();
         // 8. Joined: checked before anything that could connect.
         if !on_left_server && view.is_joined(user, state) {
             self.joined(now, join, out);
             return;
         }
-        // 9. Nothing to join.
+        // 9. Nothing to join. A join on the lobby maps waits for a map with no time limit,
+        // asking once a friends round (02 JC-4).
+        if !view.supported && waits_for_map {
+            self.update(join, Status::WaitingMap, name, out);
+            self.pause(join, now, crate::planner::FRIENDS_ROUND_MS);
+            return;
+        }
         if !view.supported {
             let Some(attempt) = self.attempt_mut(join) else {
                 return;
@@ -317,10 +326,16 @@ impl Joins {
                 Record::new(now, "no-answer").with("join", join.to_string()),
             ));
         }
+        // A join on the lobby maps keeps its round's pace through a silence too (02 JC-4).
+        let pace = if attempt.maps.is_some() {
+            crate::planner::FRIENDS_ROUND_MS
+        } else {
+            LOOP_PAUSE_MS
+        };
         if now.0 - since.0 > MISSING_TIMEOUT_MS {
             self.cancel_into(now, join, EndReason::NoAnswer, out);
         } else {
-            self.pause(join, now, LOOP_PAUSE_MS);
+            self.pause(join, now, pace);
         }
     }
 

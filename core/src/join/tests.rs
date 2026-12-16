@@ -299,7 +299,7 @@ impl<M: Model> Sim<M> {
             log: &mut self.log,
             maps: &self.maps,
         };
-        let commands = self.joins.start(&mut world, &join, credentials);
+        let commands = self.joins.start(&mut world, &join, credentials, None);
         self.queue.extend(commands);
         self.drain();
     }

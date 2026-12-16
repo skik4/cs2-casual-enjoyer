@@ -140,6 +140,9 @@ pub struct JoinView {
     pub name: Option<String>,
     /// Its status.
     pub status: JoinStatus,
+    /// A friend join on the lobby maps: their names, which the block's sentence lists
+    /// while it waits for one (02 JC-4); empty for any other join.
+    pub maps: Vec<String>,
 }
 
 /// The CS2 launch, which the state block draws (03 §3, 05 §10.4).
@@ -397,6 +400,12 @@ impl App {
                     target,
                     name: view.name,
                     status,
+                    maps: view
+                        .maps
+                        .iter()
+                        .flatten()
+                        .map(|map| self.casual.names().label(map))
+                        .collect(),
                 })
             })
             .collect()

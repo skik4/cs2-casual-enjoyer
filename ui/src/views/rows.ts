@@ -11,6 +11,7 @@
 import type { FriendRow, JoinStatus } from "../contract";
 import { h } from "../dom";
 import { t } from "../i18n";
+import { joinNames } from "./lobby";
 
 /** Why a row's Join is off: the last word of its line. */
 export interface Reason {
@@ -40,7 +41,12 @@ export interface ButtonLook {
 export const PLACEHOLDER_AVATAR =
   "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27 width=%2732%27 height=%2732%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2716%27 fill=%27%23718096%27/%3E%3Cpath d=%27M16 8a4 4 0 110 8 4 4 0 010-8zm0 10c4.42 0 8 1.79 8 4v2H8v-2c0-2.21 3.58-4 8-4z%27 fill=%27%23ffffff%27/%3E%3C/svg%3E";
 
-const RUNNING: (JoinStatus | null)[] = ["waiting", "connecting", "missing"];
+const RUNNING: (JoinStatus | null)[] = [
+  "waiting",
+  "connecting",
+  "missing",
+  "waitingMap",
+];
 
 /** Whether a row's join runs, so its button cancels it (03 §1). */
 export function isRunning(status: JoinStatus | null): boolean {
@@ -70,6 +76,11 @@ export function notInCasual(): Reason {
 /** "кастомный сервер": a friend in casual on a server not Valve's (02 RW-10). */
 export function communityServer(): Reason {
   return { text: t("rows.communityServer"), here: false };
+}
+
+/** "ждёт карту": a join on the lobby maps waits for the friend to play one (02 JC-4). */
+export function waitingMap(): Reason {
+  return { text: t("rows.waitingMap"), here: false };
 }
 
 /** "сервер лобби": the row's server is the lobby server (09 LB-16). */
@@ -147,6 +158,7 @@ export function friendLook(row: FriendRow, searching = false): RowLook {
 
 /** The word a friend's line ends with: why Join is off, else "lobby server". */
 export function friendWord(row: FriendRow, look: RowLook): Reason | null {
+  if (row.join === "waitingMap") return waitingMap();
   if (look.reason) return look.reason;
   const joinable = look.button === "join" || look.button === "blocked";
   return row.lobbyServer && joinable ? lobbyServer() : null;
@@ -225,7 +237,11 @@ export function applyButton(
 }
 
 /** One friend row (02 §13): avatar, name, where they play, the one button. */
-export function friendElement(row: FriendRow, searching = false): HTMLElement {
+export function friendElement(
+  row: FriendRow,
+  searching = false,
+  lobbyMaps: string[] = []
+): HTMLElement {
   const element = h(
     "div",
     { class: "friend", "data-id": row.steamId },
@@ -244,10 +260,19 @@ export function friendElement(row: FriendRow, searching = false): HTMLElement {
         { class: "icon-btn lobby-btn", type: "button", "data-action": "lobby" },
         h("span", { class: "lobby-icon", "aria-hidden": "true" })
       ),
+      h(
+        "button",
+        {
+          class: "icon-btn maps-btn",
+          type: "button",
+          "data-action": "joinOnMaps",
+        },
+        h("span", { class: "maps-icon", "aria-hidden": "true" })
+      ),
       h("button", { class: "action-btn join-btn", "data-action": "join" })
     )
   );
-  updateFriendElement(element, row, searching);
+  updateFriendElement(element, row, searching, lobbyMaps);
   return element;
 }
 
@@ -255,7 +280,8 @@ export function friendElement(row: FriendRow, searching = false): HTMLElement {
 export function updateFriendElement(
   element: HTMLElement,
   row: FriendRow,
-  searching = false
+  searching = false,
+  lobbyMaps: string[] = []
 ): void {
   const look = friendLook(row, searching);
   element.classList.toggle("off", look.button === "off");
@@ -288,6 +314,53 @@ export function updateFriendElement(
     const title = t(row.inLobby ? "lobby.removeTitle" : "lobby.addTitle");
     if (square.title !== title) square.title = title;
   }
+  const maps = element.querySelector<HTMLButtonElement>(
+    "[data-action=joinOnMaps]"
+  );
+  if (maps) applyMapsSquare(maps, mapsSquare(row, searching, lobbyMaps));
+}
+
+/** The map square's look (02 JC-4): lit while its join runs, else on or off. */
+export interface MapsSquare {
+  lit: boolean;
+  disabled: boolean;
+  title: string;
+}
+
+/**
+ * The map square of a friend's row (02 JC-4): lit, and a click cancels, while its join
+ * runs; off while the row's plain join runs, the lobby's search runs, no lobby map is
+ * checked, or the friend is on the user's server.
+ */
+export function mapsSquare(
+  row: FriendRow,
+  searching: boolean,
+  lobbyMaps: string[]
+): MapsSquare {
+  const running = isRunning(row.join);
+  if (running && row.joinOnMaps)
+    return { lit: true, disabled: false, title: t("lobby.onMapsRunning") };
+  if (running || row.join === "joined")
+    return { lit: false, disabled: true, title: t("lobby.onMapsBusy") };
+  if (searching)
+    return { lit: false, disabled: true, title: t("rows.searchOn") };
+  if (lobbyMaps.length === 0)
+    return { lit: false, disabled: true, title: t("lobby.onMapsNone") };
+  if (row.here)
+    return { lit: false, disabled: true, title: t("rows.sameServer") };
+  return {
+    lit: false,
+    disabled: false,
+    title: t("lobby.onMapsTitle", { maps: joinNames(lobbyMaps) }),
+  };
+}
+
+function applyMapsSquare(button: HTMLButtonElement, look: MapsSquare): void {
+  button.classList.toggle("on", look.lit);
+  button.setAttribute("aria-pressed", String(look.lit));
+  button.dataset.running = look.lit ? "1" : "0";
+  if (button.disabled !== look.disabled) button.disabled = look.disabled;
+  if (button.title !== look.title) button.title = look.title;
 }
 
 /**
@@ -297,7 +370,8 @@ export function updateFriendElement(
 export function renderRows(
   container: HTMLElement,
   rows: FriendRow[],
-  searching = false
+  searching = false,
+  lobbyMaps: string[] = []
 ): void {
   const existing = new Map<string, HTMLElement>();
   for (const child of [...container.children]) {
@@ -314,8 +388,8 @@ export function renderRows(
   let previous: Element | null = null;
   for (const row of rows) {
     let element = existing.get(row.steamId);
-    if (element) updateFriendElement(element, row, searching);
-    else element = friendElement(row, searching);
+    if (element) updateFriendElement(element, row, searching, lobbyMaps);
+    else element = friendElement(row, searching, lobbyMaps);
     const next: Element | null = previous
       ? previous.nextElementSibling
       : container.firstElementChild;

@@ -109,6 +109,8 @@ pub enum PageInput {
 pub enum Target {
     /// A friend's row.
     Friend { id: String },
+    /// A friend's map square: join once the friend plays a lobby map (02 JC-4).
+    FriendOnMaps { id: String },
     /// A map row.
     Map { map: String },
     /// A server row.
@@ -158,6 +160,9 @@ pub fn to_input(page: PageInput) -> Option<Input> {
         PageInput::EditAccount { open } => Input::EditAccount(open),
         PageInput::Join { target } => Input::Join(match target {
             Target::Friend { id } => JoinRequest::Friend(SteamId64::parse(&id)?),
+            Target::FriendOnMaps { id } => {
+                JoinRequest::FriendOnMaps(SteamId64::parse(&id)?, Vec::new())
+            }
             Target::Map { map } => JoinRequest::Map(valid_map(map)?),
             Target::Server { server, map, label } => JoinRequest::Server {
                 server: GameServerId::parse(&server)?,
@@ -307,6 +312,10 @@ mod tests {
         assert!(matches!(
             read(json!({ "type": "join", "target": { "kind": "friend", "id": ID } })),
             Some(Input::Join(JoinRequest::Friend(_)))
+        ));
+        assert!(matches!(
+            read(json!({ "type": "join", "target": { "kind": "friendOnMaps", "id": ID } })),
+            Some(Input::Join(JoinRequest::FriendOnMaps(_, _)))
         ));
         assert!(matches!(
             read(json!({ "type": "join", "target": {

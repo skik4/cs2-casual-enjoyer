@@ -105,6 +105,7 @@ What the app does now. It shows on Друзья and Серверы. On Наст�
 - Every other button: `button` #3d4450 with #dfe3e6 text.
 - Off (`.off`): `button-off` #2e3136 with 50% white text, no hover.
 - The in-lobby square (`.sq`): grey with the drawn person-plus. In the lobby (`.on`): `in-lobby` rgba(26, 159, 255, 0.22) with the person-check in `online`.
+- The map square (02 JC-4, owner 2026-12-16): the same 32 square with the drawn map (`map.svg`, the rail's Maps icon), between the in-lobby square and Join. While its join waits for a lobby map it is lit as a member's in-lobby square is, and Join shows Cancel.
 
 ## Check box (`.check`)
 
@@ -152,21 +153,23 @@ Built as the lobby maps window, for 02 CF-7: Изменить under Свои д�
   - avatar 28, radius 2;
   - the name, 14.5 medium, cut with an ellipsis past 230;
   - 10 after it, the map and score, 13 `text-2`, with a middle dot in `text-3` 6 from each side ("Mirage · 5 : 6"); cut with an ellipsis when the room runs out;
-  - after it, at most one word, 12.5: "сервер лобби" or "тот же сервер" in `online`, "вне casual" or "кастомный сервер" (02 RW-10) in `text-2`;
+  - after it, at most one word, 12.5: "сервер лобби" or "тот же сервер" in `online`, "вне casual", "кастомный сервер" (02 RW-10) or "ждёт карту" (02 JC-4) in `text-2`;
   - the free space;
   - the in-lobby square;
+  - the map square (02 JC-4), 14 after it;
   - one long button.
 - A friend not on a server shows the state Steam gives in place of the map and score ("Главное меню").
 - The button by state:
 
-  | Row                                                                           | Button                   | Word after the map                    |
-  | ----------------------------------------------------------------------------- | ------------------------ | ------------------------------------- |
-  | joinable                                                                      | Подключиться (Join look) | сервер лобби, if so                   |
-  | an attempt to this friend runs                                                | Отменить                 | none                                  |
-  | the user is on this server                                                    | Подключиться, off        | тот же сервер                         |
-  | in casual on a community server (02 RW-10, 2026-12-16)                        | Подключиться, off        | кастомный сервер                      |
-  | in CS2 outside casual, or a lobby member outside casual (02 FL-1, 2026-12-15) | Подключиться, off        | вне casual, after Steam's status line |
-  | the lobby's search runs                                                       | Подключиться, off        | as above                              |
+  | Row                                                                           | Button                       | Word after the map                    |
+  | ----------------------------------------------------------------------------- | ---------------------------- | ------------------------------------- |
+  | joinable                                                                      | Подключиться (Join look)     | сервер лобби, if so                   |
+  | an attempt to this friend runs                                                | Отменить                     | none                                  |
+  | a join on the lobby maps waits for one (02 JC-4, 2026-12-16)                  | Отменить, the map square lit | ждёт карту                            |
+  | the user is on this server                                                    | Подключиться, off            | тот же сервер                         |
+  | in casual on a community server (02 RW-10, 2026-12-16)                        | Подключиться, off            | кастомный сервер                      |
+  | in CS2 outside casual, or a lobby member outside casual (02 FL-1, 2026-12-15) | Подключиться, off            | вне casual, after Steam's status line |
+  | the lobby's search runs                                                       | Подключиться, off            | as above                              |
 
 - A row with Join off has its name in `text-2`, except while the lobby's search runs: then every Join is off, the reason is the button's tooltip (09 LB-9), and the names stay in `text`. The same holds for map and server rows.
 - No avatar frame colours, no "free slot" / "no free slot" words, no "Wait for a slot" button: Join is the one action, and it waits for a slot by itself.

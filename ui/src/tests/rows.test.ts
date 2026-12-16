@@ -41,7 +41,9 @@ function lineText(row: Element): string {
 /** A row as the user reads it: its name's look, its line, its button. */
 function read(row: Element | null) {
   if (!row) throw new Error("no row");
-  const button = row.querySelector<HTMLButtonElement>("button[data-running]");
+  const button = row.querySelector<HTMLButtonElement>(
+    "button[data-running]:not([data-action=joinOnMaps])"
+  );
   const reason = row.querySelector(".row-reason");
   return {
     off: row.classList.contains("off"),
@@ -166,6 +168,75 @@ describe("a friend's row", () => {
     expect(shell.sent.at(-1)).toEqual({
       type: "join",
       target: { kind: "friend", id: ID },
+    });
+  });
+
+  // spec: 02 JC-4
+  it("has the map square: on, lit while its join runs, off with the reason", () => {
+    const lobby = (maps: string[], running = false) => ({
+      ...snapshot().lobby,
+      maps,
+      running,
+    });
+    const square = (row: FriendRow, maps = ["Dust II"], running = false) => {
+      shell.push(snapshot({ friends: [row], lobby: lobby(maps, running) }));
+      const element = document.querySelector<HTMLButtonElement>(
+        "#friends .friend [data-action=joinOnMaps]"
+      );
+      if (!element) throw new Error("no map square");
+      return {
+        lit: element.classList.contains("on"),
+        disabled: element.disabled,
+        title: element.title,
+      };
+    };
+    // On in every row, out of casual too: that is what it is for.
+    const off = friend({ casual: false, map: null, score: null });
+    expect(square(off)).toEqual({
+      lit: false,
+      disabled: false,
+      title: "Join once on a lobby map: Dust II",
+    });
+    expect(square(friend({ community: true })).disabled).toBe(false);
+    // A click starts the join on the lobby maps.
+    document
+      .querySelector<HTMLButtonElement>("[data-action=joinOnMaps]")
+      ?.click();
+    expect(shell.sent.at(-1)).toEqual({
+      type: "join",
+      target: { kind: "friendOnMaps", id: ID },
+    });
+    // Its join runs: lit, Join shows Cancel, the word, and a click on it cancels.
+    const waiting = friend({ join: "waitingMap", joinOnMaps: true });
+    expect(square(waiting)).toEqual({
+      lit: true,
+      disabled: false,
+      title: "Waiting for a lobby map. Click to cancel",
+    });
+    expect(read(document.querySelector("#friends .friend"))).toMatchObject({
+      ...CANCEL,
+      reason: "waiting for a map",
+      here: false,
+    });
+    document
+      .querySelector<HTMLButtonElement>("[data-action=joinOnMaps]")
+      ?.click();
+    expect(shell.sent.at(-1)).toEqual({ type: "cancel", id: ID });
+    // Off: the row's plain join runs, no lobby map, the search runs, the user's server.
+    expect(square(friend({ join: "waiting" }))).toEqual({
+      lit: false,
+      disabled: true,
+      title: "A join to this friend runs",
+    });
+    expect(square(friend(), [])).toEqual({
+      lit: false,
+      disabled: true,
+      title: "No lobby map is checked",
+    });
+    expect(square(friend(), ["Dust II"], true).disabled).toBe(true);
+    expect(square(friend({ here: true }))).toMatchObject({
+      disabled: true,
+      title: "same server",
     });
   });
 

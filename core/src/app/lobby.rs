@@ -337,7 +337,7 @@ impl App {
                     self.stop_lobby(now, "credentials", out);
                     return;
                 };
-                self.start_attempt(now, join, credentials, out);
+                self.start_attempt(now, join, credentials, None, out);
             } else if !wanted && runs {
                 let commands = self.joins.cancel(now, join, EndReason::Lobby);
                 self.join_commands(commands, out);

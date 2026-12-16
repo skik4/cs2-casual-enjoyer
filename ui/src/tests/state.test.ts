@@ -155,6 +155,22 @@ describe("the state block", () => {
     }
   });
 
+  // spec: 02 JC-4
+  it("says a join on the lobby maps waits for a map, on the step Waiting, with Cancel", () => {
+    shell.push(
+      snapshot({
+        friends: [{ ...KOLYA, join: "waitingMap", joinOnMaps: true }],
+        joins: [{ ...friendJoin("waitingMap"), maps: ["Dust II", "Mirage"] }],
+      })
+    );
+    expect(drawn()).toMatchObject({
+      sentence:
+        "Kolya is not on a lobby map (Dust II and Mirage) now. The join goes once that changes.",
+      classes: ["step step-red", "step", "step"],
+      cancel: "Cancel",
+    });
+  });
+
   // spec: 03 §11, 07 I2
   it("says the same in Russian, as the design words it", () => {
     shell.push(snapshot({ language: "ru" }));
