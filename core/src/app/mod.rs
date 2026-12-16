@@ -1006,7 +1006,7 @@ impl App {
             }
             PresenceRequest::Cs2Check(number) => self.cs2_checked(now, number, answer, out),
             PresenceRequest::LaunchCheck(number) => self.launch_checked(now, number, answer, out),
-            PresenceRequest::OfferCheck(number) => self.offer_checked(now, number, answer),
+            PresenceRequest::OfferCheck(number) => self.offer_checked(now, number, answer, out),
         }
     }
 

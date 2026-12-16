@@ -279,7 +279,9 @@ impl App {
         let usable = self.account.usable(now);
         match in_cs2(InCs2::Running, &self.log, state.as_ref(), usable.is_ok()) {
             Step::Answered(Some(true)) => self.launch.phase = Some(LaunchPhase::Running),
-            Step::Answered(_) => self.launch.phase = Some(LaunchPhase::Offer),
+            // The footer's Launch CS2 launches, as the block's does: one click, not two
+            // (owner, 2026-12-16).
+            Step::Answered(_) => self.start_launch(now, out),
             Step::AskSteam => {
                 if let Ok(credentials) = usable {
                     let number = self.number();
@@ -295,9 +297,15 @@ impl App {
     }
 
     /// Steam's answer to the footer's question (05 §10.5): CS2 running says so, with Close
-    /// alone; no, or no answer, offers the launch. Nothing opens when a join's question took
-    /// the launch meanwhile, or when CS2 has posted since.
-    pub(super) fn offer_checked(&mut self, now: UnixMs, number: u64, answer: &crate::join::Answer) {
+    /// alone; no, or no answer, launches CS2 (owner, 2026-12-16). Nothing opens when a join's
+    /// question took the launch meanwhile, or when CS2 has posted since.
+    pub(super) fn offer_checked(
+        &mut self,
+        now: UnixMs,
+        number: u64,
+        answer: &crate::join::Answer,
+        out: &mut Vec<Effect>,
+    ) {
         if self.launch.offer_check != Some(number) {
             return;
         }
@@ -308,11 +316,18 @@ impl App {
         let user = self.account.steam_id();
         let running =
             user.and_then(|user| steam_says(InCs2::Running, answer.get(&user).map(Option::as_ref)));
-        self.launch.phase = Some(if running == Some(true) {
-            LaunchPhase::Running
+        if running == Some(true) {
+            self.launch.phase = Some(LaunchPhase::Running);
         } else {
-            LaunchPhase::Offer
-        });
+            self.start_launch(now, out);
+        }
+    }
+
+    /// Launches CS2: the launching phase, its wait, and Steam's run link (05 §10.2).
+    fn start_launch(&mut self, now: UnixMs, out: &mut Vec<Effect>) {
+        self.launch.phase = Some(LaunchPhase::Launching);
+        self.launch.wait = Some(LaunchWait::start(now));
+        out.push(Effect::Open(LAUNCH_URL.to_owned()));
     }
 
     /// A button of the launch offer (03 §3).
@@ -328,9 +343,7 @@ impl App {
                     self.launch.phase,
                     Some(LaunchPhase::Offer | LaunchPhase::Failed)
                 ) {
-                    self.launch.phase = Some(LaunchPhase::Launching);
-                    self.launch.wait = Some(LaunchWait::start(now));
-                    out.push(Effect::Open(LAUNCH_URL.to_owned()));
+                    self.start_launch(now, out);
                 }
             }
             LaunchButton::Close => self.launch = super::Launch::default(),

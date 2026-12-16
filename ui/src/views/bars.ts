@@ -59,7 +59,7 @@ export class GsiStatus {
     this.draw();
   }
 
-  /** Offers the launch, if the state still offers it. */
+  /** Launches CS2 through the core, which first asks whether it runs (05 §10.5). */
   private launch(): void {
     if (this.state === "waiting" && !this.busy) {
       this.shell.send({ type: "offerLaunch" });

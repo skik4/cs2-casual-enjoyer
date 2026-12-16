@@ -1584,7 +1584,7 @@ fn offer_check(effects: &[Effect]) -> u64 {
 
 // spec: 05 §10.5, 05 §10.4
 #[test]
-fn the_footers_offer_says_cs2_runs_already_by_the_log_and_offers_the_launch_with_it_closed() {
+fn the_footers_launch_says_cs2_runs_already_by_the_log_and_launches_it_at_once_with_it_closed() {
     let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_open());
     test.input(Input::OfferLaunch);
     assert_eq!(
@@ -1596,10 +1596,20 @@ fn the_footers_offer_says_cs2_runs_already_by_the_log_and_offers_the_launch_with
         0,
         "the hidden Launch does nothing"
     );
+    // CS2 closed: the footer's Launch CS2 launches it at once, as the block's Launch does,
+    // with no offer to press again (owner, 2026-12-16).
     let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), log_closed());
-    test.input(Input::OfferLaunch);
+    assert_eq!(opened(&test.input(Input::OfferLaunch)).len(), 1);
     let launch = test.snapshot().launch.unwrap();
-    assert_eq!((launch.phase, launch.for_join), (LaunchPhase::Offer, false));
+    assert_eq!(
+        (launch.phase, launch.for_join),
+        (LaunchPhase::Launching, false)
+    );
+    assert_eq!(
+        opened(&test.input(Input::Launch(LaunchButton::Launch))).len(),
+        0,
+        "a launch under way is not opened again"
+    );
 }
 
 // spec: 05 §10.5
@@ -1624,14 +1634,14 @@ fn without_the_log_the_footer_asks_steam_once_and_says_what_it_answered() {
     );
     let (mut test, _) = Test::new(settings(Some(1), Some(KEY), &[2]), SteamLog::unusable());
     let number = offer_check(&test.input(Input::OfferLaunch));
-    test.input(Input::Presence {
+    let effects = test.input(Input::Presence {
         request: PresenceRequest::OfferCheck(number),
         answer: BTreeMap::new(),
     });
+    assert_eq!(opened(&effects).len(), 1, "no answer launches CS2");
     assert_eq!(
         test.snapshot().launch.map(|launch| launch.phase),
-        Some(LaunchPhase::Offer),
-        "no answer offers the launch as before"
+        Some(LaunchPhase::Launching)
     );
 }
 
