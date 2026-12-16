@@ -170,10 +170,12 @@
   --z-base: 1;
   --z-dropdown: 10;
   --z-footer: 11;
-  /* The tutorial ring around its target, and the room the scrolling pages
-     keep for it at their edges (layout.css) */
+  /* The tutorial ring around its target, the gap between them (owner,
+     2026-12-16: not tight against the target), and the room the scrolling
+     pages keep for both at their edges (layout.css) */
   --tutorial-ring: 2px;
-  --tutorial-ring-room: 4px;
+  --tutorial-ring-gap: 3px;
+  --tutorial-ring-room: 6px;
   --z-tutorial-base: 9997;
   --z-tutorial-overlay: 9998;
   --z-tutorial-modal: 9999;

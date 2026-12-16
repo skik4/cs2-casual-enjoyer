@@ -141,16 +141,26 @@
 }
 
 /* The step's target: a 2px outline in the on-blue, glowing up to Steam's
-   blue and back on a 3 s cycle */
+   blue and back on a 3 s cycle; tight on a button, 3 away from a zone of the
+   window (owner, 2026-12-16) */
 .tutorial-highlight {
   position: relative;
   z-index: var(--z-tutorial-base);
   border-radius: var(--radius-control);
+  outline: var(--tutorial-ring) solid var(--chip-on);
+  outline-offset: var(--tutorial-ring-offset, 0px);
   animation: tutorialHighlightGlow 3s infinite ease-in-out;
   transition: all var(--anim-duration);
-  will-change: box-shadow;
+  will-change: outline-color;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+}
+
+/* A zone of the window, not a button: the setup's steps, the state block's
+   steps, a settings row */
+.tutorial-highlight:not(button, a),
+.tutorial-highlight.setting-row {
+  --tutorial-ring-offset: var(--tutorial-ring-gap);
 }
 
 /* Links and labels glow as one box; anything else keeps its own display, so
@@ -160,14 +170,18 @@ span.tutorial-highlight {
   display: inline-block;
 }
 
+/* The whole outline in the frames: an animation wins over the targets' own
+   "outline: none" (links, the steps), which a plain rule here would not */
 @keyframes tutorialHighlightGlow {
   0%,
   100% {
-    box-shadow: 0 0 0 var(--tutorial-ring) var(--chip-on);
+    outline: var(--tutorial-ring) solid var(--chip-on);
+    outline-offset: var(--tutorial-ring-offset, 0px);
   }
 
   50% {
-    box-shadow: 0 0 0 var(--tutorial-ring) var(--blue);
+    outline: var(--tutorial-ring) solid var(--blue);
+    outline-offset: var(--tutorial-ring-offset, 0px);
   }
 }
 

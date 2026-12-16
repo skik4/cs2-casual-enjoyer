@@ -935,16 +935,43 @@ describe("the tutorial's card", () => {
   }
 
   // spec: 07 T4
-  it("keeps room for the tutorial's ring at the scrolling pages' edges, so it is not cut", () => {
-    const ring = rules().filter((each) =>
+  it("rings a button tight and a zone of the window a little away, and keeps room for the ring at the scrolling pages' edges, so it is not cut", () => {
+    const ring = rules().find((each) =>
       each.selectors.includes(".tutorial-highlight")
     );
-    expect(ring.length).toBeGreaterThan(0);
-    const shadows = rules()
+    expect(ring?.declarations.get("outline")).toBe(
+      "var(--tutorial-ring) solid var(--chip-on)"
+    );
+    expect(ring?.declarations.get("outline-offset")).toBe(
+      "var(--tutorial-ring-offset, 0px)"
+    );
+    // Tight on a button, a gap from a zone of the window.
+    const zone = rules().find((each) =>
+      each.selectors.includes(".tutorial-highlight.setting-row")
+    );
+    expect(zone?.selectors).toContain(".tutorial-highlight:not(button, a)");
+    expect(zone?.declarations.get("--tutorial-ring-offset")).toBe(
+      "var(--tutorial-ring-gap)"
+    );
+    // The frames carry the whole outline, so a target's own "outline: none" loses.
+    const frames = rules()
       .filter((each) => each.sheet.includes("tutorial"))
-      .map((each) => each.declarations.get("box-shadow"))
-      .filter((shadow) => shadow !== undefined);
-    expect(shadows).toContain("0 0 0 var(--tutorial-ring) var(--blue)");
+      .filter((each) => each.declarations.has("outline"))
+      .filter((each) => !each.selectors.includes(".tutorial-highlight"))
+      .map((each) => [
+        each.declarations.get("outline"),
+        each.declarations.get("outline-offset"),
+      ]);
+    expect(frames).toEqual([
+      [
+        "var(--tutorial-ring) solid var(--chip-on)",
+        "var(--tutorial-ring-offset, 0px)",
+      ],
+      [
+        "var(--tutorial-ring) solid var(--blue)",
+        "var(--tutorial-ring-offset, 0px)",
+      ],
+    ]);
     for (const page of [".page-list", ".settings-page"]) {
       const room = rules().find((each) => each.selectors.includes(page));
       expect(room?.declarations.get("padding"), page).toBe(
@@ -963,8 +990,9 @@ describe("the tutorial's card", () => {
       Number.parseFloat(
         variables.map((each) => each.get(name)).find(Boolean) ?? "NaN"
       );
+    expect(value("--tutorial-ring-gap")).toBeGreaterThan(0);
     expect(value("--tutorial-ring-room")).toBeGreaterThanOrEqual(
-      value("--tutorial-ring")
+      value("--tutorial-ring") + value("--tutorial-ring-gap")
     );
   });
 
