@@ -164,20 +164,7 @@ impl MapSource for MapTargets<'_> {
             // the marked players for a candidate who moves meanwhile (04 §8.6).
             JoinId::Map(_) | JoinId::LobbyMaps => PassOver {
                 excluded: self.finder.excluded().clone(),
-                not_prime_servers: self
-                    .finder
-                    .store
-                    .not_prime_servers
-                    .keys()
-                    .copied()
-                    .chain(
-                        self.finder
-                            .current_servers(self.location)
-                            .iter()
-                            .filter(|server| self.finder.counts_not_prime(server))
-                            .map(|server| server.server_id),
-                    )
-                    .collect(),
+                not_prime_servers: self.finder.not_prime_server_ids(self.location),
                 not_prime_players: self.finder.store.not_prime.keys().copied().collect(),
             },
             _ => PassOver::default(),

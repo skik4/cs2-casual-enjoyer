@@ -657,6 +657,23 @@ impl MapFinder {
         self.store.not_prime_servers.contains_key(&server)
     }
 
+    /// The servers that count as not Prime (04 §8.6): the marked ones, and those the finder
+    /// shows a marked player on. One answer for map joins, `lobby-maps` and the lobby server.
+    #[must_use]
+    pub fn not_prime_server_ids(&self, location: &Location) -> BTreeSet<GameServerId> {
+        self.store
+            .not_prime_servers
+            .keys()
+            .copied()
+            .chain(
+                self.current_servers(location)
+                    .iter()
+                    .filter(|server| self.counts_not_prime(server))
+                    .map(|server| server.server_id),
+            )
+            .collect()
+    }
+
     /// Whether a server counts as not Prime: marked, or a marked player plays on it
     /// (04 §8.6).
     #[must_use]

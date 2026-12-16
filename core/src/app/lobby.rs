@@ -1,6 +1,8 @@
 //! The lobby in the app (09): its inputs, the step that keeps its attempts in line with
 //! what it wants after every event, and what the page draws of it.
 
+use std::collections::BTreeSet;
+
 use serde::Serialize;
 
 use super::{App, Effect, JoinRequest};
@@ -167,15 +169,9 @@ struct Facts {
     members: Vec<Member>,
     server: Option<LobbyServer>,
     joinable: bool,
-    /// The user is on the excluded server the search leaves, where no member plays: the
-    /// user counts as on no lobby map (04 §7.7; owner, 2026-12-16).
+    /// The user is on the excluded server the search leaves: the user counts as on no lobby
+    /// map (04 §7.7; owner, 2026-12-16).
     leaving: bool,
-}
-
-/// A member counts as playing on the server as the lobby server counts them (09 LB-2): in a
-/// casual match on an official server, not over.
-fn plays_on(member: &Member, server: Option<GameServerId>) -> bool {
-    server.is_some() && member.server == server && member.casual && member.official && !member.over
 }
 
 impl App {
@@ -246,26 +242,20 @@ impl App {
     }
 
     /// Whether "Exclude" on the server asks "Start a new search?" (04 §7.7; owner,
-    /// 2026-12-16): the user plays on it, in a casual match on a lobby map, and no lobby
-    /// server elsewhere draws the user, so the search would have nothing to do; no member
-    /// plays there, which would make it the lobby server; and the search may start, or runs.
+    /// 2026-12-16): the user plays on it, in a casual match on a lobby map, and with the
+    /// server excluded no lobby server would draw the user elsewhere, so the search would have
+    /// nothing to do; and the search may start, or runs. Members on the server do not count
+    /// once it is excluded: the user leaves them.
     pub(super) fn may_leave(&self, now: UnixMs, server: GameServerId) -> bool {
-        let facts = self.lobby_facts(now);
+        let facts = self.lobby_facts_skipping(now, Some(server));
         let on_lobby_map = facts
             .location
             .map_to_block
             .as_ref()
             .is_some_and(|map| facts.active.contains(map));
-        let member_there = facts
-            .members
-            .iter()
-            .any(|member| plays_on(member, Some(server)));
-        // Members on another server: the search goes to them anyway (09 LB-5).
-        let elsewhere = facts.server.as_ref().is_some_and(|lobby| !lobby.user);
         facts.location.server == Some(server)
             && on_lobby_map
-            && !member_there
-            && !elsewhere
+            && facts.server.is_none()
             && (self.lobby.running() || self.can_start(&facts))
     }
 
@@ -363,12 +353,8 @@ impl App {
                 self.lobby_attempts(now, &[], &[], out);
             }
         }
-        // Off the server it was to leave, or with a member come to play there, the search
-        // forgets it (04 §7.7); the facts follow.
-        if self.lobby.leave().is_some()
-            && (self.lobby.leave() != facts.location.server
-                || (self.lobby.running() && !facts.leaving))
-        {
+        // Off the server it was to leave, the search forgets it (04 §7.7); the facts follow.
+        if self.lobby.leave().is_some() && self.lobby.leave() != facts.location.server {
             self.lobby.set_leave(None);
             facts = self.lobby_facts(now);
         } else if self.lobby.leave().is_none() && facts.leaving {
@@ -432,6 +418,22 @@ impl App {
     }
 
     fn lobby_facts(&self, now: UnixMs) -> Facts {
+        self.lobby_facts_skipping(now, None)
+    }
+
+    /// The servers that cannot be the lobby server (04 §7.7, §8.6; owner, 2026-12-16): the
+    /// excluded ones, and with "Prime only" those that count not Prime, as map joins skip
+    /// them. Each app has its own: nothing passes between the members' apps.
+    fn lobby_skips(&self, location: &Location) -> BTreeSet<GameServerId> {
+        let mut skips = self.finder.excluded().clone();
+        if self.finder.prime_only() {
+            skips.extend(self.finder.not_prime_server_ids(location));
+        }
+        skips
+    }
+
+    /// The facts, as if `extra` were skipped too: what excluding it would make of them.
+    fn lobby_facts_skipping(&self, now: UnixMs, extra: Option<GameServerId>) -> Facts {
         let location = self.location(now);
         let state = self.user_state(now);
         let active = self.lobby.active_maps(self.casual.rotation());
@@ -454,14 +456,23 @@ impl App {
                 member
             })
             .collect();
-        // "Start a new search" leaves the excluded server the user is on, unless a member
-        // plays there: the lobby server ignores exclusions (04 §7.7; 09 LB-5).
+        // A skipped server is no place to gather: neither the members nor the user on it
+        // count toward the lobby server (04 §7.7, §8.6).
+        let mut skips = self.lobby_skips(&location);
+        skips.extend(extra);
+        let counted: Vec<Member> = members
+            .iter()
+            .filter(|member| !member.server.is_some_and(|server| skips.contains(&server)))
+            .cloned()
+            .collect();
+        let skipped_here = location
+            .server
+            .is_some_and(|server| skips.contains(&server));
+        // "Start a new search" leaves the excluded server the user is on, members there or
+        // not: it is no lobby server (04 §7.7).
         let leaving = self.lobby.running()
             && location.server.is_some()
-            && self.lobby.leave() == location.server
-            && !members
-                .iter()
-                .any(|member| plays_on(member, location.server));
+            && self.lobby.leave() == location.server;
         let user = User {
             server: location.server,
             casual_map: if leaving {
@@ -470,7 +481,11 @@ impl App {
                 location.map_to_block.as_deref()
             },
         };
-        let server = crate::lobby::lobby_server(&active, user, &members);
+        let gathering = User {
+            casual_map: if skipped_here { None } else { user.casual_map },
+            ..user
+        };
+        let server = crate::lobby::lobby_server(&active, gathering, &counted);
         let joinable = self
             .finder
             .maps(&location, self.casual.names())
@@ -603,6 +618,20 @@ impl App {
         }
         if let Some(server) = facts.server.as_ref().filter(|server| server.user) {
             return self.on_lobby_server(facts, server);
+        }
+        // On a server this app skips, with no lobby server elsewhere and no wish to leave, the
+        // search sits where the user plays: say so as it would there, alone or with the
+        // members on it (04 §7.7).
+        if facts.server.is_none() && !facts.leaving {
+            let user = User {
+                server: facts.location.server,
+                casual_map: facts.location.map_to_block.as_deref(),
+            };
+            if let Some(server) = crate::lobby::lobby_server(&facts.active, user, &facts.members)
+                .filter(|server| server.user)
+            {
+                return self.on_lobby_server(facts, &server);
+            }
         }
         let connecting = |join: &JoinId| {
             self.joins

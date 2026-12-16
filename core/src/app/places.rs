@@ -104,8 +104,8 @@ pub struct PlaceView {
     /// Marked not Prime (04 §8.6).
     pub not_prime: bool,
     /// After "Exclude", the line asks "Start a new search?" (04 §7.7): the user plays on
-    /// this server, on a lobby map, where no member plays, and the lobby's search may start
-    /// or runs.
+    /// this server, on a lobby map, with no lobby server once it is excluded, and the lobby's
+    /// search may start or runs.
     pub may_leave: bool,
 }
 

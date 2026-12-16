@@ -2179,10 +2179,10 @@ fn a_new_search_after_excluding_the_server_the_user_is_on_leaves_it_for_another(
 
 // spec: 04 §7.7, 09 LB-5
 #[test]
-fn a_new_search_stays_with_a_member_on_the_excluded_server_and_ends_with_return() {
+fn a_new_search_leaves_members_on_the_excluded_server_and_ends_with_return() {
     let server = GameServerId::parse(SERVER).unwrap();
-    // A member comes to play on the excluded server while the search leaves it: it is the
-    // lobby server, and the search stays (09 LB-5).
+    // A member comes to play on the excluded server while the search leaves it: an excluded
+    // server is no lobby server, and the search goes on (owner, 2026-12-16).
     let mut test = lobby_test(
         log_open(),
         &[2],
@@ -2206,8 +2206,8 @@ fn a_new_search_stays_with_a_member_on_the_excluded_server_and_ends_with_return(
             (id(2), on_official("de_dust2", SERVER)),
         ]),
     });
-    assert_eq!(test.app.lobby.leave(), None);
-    assert_eq!(running_lobby_attempts(&test), Vec::<JoinId>::new());
+    assert_eq!(test.app.lobby.leave(), Some(server));
+    assert_eq!(running_lobby_attempts(&test), [JoinId::LobbyMaps]);
 
     // Return takes the wish to leave away with the exclusion.
     let mut test = lobby_test(log_open(), &[], &[(1, on_official("de_dust2", SERVER))]);
@@ -2252,7 +2252,9 @@ fn a_new_search_stays_with_a_member_on_the_excluded_server_and_ends_with_return(
     assert!(!test.snapshot().lobby.running);
     assert_eq!(test.app.lobby.leave(), None);
 
-    // A member plays on the excluded server: it is the lobby server, and nothing is asked.
+    // A member plays on the server and the search runs: excluded, it is no lobby server, so
+    // the question stands, the block still says they play together, and the yes leaves the
+    // member there.
     let mut test = lobby_test(
         log_open(),
         &[2],
@@ -2265,11 +2267,97 @@ fn a_new_search_stays_with_a_member_on_the_excluded_server_and_ends_with_return(
         post: match_post(1, "de_dust2", "casual"),
         lines: Vec::new(),
     });
+    test.input(Input::Join(JoinRequest::Lobby));
+    assert!(matches!(
+        test.snapshot().lobby.state,
+        LobbyState::Together { .. }
+    ));
     test.input(Input::ExcludeServer { server, on: true });
     let place = test.snapshot().maps.place.expect("the current server");
-    assert!(!place.may_leave);
+    assert!(place.may_leave);
+    assert!(
+        matches!(test.snapshot().lobby.state, LobbyState::Together { .. }),
+        "no lobby server, but the search sits with the member"
+    );
     test.input(Input::NewSearch { server });
-    assert!(!test.snapshot().lobby.running);
+    assert!(test.snapshot().lobby.running);
+    assert_eq!(running_lobby_attempts(&test), [JoinId::LobbyMaps]);
+}
+
+// spec: 09 LB-2, 04 §7.7, 04 §8.6
+#[test]
+fn the_lobby_server_is_never_an_excluded_server_nor_with_prime_only_one_marked_not_prime() {
+    const OTHER: &str = "90071992547409922";
+    let server = GameServerId::parse(SERVER).unwrap();
+    let other = GameServerId::parse(OTHER).unwrap();
+    let lobby_server = |test: &Test| {
+        test.app
+            .lobby_target(test.now)
+            .servers
+            .first()
+            .map(|(id, ..)| *id)
+    };
+    // Two members on the user's server, one on another: the user's is the lobby server.
+    let mut test = lobby_test(
+        log_open(),
+        &[2, 3],
+        &[
+            (1, on_official("de_dust2", SERVER)),
+            (2, on_official("de_dust2", SERVER)),
+            (3, on_official("de_dust2", OTHER)),
+        ],
+    );
+    test.input(Input::Gsi {
+        post: match_post(1, "de_dust2", "casual"),
+        lines: Vec::new(),
+    });
+    test.input(Input::Join(JoinRequest::Lobby));
+    assert_eq!(lobby_server(&test), Some(server));
+    assert_eq!(running_lobby_attempts(&test), Vec::<JoinId>::new());
+    // Excluded, it is no place to gather: the member elsewhere draws the user, who plays on
+    // meanwhile, and nothing asks (the search goes there anyway).
+    test.input(Input::ExcludeServer { server, on: true });
+    assert_eq!(lobby_server(&test), Some(other));
+    assert_eq!(running_lobby_attempts(&test), [JoinId::LobbyServer]);
+    assert!(
+        !test
+            .snapshot()
+            .maps
+            .place
+            .expect("the current server")
+            .may_leave
+    );
+
+    // With "Prime only", a server marked not Prime is no lobby server either; without it, it is.
+    let mut test = lobby_test(
+        log_open(),
+        &[2, 3],
+        &[
+            (1, on_official("de_dust2", SERVER)),
+            (2, on_official("de_dust2", OTHER)),
+            (3, on_official("de_dust2", OTHER)),
+        ],
+    );
+    test.input(Input::Gsi {
+        post: match_post(1, "de_dust2", "casual"),
+        lines: Vec::new(),
+    });
+    test.input(Input::Join(JoinRequest::Lobby));
+    assert_eq!(lobby_server(&test), Some(other));
+    test.input(Input::NotPrime {
+        server: other,
+        on: true,
+    });
+    test.input(Input::SetPrimeOnly(false));
+    assert_eq!(
+        lobby_server(&test),
+        Some(other),
+        "Prime only off: the mark counts for nothing"
+    );
+    test.input(Input::SetPrimeOnly(true));
+    // The user's own server gathers now: the attempt toward the other is there already, and
+    // the engine ends it as joined (09 LB-12).
+    assert_eq!(lobby_server(&test), Some(server));
 }
 
 // spec: 04 §7.7, 09 LB-4
