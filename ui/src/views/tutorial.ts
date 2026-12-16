@@ -1,5 +1,5 @@
-// The tutorial (07 §5; design/plan.md, stage 9): a floating card through twelve steps, the
-// control it speaks of outlined, a made-up friend on steps 4, 5 and 9. The core pauses the
+// The tutorial (07 §5; design/plan.md, stage 9): a floating card through fourteen steps, the
+// control it speaks of outlined, a made-up friend on steps 4, 5 and 8. The core pauses the
 // friends refresh while it runs and remembers once it is finished or skipped (07 T2, T7;
 // owner's decision of 2026-11-07). Clicks on the lobby's controls tell the core nothing
 // while it runs; a click on the step's own target goes on.
@@ -35,7 +35,7 @@ export const COPY_FEEDBACK_MS = 2000;
 export const RELEASES_URL =
   "https://github.com/skik4/cs2-casual-enjoyer/releases";
 
-const STEP_COUNT = 12;
+const STEP_COUNT = 14;
 
 /**
  * What each step points at (07 §5, stage 9's table): the first selector that finds a shown
@@ -51,12 +51,15 @@ const TARGETS: string[][] = [
   // "Change maps", which opens the lobby maps window (09 LB-16).
   ["#state-block [data-action=editMaps]"],
   ["#state-block [data-action=lobbyStart]"],
-  // The check box is in the Search section of Settings (02 AP-8).
-  ["#setting-wait-elsewhere"],
   // The made-up friend's map square (02 JC-4; owner, 2026-12-16).
   ["#friends .friend:first-child [data-action=joinOnMaps]"],
   ["#state-block .steps"],
   [],
+  // Settings after the joins (owner, 2026-12-16): the Search section's check boxes
+  // (02 AP-8), the player sources (04 §4), the custom friends (02 §15).
+  ["#settings"],
+  ["#sources-section"],
+  ["#custom-section"],
   [],
 ];
 
@@ -64,7 +67,7 @@ const TARGETS: string[][] = [
  * The steps with the made-up friend heading the list (07 T5): Join, the lobby's square and
  * the map square.
  */
-const MOCK_STEPS = new Set([3, 4, 8]);
+const MOCK_STEPS = new Set([3, 4, 7]);
 
 /**
  * The lobby's controls, whose clicks tell the core nothing while the tutorial runs (07 §5,
@@ -76,8 +79,9 @@ const LOBBY_CONTROLS =
 
 /**
  * The page each step shows (07 T1): Settings for the first three, whose targets are in its
- * setup, Friends from Join on, but for Settings' "Wait on another server" (02 AP-8). The
- * core still names Settings `account`.
+ * setup, Friends from Join on, Settings again for its search, player sources and custom
+ * friends after the joins (owner, 2026-12-16), Friends for the end. The core still names
+ * Settings `account`.
  */
 export const STEP_VIEWS: ViewName[] = [
   "account",
@@ -87,10 +91,12 @@ export const STEP_VIEWS: ViewName[] = [
   "friends",
   "friends",
   "friends",
+  "friends",
+  "friends",
+  "friends",
   "account",
-  "friends",
-  "friends",
-  "friends",
+  "account",
+  "account",
   "friends",
 ];
 
@@ -121,6 +127,42 @@ function keysLine(): HTMLElement {
   );
 }
 
+/** The card's room from the window's edges, and its gap from the target (07 T3). */
+const CARD_MARGIN = 20;
+const CARD_GAP = 10;
+
+/** The room a zone's ring takes outside it: 2 px wide, 3 px away (07 T4; tutorial.css). */
+const RING_ROOM = 6;
+
+/**
+ * How far to scroll the target's page so the card fits under or over the target, when
+ * neither fits as it stands (owner, 2026-12-16: a Settings section stood under its card):
+ * positive scrolls down, negative up, 0 leaves it. Under is tried first, as placeCard does;
+ * a scroll that the page has no room for, or that would take the target's top, with its
+ * ring, out of the page, is not made.
+ */
+export function roomScroll(
+  target: { top: number; bottom: number },
+  card: number,
+  view: number,
+  page: { top: number; scrollTop: number; scrollMax: number }
+): number {
+  // Whole pixels, rounded up: a page scrolls by whole pixels, and a fraction short of
+  // the room still leaves the card centred over the target.
+  const below = Math.ceil(
+    target.bottom + CARD_GAP + card - (view - CARD_MARGIN)
+  );
+  const above = Math.ceil(CARD_MARGIN + card + CARD_GAP - target.top);
+  if (below <= 0 || above <= 0) return 0;
+  if (
+    below <= page.scrollMax - page.scrollTop &&
+    target.top - below >= page.top + RING_ROOM
+  )
+    return below;
+  if (above <= page.scrollTop) return -above;
+  return 0;
+}
+
 /**
  * Where the card goes (07 T3): below, above, right, left, else centred. `rail` is the side
  * rail's width: the card keeps its margin from the rail, not from the window's edge, as the
@@ -133,8 +175,8 @@ export function placeCard(
   forceAbove = false,
   rail = 0
 ): { left: number; top: number } {
-  const margin = 20;
-  const gap = 10;
+  const margin = CARD_MARGIN;
+  const gap = CARD_GAP;
   const centred = {
     left: (view.width - card.width) / 2,
     top: (view.height - card.height) / 2,
@@ -230,7 +272,7 @@ export class Tutorial {
     }
     this.step = step;
     this.showView(STEP_VIEWS[step] ?? "friends");
-    // 07 T5: the made-up friend heads the list on steps 4, 5 and 9.
+    // 07 T5: the made-up friend heads the list on steps 4, 5 and 8.
     this.lists.lead = MOCK_STEPS.has(step) ? [{ ...MOCK_FRIEND }] : [];
     this.lists.draw();
     this.drawCard();
@@ -352,6 +394,11 @@ export class Tutorial {
     if (target) {
       target.classList.add("tutorial-highlight");
       this.highlighted = target;
+      // A section low on Settings comes into view (owner, 2026-12-16). The tests' page,
+      // jsdom, has no scrollIntoView.
+      (target as Partial<Pick<Element, "scrollIntoView">>).scrollIntoView?.({
+        block: "nearest",
+      });
     }
   }
 
@@ -365,6 +412,20 @@ export class Tutorial {
     if (!modal) return;
     const target = this.target();
     const rect = modal.getBoundingClientRect();
+    const page = target?.closest(".app-view");
+    if (target && page) {
+      const box = page.getBoundingClientRect();
+      page.scrollTop += roomScroll(
+        target.getBoundingClientRect(),
+        rect.height || 240,
+        window.innerHeight,
+        {
+          top: box.top,
+          scrollTop: page.scrollTop,
+          scrollMax: page.scrollHeight - page.clientHeight,
+        }
+      );
+    }
     const spot = placeCard(
       target?.getBoundingClientRect() ?? null,
       { width: rect.width || 504, height: rect.height || 240 },
@@ -378,7 +439,7 @@ export class Tutorial {
 
   /**
    * 07 T6, stage 9: on step 4 a Join click goes on, on step 5 the square's click goes on,
-   * on step 9 the map square's;
+   * on step 8 the map square's;
    * an in-lobby square never reaches the core while the tutorial runs, and from step 4 on
    * nothing else in the list does either.
    */
@@ -387,7 +448,7 @@ export class Tutorial {
     if (
       (this.step === 3 && action === "join") ||
       (this.step === 4 && action === "lobby") ||
-      (this.step === 8 && action === "joinOnMaps")
+      (this.step === 7 && action === "joinOnMaps")
     ) {
       this.go(this.step + 1);
       return true;
@@ -406,8 +467,9 @@ export class Tutorial {
     event.preventDefault();
     event.stopPropagation();
     const target = this.target();
-    if (target && (target === control || target.contains(control)))
-      this.go(this.step + 1);
+    // Only the target itself goes on: a check box inside an outlined zone, such as the
+    // Search section, does nothing (owner, 2026-12-16).
+    if (target === control) this.go(this.step + 1);
   }
 
   /**

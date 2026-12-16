@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import page from "../../index.html?raw";
 import { App } from "../app";
 import { setLanguage } from "../i18n";
-import { MOCK_FRIEND, placeCard } from "../views/tutorial";
+import { MOCK_FRIEND, placeCard, roomScroll } from "../views/tutorial";
 import { FakeShell, friend, snapshot } from "./fixtures";
 
 function mount(): { shell: FakeShell; app: App } {
@@ -54,6 +54,40 @@ describe("the tutorial's card", () => {
   const view = { width: 850, height: 900 };
 
   // spec: 07 T3
+  it("scrolls the target's page to make room under or over a target the card would cover, as far as the page goes", () => {
+    const page = { top: 40, scrollTop: 100, scrollMax: 300 };
+    // A Settings section of 240 under a card of 334, in a window 800 high.
+    const section = { top: 312, bottom: 552 };
+    expect(roomScroll(section, 334, 800, page)).toBe(116);
+    // A fraction short scrolls a whole pixel.
+    expect(roomScroll({ top: 295.5, bottom: 535.56 }, 334.75, 900, page)).toBe(
+      1
+    );
+    // No room to scroll down: up, so the card fits over it.
+    expect(
+      roomScroll({ top: 300, bottom: 540 }, 334, 800, {
+        ...page,
+        scrollMax: 150,
+      })
+    ).toBe(-64);
+    // A card that fits already leaves the page as it is.
+    expect(roomScroll({ top: 60, bottom: 90 }, 334, 800, page)).toBe(0);
+    expect(roomScroll({ top: 600, bottom: 630 }, 334, 800, page)).toBe(0);
+    // Not so far that the top of a zone's ring goes under the page's edge.
+    expect(
+      roomScroll({ top: 258, bottom: 650 }, 334, 800, {
+        top: 40,
+        scrollTop: 0,
+        scrollMax: 300,
+      })
+    ).toBe(0);
+    // Neither way has room: nothing.
+    expect(
+      roomScroll(section, 334, 800, { top: 40, scrollTop: 0, scrollMax: 50 })
+    ).toBe(0);
+  });
+
+  // spec: 07 T3
   it("goes below its target, else above, else beside, and centres with none", () => {
     const at = (top: number, left = 300) => new DOMRect(left, top, 100, 30);
     expect(placeCard(at(100), card, view).top).toBe(140);
@@ -99,7 +133,7 @@ describe("the tutorial", () => {
   // spec: 07 T2, 07 T7
   it("starts by itself until it was finished or skipped, and tells the core", () => {
     shell.push(snapshot({ tutorialDone: false }));
-    expect(counter()).toBe("1 of 12");
+    expect(counter()).toBe("1 of 14");
     expect(shell.sent).toContainEqual({ type: "tutorial", running: true });
   });
 
@@ -118,9 +152,9 @@ describe("the tutorial", () => {
       shell.sent.filter((input) => input.type === "tutorial")
     ).toHaveLength(1);
     key("ArrowRight");
-    expect(counter()).toBe("2 of 12");
+    expect(counter()).toBe("2 of 14");
     key("ArrowLeft");
-    expect(counter()).toBe("1 of 12");
+    expect(counter()).toBe("1 of 14");
     // Enter and Backspace are no longer the tutorial's: Enter reaches the page.
     const enter = new KeyboardEvent("keydown", {
       key: "Enter",
@@ -129,10 +163,10 @@ describe("the tutorial", () => {
     });
     document.dispatchEvent(enter);
     expect(enter.defaultPrevented).toBe(false);
-    expect(counter()).toBe("1 of 12");
+    expect(counter()).toBe("1 of 14");
     key("ArrowRight");
     key("Backspace");
-    expect(counter()).toBe("2 of 12");
+    expect(counter()).toBe("2 of 14");
     // A held arrow walks one step; Alt with an arrow is the browser's.
     for (const init of [{ repeat: true }, { altKey: true }])
       document.dispatchEvent(
@@ -142,16 +176,16 @@ describe("the tutorial", () => {
           ...init,
         })
       );
-    expect(counter()).toBe("2 of 12");
+    expect(counter()).toBe("2 of 14");
     key("ArrowLeft");
-    expect(counter()).toBe("1 of 12");
+    expect(counter()).toBe("1 of 14");
     // Typing in a field keeps its keys.
     const field = document.querySelector<HTMLInputElement>("input");
     expect(field).not.toBeNull();
     field?.dispatchEvent(
       new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
     );
-    expect(counter()).toBe("1 of 12");
+    expect(counter()).toBe("1 of 14");
     key("Escape");
     expect(counter()).toBeUndefined();
     expect(
@@ -160,7 +194,7 @@ describe("the tutorial", () => {
   });
 
   // spec: 07 T1, 07 T4, 07 T8, 07 §5
-  it("walks the twelve steps on their tabs, outlining each target, and leaves Friends at its end", () => {
+  it("walks the fourteen steps on their tabs, outlining each target, and leaves Friends at its end", () => {
     shell.push(snapshot({ lobby: LOBBY }));
     app.tutorial.start();
     // The core opens the setup for editing, as the start asks it to (07 T1).
@@ -169,14 +203,14 @@ describe("the tutorial", () => {
       snapshot({ lobby: LOBBY, account: { ...base.account, panel: "editing" } })
     );
     const steps: [string, string, string | null][] = [];
-    for (let step = 1; step <= 12; step += 1) {
+    for (let step = 1; step <= 14; step += 1) {
       const target = document.querySelector(".tutorial-highlight");
       steps.push([
         document.querySelector(".tutorial-title")?.textContent ?? "",
         app.currentView(),
         target ? targetName(target) : null,
       ]);
-      if (step < 12) key("ArrowRight");
+      if (step < 14) key("ArrowRight");
     }
     expect(steps).toEqual([
       ["Casual Enjoyer", "account", null],
@@ -186,10 +220,12 @@ describe("the tutorial", () => {
       ["The lobby", "friends", "lobby"],
       ["Lobby maps", "friends", "editMaps"],
       ["Start search", "friends", "lobbyStart"],
-      ["Wait on another server", "account", "setting-wait-elsewhere"],
       ["Join on a lobby map", "friends", "joinOnMaps"],
       ["Steps", "friends", "steps"],
       ["Error dialogs", "friends", null],
+      ["Search settings", "account", "settings"],
+      ["Player sources", "account", "sources-section"],
+      ["Custom friends", "account", "custom-section"],
       ["Done", "friends", null],
     ]);
     expect(
@@ -208,13 +244,13 @@ describe("the tutorial", () => {
     expect(document.querySelectorAll(".tutorial-keys .key-cap")).toHaveLength(
       3
     );
-    // Step 11 names the question mark at the rail's foot.
+    // The last step names the question mark at the rail's foot.
     expect(document.querySelector(".tutorial-content")?.textContent).toContain(
       "The tutorial opens again from the question mark at the foot of the side rail."
     );
     // Enter on the last step no longer finishes; the right arrow does (07 T8).
     key("Enter");
-    expect(counter()).toBe("12 of 12");
+    expect(counter()).toBe("14 of 14");
     key("ArrowRight");
     expect(counter()).toBeUndefined();
     expect(app.currentView()).toBe("friends");
@@ -229,7 +265,7 @@ describe("the tutorial", () => {
         tutorialDone: false,
       })
     );
-    expect(counter()).toBe("1 of 12");
+    expect(counter()).toBe("1 of 14");
     for (let step = 1; step <= 3; step += 1) key("ArrowRight");
     expect(app.currentView()).toBe("friends");
     key("Escape");
@@ -246,9 +282,9 @@ describe("the tutorial", () => {
         tutorialDone: false,
       })
     );
-    expect(counter()).toBe("1 of 12");
+    expect(counter()).toBe("1 of 14");
     for (let step = 1; step < 6; step += 1) key("ArrowRight");
-    expect(counter()).toBe("6 of 12");
+    expect(counter()).toBe("6 of 14");
     const target = document.querySelector<HTMLButtonElement>(
       ".tutorial-highlight"
     );
@@ -264,7 +300,7 @@ describe("the tutorial", () => {
     shell.push(snapshot({ lobby: LOBBY }));
     app.tutorial.start();
     for (let step = 1; step < 4; step += 1) key("ArrowRight");
-    expect(counter()).toBe("4 of 12");
+    expect(counter()).toBe("4 of 14");
     const first = () =>
       document.querySelector("#friends .friend")?.getAttribute("data-id");
     expect(first()).toBe(MOCK_FRIEND.steamId);
@@ -272,11 +308,11 @@ describe("the tutorial", () => {
     document
       .querySelector<HTMLElement>("#friends .friend [data-action=join]")
       ?.click();
-    expect(counter()).toBe("5 of 12");
+    expect(counter()).toBe("5 of 14");
     document
       .querySelector<HTMLElement>("#friends .friend [data-action=lobby]")
       ?.click();
-    expect(counter()).toBe("6 of 12");
+    expect(counter()).toBe("6 of 14");
     expect(
       shell.sent.slice(sent).filter((input) => input.type !== "setView")
     ).toEqual([]);
@@ -290,7 +326,7 @@ describe("the tutorial", () => {
     shell.push(snapshot({ lobby: LOBBY }));
     app.tutorial.start();
     for (let step = 1; step < 6; step += 1) key("ArrowRight");
-    expect(counter()).toBe("6 of 12");
+    expect(counter()).toBe("6 of 14");
     const sent = shell.sent.length;
     // Step 6 names the link it points at (07 §5).
     expect(document.querySelector(".tutorial-content")?.textContent).toBe(
@@ -301,7 +337,7 @@ describe("the tutorial", () => {
         "#state-block [data-action=editMaps]"
       );
     link()?.click();
-    expect(counter(), "Change maps is the step's target").toBe("7 of 12");
+    expect(counter(), "Change maps is the step's target").toBe("7 of 14");
     // It goes on and opens nothing while the tutorial runs.
     expect(
       document.getElementById("lobby-maps")?.classList.contains("hidden")
@@ -309,15 +345,20 @@ describe("the tutorial", () => {
     document
       .querySelector<HTMLElement>("#state-block [data-action=lobbyStart]")
       ?.click();
-    expect(counter()).toBe("8 of 12");
+    expect(counter()).toBe("8 of 14");
+    document
+      .querySelector<HTMLElement>(
+        "#friends .friend:first-child [data-action=joinOnMaps]"
+      )
+      ?.click();
+    expect(counter()).toBe("9 of 14");
+    // The settings are no step's target here, and reach the core no more than they do.
     document.querySelector<HTMLElement>("#setting-wait-elsewhere")?.click();
-    expect(counter()).toBe("9 of 12");
-    // The other settings are no step's target, and reach the core no more than it does.
     document.querySelector<HTMLElement>("#setting-pause-in-menu")?.click();
     document.querySelector<HTMLElement>("#setting-prime-only")?.click();
     link()?.click();
     document.querySelector<HTMLElement>("[data-lobby-map=de_cbble]")?.click();
-    expect(counter(), "not the step's target: nothing").toBe("9 of 12");
+    expect(counter(), "not the step's target: nothing").toBe("9 of 14");
     expect(
       document.getElementById("lobby-maps")?.classList.contains("hidden")
     ).toBe(true);
@@ -346,7 +387,7 @@ describe("the tutorial", () => {
     );
     app.tutorial.start();
     key("ArrowRight");
-    expect(counter()).toBe("2 of 12");
+    expect(counter()).toBe("2 of 14");
     const sent = shell.sent.length;
     document
       .querySelector<HTMLElement>(
@@ -359,11 +400,11 @@ describe("the tutorial", () => {
     expect(
       shell.sent.slice(sent).filter((input) => input.type !== "setView")
     ).toEqual([]);
-    expect(counter()).toBe("2 of 12");
+    expect(counter()).toBe("2 of 14");
 
     key("ArrowRight");
     key("ArrowRight");
-    expect(counter()).toBe("4 of 12");
+    expect(counter()).toBe("4 of 14");
     const join = () =>
       document.querySelector(
         `#friends .friend[data-id='${MOCK_FRIEND.steamId}'] [data-action=join]`
@@ -380,15 +421,15 @@ describe("the tutorial", () => {
         `#friends .friend[data-id='${MOCK_FRIEND.steamId}'] [data-action=lobby]`
       )
       ?.click();
-    expect(counter()).toBe("4 of 12");
+    expect(counter()).toBe("4 of 14");
   });
 
   // spec: 07 §5, 07 T5, 07 T6, 02 JC-4
-  it("puts the made-up friend first on step 9, where the map square goes on and reaches nobody", () => {
+  it("puts the made-up friend first on step 8, where the map square goes on and reaches nobody", () => {
     shell.push(snapshot({ lobby: LOBBY }));
     app.tutorial.start();
-    for (let step = 1; step < 9; step += 1) key("ArrowRight");
-    expect(counter()).toBe("9 of 12");
+    for (let step = 1; step < 8; step += 1) key("ArrowRight");
+    expect(counter()).toBe("8 of 14");
     const square = document.querySelector<HTMLButtonElement>(
       "#friends .friend:first-child [data-action=joinOnMaps]"
     );
@@ -405,18 +446,18 @@ describe("the tutorial", () => {
     ]);
     const sent = shell.sent.length;
     square?.click();
-    expect(counter()).toBe("10 of 12");
+    expect(counter()).toBe("9 of 14");
     expect(
       shell.sent.slice(sent).filter((input) => input.type !== "setView")
     ).toEqual([]);
     expect(
       document.querySelector("#friends .friend")?.getAttribute("data-id"),
-      "gone after step 9"
+      "gone after step 8"
     ).not.toBe(MOCK_FRIEND.steamId);
   });
 
   // spec: 07 §5, 02 JC-4
-  it("points step 9 at the map square shown off on a first start", () => {
+  it("points step 8 at the map square shown off on a first start", () => {
     const base = snapshot();
     shell.push(
       snapshot({
@@ -424,8 +465,8 @@ describe("the tutorial", () => {
         tutorialDone: false,
       })
     );
-    for (let step = 1; step < 9; step += 1) key("ArrowRight");
-    expect(counter()).toBe("9 of 12");
+    for (let step = 1; step < 8; step += 1) key("ArrowRight");
+    expect(counter()).toBe("8 of 14");
     const square = document.querySelector<HTMLButtonElement>(
       ".tutorial-highlight"
     );
@@ -433,9 +474,9 @@ describe("the tutorial", () => {
     expect(square?.disabled).toBe(true);
     expect(square?.title).toBe("No lobby map is checked");
     square?.click();
-    expect(counter()).toBe("9 of 12");
+    expect(counter()).toBe("8 of 14");
     key("ArrowRight");
-    expect(counter()).toBe("10 of 12");
+    expect(counter()).toBe("9 of 14");
   });
 
   // spec: 07 §5, 09 LB-2
@@ -444,7 +485,7 @@ describe("the tutorial", () => {
     app.tutorial.start();
     key("ArrowRight");
     key("ArrowRight");
-    expect(counter()).toBe("3 of 12");
+    expect(counter()).toBe("3 of 14");
     expect(document.querySelector(".tutorial-highlight")?.id).toBe(
       "refresh-friends-btn"
     );
@@ -467,15 +508,56 @@ describe("the tutorial", () => {
     ]);
   });
 
-  // spec: 07 T1, 07 §5, 02 AP-8
-  it("shows step 8's check box on Settings, members or none", () => {
+  // spec: 07 T1, 07 §5, 02 AP-8, 04 §4, 02 CF-1
+  it("shows the settings after the joins: the search's check boxes, the player sources and the custom friends, a box's click doing nothing", () => {
     shell.push(snapshot({ lobby: { ...LOBBY, members: [] } }));
     app.tutorial.start();
-    for (let step = 1; step < 8; step += 1) key("ArrowRight");
-    expect(counter()).toBe("8 of 12");
-    expect(app.currentView()).toBe("account");
-    expect(document.querySelector(".tutorial-highlight")?.id).toBe(
-      "setting-wait-elsewhere"
+    for (let step = 1; step < 11; step += 1) key("ArrowRight");
+    const seen: [string, string, string | undefined][] = [];
+    for (let step = 11; step <= 13; step += 1) {
+      seen.push([
+        counter() ?? "",
+        app.currentView(),
+        document.querySelector(".tutorial-highlight")?.id,
+      ]);
+      if (step < 13) key("ArrowRight");
+    }
+    expect(seen).toEqual([
+      ["11 of 14", "account", "settings"],
+      ["12 of 14", "account", "sources-section"],
+      ["13 of 14", "account", "custom-section"],
+    ]);
+    // Each check box is named, all on by default.
+    key("ArrowLeft");
+    key("ArrowLeft");
+    const bold = [...document.querySelectorAll(".tutorial-content strong")].map(
+      (each) => each.textContent
+    );
+    expect(bold).toEqual([
+      "Pause in the menu",
+      "Prime only",
+      "Wait on another server",
+    ]);
+    expect(document.querySelector(".tutorial-content")?.textContent).toContain(
+      "all on by default"
+    );
+    // A box in the outlined zone is not the target: it neither goes on nor reaches the core.
+    const sent = shell.sent.length;
+    document.querySelector<HTMLElement>("#setting-prime-only")?.click();
+    expect(counter()).toBe("11 of 14");
+    expect(shell.sent.slice(sent)).toEqual([]);
+    // The player sources: what they are for and each source named.
+    key("ArrowRight");
+    const sources = document.querySelector(".tutorial-content")?.textContent;
+    expect(sources).toContain("Steam lists no casual servers");
+    expect(
+      [...document.querySelectorAll(".tutorial-content strong")].map(
+        (each) => each.textContent
+      )
+    ).toEqual(["Pool", "Friends of pool players", "Friends of friends"]);
+    key("ArrowRight");
+    expect(document.querySelector(".tutorial-content")?.textContent).toContain(
+      "For a friends list Steam keeps private"
     );
     key("ArrowRight");
     expect(app.currentView()).toBe("friends");
@@ -492,12 +574,12 @@ describe("the tutorial", () => {
     ];
     controls()[2]?.focus();
     controls()[2]?.click();
-    expect(counter()).toBe("2 of 12");
+    expect(counter()).toBe("2 of 14");
     expect(document.activeElement).toBe(controls()[2]);
     // Back on step 2 leads to step 1, where Back is off: the keyboard goes to Next.
     controls()[1]?.focus();
     controls()[1]?.click();
-    expect(counter()).toBe("1 of 12");
+    expect(counter()).toBe("1 of 14");
     expect(document.activeElement).toBe(controls()[2]);
   });
 
@@ -506,7 +588,7 @@ describe("the tutorial", () => {
     shell.push(snapshot());
     app.tutorial.start();
     key("ArrowRight");
-    expect(counter()).toBe("2 of 12");
+    expect(counter()).toBe("2 of 14");
     const content = () => document.querySelector(".tutorial-content");
     const lines = () =>
       (content()?.innerHTML ?? "")
@@ -542,11 +624,11 @@ describe("the tutorial", () => {
     shell.push(snapshot());
     app.tutorial.start();
     document.querySelector<HTMLElement>("#language-btn")?.click();
-    expect(counter()).toBe("1 из 12");
+    expect(counter()).toBe("1 из 14");
     expect(document.querySelector(".tutorial-content")?.textContent).toBe(
-      "Короткий обзор окна: откуда берутся друзья, как подключиться к другу и как лобби собирает участников на одном сервере."
+      "Короткий обзор окна: откуда берутся друзья, как подключиться к другу, как лобби собирает участников на одном сервере и что есть в настройках."
     );
-    // The keys' words and the arrows' names in Russian; step 11 names the rail's foot.
+    // The keys' words and the arrows' names in Russian; the last step names the rail's foot.
     expect(
       [...document.querySelectorAll(".tutorial-keys > span")].map(
         (part) =>
@@ -561,7 +643,7 @@ describe("the tutorial", () => {
       "Esc",
       "пропустить",
     ]);
-    for (let step = 1; step < 12; step += 1) key("ArrowRight");
+    for (let step = 1; step < 14; step += 1) key("ArrowRight");
     expect(document.querySelector(".tutorial-content")?.textContent).toContain(
       "Обучение снова открывается знаком вопроса внизу боковой панели."
     );

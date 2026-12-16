@@ -67,7 +67,7 @@ Stages 1 to 6 change the look and the wording only. Stages 7 and 8 add behaviour
      - the lobby server rule with friends who do not run the app.
 9. **Tutorial** (07 §5).
    - The card on the window's ground with Steam's menu shadow, and no scrim.
-   - Eleven steps, impersonal, as [texts.md](texts.md) lists them; the made-up friend stays for steps 4 and 5. Twelve since 2026-12-16, with the map square's step 9, where the made-up friend shows too (07 §5).
+   - Eleven steps, impersonal, as [texts.md](texts.md) lists them; the made-up friend stays for steps 4 and 5. Twelve since 2026-12-16, with the map square's step 9, where the made-up friend shows too (07 §5); fourteen later that day, the settings moved after the joins with steps of their own for the search's check boxes, the player sources and the custom friends (07 §5).
    - Tests: 07 §5's T rules for the new steps.
 
 10. **The side rail** (owner, 2026-12-15; [spec-changes.md](spec-changes.md), "The side rail"). Before the 1.0 release.

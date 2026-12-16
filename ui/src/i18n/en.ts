@@ -568,7 +568,7 @@ export const en = {
     vanityError: "Error resolving the profile link: ",
   },
 
-  // The tutorial's twelve steps (07 §5; design/texts.md, "Tutorial"), impersonal.
+  // The tutorial's fourteen steps (07 §5; design/texts.md, "Tutorial"), impersonal.
   tutorial: {
     stepCounter: "{current} of {total}",
     keyLeft: "Left arrow",
@@ -578,7 +578,7 @@ export const en = {
     keySkip: "skip",
     step1Title: "Casual Enjoyer",
     step1Content:
-      "A short tour of the window: where the friends come from, how to join a friend, and how a lobby gets its members onto one server.",
+      "A short tour of the window: where the friends come from, how to join a friend, how a lobby gets its members onto one server, and the settings.",
     step2Title: "Steam API key",
     step2Content:
       'The key is made once and does not expire.\n1. "Open in Steam" opens the API key page in the Steam client.\n2. Any name will do as the domain, such as **localhost**; the key is registered once the terms are accepted.\n3. Steam may ask for a confirmation in the Steam Mobile app (Steam Guard).\n4. **Ctrl+A** and **Ctrl+C** on the page with the key, then **Ctrl+V** in the field: the key is taken from the page.\nThe key is kept on this computer only, encrypted by Windows for this Windows user, and goes only to the official Steam Web API.',
@@ -597,20 +597,26 @@ export const en = {
     step7Title: "Start search",
     step7Content:
       'The lobby server is the server on a lobby map with the most lobby members, the user counted too. Between servers with as many members, a move goes only to one with a lower server id in Steam, so the apps meet rather than swap.\n"Start search" goes there, waits for a slot, and follows the lobby server as members move. "Stop" ends the search.',
-    step8Title: "Wait on another server",
+    step8Title: "Join on a lobby map",
     step8Content:
-      "While the lobby server is full, play goes on on another server of the lobby maps, and the move happens once a slot opens. Without the check, the wait is in the menu.",
-    step9Title: "Join on a lobby map",
-    step9Content:
       "The button joins a friend once they play one of the lobby maps on Valve's servers. Until then the join waits with no time limit, the button lit and Join showing Cancel. The maps are those checked at the click.\nIt joins once, as Join does; to stay together match after match, the friend needs the app and the lobby too.",
-    step10Title: "Steps",
-    step10Content:
+    step9Title: "Steps",
+    step9Content:
       "Waiting, connecting, on the server. Steam tells neither the time nor the queue, so there is no timer.",
-    step11Title: "Error dialogs",
-    step11Content:
+    step10Title: "Error dialogs",
+    step10Content:
       "While waiting, CS2 may show connection error dialogs. Holding Esc closes them all.",
-    step12Title: "Done",
+    step11Title: "Search settings",
+    step11Content:
+      "Three check boxes, all on by default.\n**Pause in the menu**: after leaving a match for the main menu, the lobby's search joins nothing until the next casual match or Start search.\n**Prime only**: the server list and joins by map keep to servers where a player with a sign of Prime is seen.\n**Wait on another server**: while the lobby server is full, play goes on on another server of a lobby map, and the move comes once a slot opens.",
+    step12Title: "Player sources",
     step12Content:
+      "Steam lists no casual servers, so the app finds them through players it knows: those of them on Valve's casual servers show which servers there are, on which map and with what score. The Servers tab, joins by map and the lobby's search all rest on it.\n**Pool**: players of the user's own casual matches, kept for a month.\n**Friends of pool players** and **Friends of friends**: read from public friends lists with \"Read lists\", which needs a Steam Web API key.\nThe more players, the more servers are seen.",
+    step13Title: "Custom friends",
+    step13Content:
+      'For a friends list Steam keeps private: profiles added here by SteamID64 or profile link count as friends everywhere, in the list, joins and the lobby. Several can be added at once; links with /id/ need a Steam Web API key. "Edit" opens the list to remove some.',
+    step14Title: "Done",
+    step14Content:
       "The tutorial opens again from the question mark at the foot of the side rail.",
     githubReleases: "GitHub Releases",
     linkCopied: "Link copied",

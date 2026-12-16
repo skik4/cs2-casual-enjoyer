@@ -101,8 +101,8 @@ Built on 2026-11-28 by the main session, checked by `screen-checker` against 01,
 Built on 2026-11-28 by the main session, checked on the stand's 16-tutorial against the design's.
 
 - Matches: the card's width, "6 из 11" over its track, the title, the text, the keys line, the three buttons at the right, the target's outline.
-- As built: the card stands 10 px under its target, as 07 T3 places it, where the render had it lower; the made-up friend shows on steps 4 and 5 only (and on the map square's step 9 since 2026-12-16, of twelve), and the old step 9 cycle of his row went, since the steps are now the state block's.
-- Step 8 points at the check box; while the lobby has no members, and so no check box, the card centres.
+- As built: the card stands 10 px under its target, as 07 T3 places it, where the render had it lower; the made-up friend shows on steps 4 and 5 only (and on the map square's step 9 since 2026-12-16, of twelve; step 8 of fourteen later that day), and the old step 9 cycle of his row went, since the steps are now the state block's.
+- Step 8 points at the check box; while the lobby has no members, and so no check box, the card centres. Since 2026-12-16 the settings are steps 11 to 13 at the end, the check boxes' Search section one of them.
 
 ## Exclude server and Not Prime
 
